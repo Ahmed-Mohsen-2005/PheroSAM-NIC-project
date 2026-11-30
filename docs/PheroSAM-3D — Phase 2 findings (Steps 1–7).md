@@ -2,6 +2,167 @@
 
 Nov 30, 2026 · @Omar Hazem
 
+## In plain words: Steps 1–7 at a glance
+
+*A short explanation of everything we did and found. The detailed tables follow in the sections below.*
+
+### The goal
+
+Doctors need a 3D outline of the prostate in an MRI scan, which is a stack of 20–60 slices. **MedSAM** outlines very well on a single slice, but only if someone draws a **box** around the prostate on that slice.
+
+Our idea (**PheroSAM-3D**):
+
+1. A small network (the **U-Net**) suggests a few possible boxes on every slice.
+2. An **ant colony** picks the best box on each slice, and can also **nudge** a box (move or resize it a little) so the whole 3D result looks right.
+3. **DP** (a classic exact method) gives the ants a good starting point.
+4. If a doctor corrects one slice, the ants re-optimise the whole scan.
+
+To prove it works, we compare it with simpler methods under the **same budget**: DP, a genetic algorithm (GA), particle swarm (PSO), simulated annealing (SA), random search, and "greedy propagation" (copy the box from one slice to the next).
+
+The U-Net learns from **one hospital only** (RUNMC) and is tested on **5 other hospitals** it has never seen, since moving to a new hospital is a real problem in medical AI.
+
+### Step 1: preparation
+
+**What:** the slow work, done once and saved. We trained the U-Net on RUNMC (with images resized so the prostate looks the same size at every hospital), saved its guesses for all 92 scans, and ran the slow part of MedSAM once on all 3,421 slices.
+
+**Results:** the U-Net reached **0.870** Dice on its own hospital (week 7: 0.844), MedSAM's checks passed, and processing became **5× faster** (0.47 s per slice).
+
+**Finding:** the U-Net fails on **BIDMC** (0.36) because those scans have a **probe** pressed against the prostate. The U-Net sometimes outlines the probe instead.
+
+### Step 2: first comparison (12 scans)
+
+**What:** all methods on the same 12 scans as week 7.
+
+**Results:** everything improved by about +0.06 over week 7, but all search methods **tied** at about 0.665.
+
+**Why:** the U-Net marked prostate on about 8.5 empty slices per scan, and every method inherited those fake slices. That shared mistake hid the differences between methods.
+
+### Step 3: clean the U-Net output
+
+**What:** keep only the U-Net's biggest 3D blob (plus the second one, for the BIDMC probe problem).
+
+**Results:** ours went from 0.665 to **0.700**, and the boundary error halved. But ours still **tied with DP**.
+
+**Why:** the **score** the methods try to maximise gave the perfect answer a *lower* score than DP's answer on 11 of 12 scans.
+
+### Step 4: why is the score wrong?
+
+**What:** a quick diagnostic. We split the score into its parts, compared slices with and without prostate, and tried 10 fixes.
+
+**Finding:** the slices **just past the two ends of the prostate** look like prostate to both MedSAM and the U-Net. Without labels, nothing can tell where the gland ends. None of the fixes helped, so we **froze the settings** and recorded this as a key finding and limitation.
+
+**Important:** because we made decisions by looking at these 12 scans, they are the **development set**. The final results use only the **other 74 scans**, which we never looked at.
+
+### Step 5: final comparison (74 unseen scans), the main result
+
+**Results:**
+
+- **Ours is the most accurate method: 0.751 Dice.**
+- It is **significantly better than every other method**, including DP (+0.007, better on 54 of 74 scans), simulated annealing (+0.005) and plain MMAS (+0.004).
+- It is far better than greedy propagation (0.423).
+- It is ahead of DP at **every hospital**, and gives the **smoothest** outlines.
+
+**Honest part:** the margins over the strongest methods are **small** (under 0.01), but very consistent.
+
+**Error analysis:** 9 of the 10 worst scans fail **at the gland's ends**; the last third of the gland is the hardest part; BIDMC is the hardest hospital (0.56), because of the probe.
+
+### Step 6: what only the ants can do
+
+- **Doctor corrections:** every method improves with fixes (ours 0.751 → 0.796 after 5), and ours stays ahead. But **ours and DP gain the same** from each fix, so the claim that the ants spread a fix further is not supported.
+- **Flags** (which slices to show a doctor): the ants' disagreement finds bad slices **twice as well as random**, but **not better** than simply picking MedSAM's least confident slices.
+- **"Why not DP?":** when the score's 3D parts get stronger, the ants beat DP's score on **every scan**. But a higher score does not give a better outline, the same lesson as Step 4.
+
+### Step 7: ablations, a fairer baseline, figures
+
+- **Ablations** (remove one part of our method at a time): removing the **DP seed** costs 0.005 and removing the **nudging** costs 0.003, both significant. Switching Ant System for MMAS, or turning the shape part on, makes no clear difference. So **two of the proposal's own ideas really help**.
+- **Fairer greedy** (stops when the U-Net sees no prostate): 0.477, still far behind ours (0.751). Copying boxes slice by slice both overshoots the gland and shrinks the outline, so greedy is genuinely weak, not just badly implemented.
+- **Corrections to reach Dice ≥ 0.80:** ours 66% of scans after 5 fixes, DP 64%, greedy 11%.
+- **Figures:** example slices with the ants' disagreement map; a score-vs-Dice plot showing the perfect answer always scores *below* DP's yet is more accurate; examples of the two error types (the probe, and the gland's end).
+
+### The big picture
+
+**What we can claim:**
+
+1. PheroSAM-3D is the **most accurate** method on unseen hospitals, under an equal budget.
+2. Its **DP seed** and **box nudging** each help significantly.
+3. It **beats copy-forward (greedy) methods by a lot** (+0.27 to +0.33).
+4. An honest finding: **without labels, no method can tell where the prostate ends**. That is the main source of error for every method.
+
+**What we should state carefully:** the margins over DP and the other strong methods are small; doctor corrections and flags showed **no advantage over DP or simple confidence**.
+
+**What is left:** for Phase 2, the leakage check, the v1.0 tag and the Phase 2 report; later, the AMOS multi-organ experiment (competing colonies), where the ants could beat DP more clearly.
+
+---
+
+## Summary of all results
+
+*Key numbers from every step in one place. Dice: 1 = perfect outline.*
+
+### Results step by step
+
+| Step | Scans | What changed | Key results |
+| --- | --- | --- | --- |
+| 1. Prepare | 92 (all) | U-Net on a common pixel size; MedSAM run once and saved | U-Net 0.870 on RUNMC (week 7: 0.844); MedSAM checks 0.998 / 0.945; 0.47 s per slice (5× faster); BIDMC U-Net only 0.356 (probe) |
+| 2. First comparison | 12 development | All methods, equal budget, 3 seeds | All methods +0.06 over week 7; all search methods tie at ~0.665; greedy 0.375; ~8.5 false U-Net slices per scan |
+| 3. Clean the U-Net | 12 development | Keep the U-Net's biggest 3D blob | Ours 0.665 → 0.700; HD95 20.2 → 13.4 mm; still ties DP (0.698); perfect answer scores above DP on 1 of 12 scans |
+| 4. Score check | 12 development | Diagnostic only; 10 score fixes tried | Slices past the gland's ends look like prostate (MedSAM 0.79 vs 0.85; U-Net 0.89 vs 0.91); no fix raised Dice; settings frozen |
+| 5. Final comparison | 74 held-out | Frozen settings | **Ours 0.751, best of all, significantly better than every method** (DP +0.007, SA +0.005, MMAS +0.004, greedy +0.328); 9 of 10 worst scans fail at the gland's ends |
+| 6. Corrections, flags, why not DP | 74 held-out | Doctor fixes, flags, 3D-score sweep | 5 fixes: ours 0.796, DP 0.791, greedy 0.615 (same gain for ours and DP); flags 0.29 vs lowest-confidence 0.34 vs random 0.16; ours beats DP's score on every scan once the 3D parts are on |
+| 7. Ablations, fairer greedy | 74 held-out | Remove one part at a time; greedy that stops | DP seed +0.005 and nudging +0.003 (both significant); Ant System and shape part: no clear effect; fairer greedy 0.477; Dice ≥ 0.80 after 5 fixes: ours 66%, DP 64%, greedy 11% |
+
+### Final accuracy on the 74 held-out scans
+
+| Method | Dice | Ours better on (of 74) | Significant? |
+| --- | --- | --- | --- |
+| Perfect boxes (upper bound) | 0.876 | — | — |
+| Perfect choice (upper bound) | 0.828 | — | — |
+| **Ours: MMAS + DP seed + nudging** | **0.751** | — | — |
+| MMAS without nudging | 0.747 | 53 | Yes |
+| Simulated annealing | 0.746 | 51 | Yes |
+| DP (Viterbi) | 0.744 | 54 | Yes |
+| GA | 0.742 | 56 | Yes |
+| MedSAM best box | 0.738 | 59 | Yes |
+| U-Net only (cleaned) | 0.738 | 51 | Yes |
+| Random search | 0.719 | 64 | Yes |
+| PSO | 0.711 | 69 | Yes |
+| Greedy, fairer (stops at the gland's end) | 0.477 | 62 | Yes |
+| Greedy, original | 0.423 | 68 | Yes |
+
+### Which parts of our method matter (Step 7)
+
+| Part removed or changed | Dice | Effect | Significant? |
+| --- | --- | --- | --- |
+| None (full method) | 0.751 | — | — |
+| No DP seed | 0.746 | −0.005 | Yes |
+| No nudging (ACO\_R off) | 0.748 | −0.003 | Yes |
+| Ant System instead of MMAS | 0.749 | −0.002 | No |
+| Shape part switched on | 0.750 | −0.001 | No |
+
+### Where the errors are (held-out scans, ours)
+
+| Where | Dice |
+| --- | --- |
+| First third of the gland | 0.821 |
+| Middle third | 0.858 |
+| Last third | 0.721 |
+| Best hospital (HK) | 0.831 |
+| Worst hospital (BIDMC, probe) | 0.562 |
+
+Causes of the 10 worst scans: 9 wrong "no object" at the gland's ends, 1 U-Net missed the prostate.
+
+### Research questions
+
+| Question | Answer |
+| --- | --- |
+| RQ1: Does the colony beat the baselines? | Yes, all of them, significantly; by small margins over DP, SA and MMAS, by a lot over greedy |
+| RQ2: When is DP not enough? | When the score has 3D parts, the colony beats DP's score on every scan; the DP seed itself helps (+0.005) |
+| RQ3: Competing colonies for several organs | Not tested yet (needs AMOS) |
+| RQ4: Do corrections spread better through the colony? | No: fixes help ours and DP equally |
+| RQ5: Does the score track Dice; do flags find wrong slices? | The score tracks Dice broadly (0.90) but not at the top; flags beat random but not lowest confidence |
+| RQ6: MedSAM2 plug-in | Not tested (future work) |
+
+---
+
 ## Overview
 
 On 74 unseen scans, our method reaches **0.751 Dice**, the best of all methods and significantly better than each one, including DP (+0.007). The margins over the strongest search methods are small: the label-free score cannot tell where the prostate ends, which limits every method. The ablations show that two of the proposal's ideas, the DP seed and the box nudging (ACO\_R), each help significantly.
