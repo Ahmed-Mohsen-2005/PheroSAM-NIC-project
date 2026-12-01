@@ -2,7 +2,7 @@
 
 *Last updated: 30 November 2026*
 
-This file records what has been done so far, what is still missing, and the plan we agreed on for the rest of the project. The detailed Phase 2 results (every table and explanation, Steps 1–7) are in `docs/PheroSAM-3D — Phase 2 findings (Steps 1–7).md`. The online version of the findings doc ([link](https://claude.ai/artifact/T88DEhczAo371zKcdZny7h)) has the charts but stops at Step 6.
+This file records what has been done so far, what is still missing, and the plan we agreed on for the rest of the project. **The current plan (v1.1) is in `docs/PLAN_V1.1_IMPROVEMENTS.md`**; section 7 below is the earlier plan. The detailed Phase 2 results (every table and explanation, Steps 1–7) are in `docs/PheroSAM-3D — Phase 2 findings (Steps 1–7).md`. The online version of the findings doc ([link](https://claude.ai/artifact/T88DEhczAo371zKcdZny7h)) has the charts but stops at Step 6.
 
 ---
 
@@ -243,6 +243,7 @@ The search and evaluation code was tested on synthetic scans (DP exactness, budg
 | Step | What it does | Status |
 | --- | --- | --- |
 | 1. Prepare (`amos/phase3/notebooks/amos_step1_prepare.ipynb`) | Fixes the splits (40 U-Net training, 10 validation, 10 development, 30 held-out labelled CT scans); trains one 3-organ U-Net (liver, spleen, right kidney; no left–right flip); saves U-Net probabilities and MedSAM embeddings for the slices around the organs; organ size priors | Done (~1 h 15 min run). U-Net held-out Dice: liver 0.910, spleen 0.851, right kidney 0.888; MedSAM with true box 0.945–0.969; 98–100% of each organ inside the saved slices; 3,114 slices encoded (9.5 GB) |
+| 2. Independent vs competing colonies (`amos/phase3/notebooks/amos_step2_competing_colonies.ipynb`) | Learns anatomy rules from the training masks; chooses confidence, score weights and the overlap weight μ on the 10 validation scans; on the 10 development scans compares U-Net, best box, fairer greedy, DP (± overlap fix), independent colonies (± overlap fix) and competing colonies (± repulsion), 3 seeds; reports Dice per organ, overlap (ml), broken rules | Done (`amos_step2_competing_colonies_results.ipynb`). Mean Dice: independent 0.916 = competing 0.916, DP 0.914, best box 0.912, U-Net 0.897, perfect boxes 0.945. The three organs almost never overlap (≈ 0.01–0.03 ml per scan) and no rules are broken, so competing colonies have nothing to fix: RQ3 not answerable with these organs. Fairer greedy collapses (0.356): to investigate |
 
 ### Why this choice of datasets
 
