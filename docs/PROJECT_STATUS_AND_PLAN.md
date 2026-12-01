@@ -16,6 +16,10 @@ MedSAM outlines an organ on one MRI/CT slice very well, but only if it is given 
 
 ```
 docs/                          proposal, implementation plans, explanations, this file
+amos/
+└── phase3/
+    ├── notebooks/             the AMOS notebooks to upload to Kaggle (Step 1 so far)
+    └── results/               finished AMOS Kaggle runs
 prostate/
 ├── phase1/                    Phase 1 (week 7) notebooks and outputs
 └── phase2/
@@ -197,7 +201,35 @@ The search and evaluation code was tested on synthetic scans (DP exactness, budg
 
 ---
 
-## 6. The plan we agreed on
+## 6. Is it a good paper? (assessment after Phase 2)
+
+**For the course: yes.** A complete method, a fair comparison (same budget, 3 seeds, corrected statistics), settings frozen before the final 74 held-out scans, ablations, and an error analysis that explains why the method fails where it does.
+
+**For an outside venue: not yet.** What a reviewer would likely raise:
+
+1. **The gains are tiny.** +0.007 Dice over DP is significant but clinically invisible.
+2. **The absolute accuracy is modest** (0.751). State-of-the-art multi-site prostate methods report roughly the mid-0.8s or higher, usually with more training data or stronger networks, so not like-for-like, but reviewers will ask why not just use a better network.
+3. **The proposer is weak** (small U-Net, not nnU-Net); a stronger proposer might shrink the gains further.
+4. **The strongest baseline is missing:** MedSAM2.
+5. **Two headline claims did not hold:** corrections do not spread better than with DP; flags are not better than simple confidence.
+6. **One organ, one dataset.**
+
+**What is genuinely valuable:**
+
+- The insight that **label-free signals cannot tell where an organ ends**, so every prompt-search method is limited by that, not by the search (the perfect answer scores below DP's on every scan).
+- A rigorous, reusable protocol.
+- Clear evidence that slice-to-slice copying is bad (+0.27 to +0.33 for ours).
+
+**What would make it publishable outside the course:**
+
+- [ ] **AMOS with a clear win:** competing colonies that visibly reduce organ overlap and beat DP (CT organs also have clearer ends). The most important next step.
+- [ ] **MedSAM2** as a baseline.
+- [ ] **Honest framing**, e.g. *"Ant-colony prompt search for MedSAM: where it helps, and where label-free 3D search hits its limit"*: an analysis paper with a positive multi-organ result.
+- Realistic target: a workshop at a medical-imaging conference (e.g. a MICCAI workshop) rather than a main conference.
+
+---
+
+## 7. The plan we agreed on
 
 1. ~~**Steps 5 and 6** → results into the findings doc.~~ Done.
 2. ~~**Step 7** (ablations + figures)~~ Done. Still to do: the **leakage check** and the **v1.0 tag** (the method is now frozen).
@@ -205,6 +237,12 @@ The search and evaluation code was tested on synthetic scans (DP exactness, budg
 4. **AMOS, 3 organs** (liver, spleen, right kidney) with **competing colonies**: new Steps 1–6 for AMOS. **Start writing the paper at the same time** (method and prostate parts are already fixed).
 5. **MSD Liver** (liver + tumour) only if there is time left.
 6. **Finish the paper**: results, discussion, introduction, abstract last.
+
+### AMOS progress
+
+| Step | What it does | Status |
+| --- | --- | --- |
+| 1. Prepare (`amos/phase3/notebooks/amos_step1_prepare.ipynb`) | Fixes the splits (40 U-Net training, 10 validation, 10 development, 30 held-out labelled CT scans); trains one 3-organ U-Net (liver, spleen, right kidney; no left–right flip); saves U-Net probabilities and MedSAM embeddings for the slices around the organs; organ size priors | Done (~1 h 15 min run). U-Net held-out Dice: liver 0.910, spleen 0.851, right kidney 0.888; MedSAM with true box 0.945–0.969; 98–100% of each organ inside the saved slices; 3,114 slices encoded (9.5 GB) |
 
 ### Why this choice of datasets
 
@@ -227,7 +265,7 @@ The search and evaluation code was tested on synthetic scans (DP exactness, budg
 
 ---
 
-## 7. Open questions
+## 8. Open questions
 
 - [ ] **Real deadlines** for Phase 2 and Phase 3. The plan assumed Phase 2 on 28 Nov and Phase 3 around 12 Dec. If that is right, only AMOS fits and the paper must start now.
 - [ ] Is the Phase 1 report already submitted (with the fixed "arg arg" equations and checked references)?
