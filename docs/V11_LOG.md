@@ -1,0 +1,170 @@
+# PheroSAM-3D — v1.1 work log
+
+*A dated record of every step, decision and result on the way to the paper. Newest entries at the bottom. The plan with task status is `docs/WORK_PLAN.md`; this file says what actually happened and why.*
+
+Each entry: **what** we did · **why** · **result** · **files** · **next**.
+
+---
+
+## 1 December 2026
+
+### 1. Honest assessment: is the paper publishable as it stands?
+
+- **What:** reviewed all project documents and judged the work as a reviewer would.
+- **Result:** the idea is reasonable and the protocol rigorous, but the main number does not show the method is needed: ours 0.751 vs the cleaned U-Net alone 0.738 (+0.013). Missing: nnU-Net and MedSAM2 baselines, a leakage check, and a real test of competing colonies (the AMOS organs never touch). Two proposal claims failed (corrections spread, flags). A good venue would most likely reject it today.
+- **Structural point:** a better per-slice score is solved exactly by DP, so the colony is needed only for whole-scan or multi-organ terms (fusion, competing colonies). Competing colonies on organs that touch are the best chance of a clear NIC contribution.
+- **Decision (Omar):** the Phase 3 course paper and the published paper are the same paper; aim for a conference first, then an extended journal version.
+
+### 2. Work plan written
+
+- **What:** `docs/WORK_PLAN.md`: all tasks (phases A–F) with what each is for, which research question it answers, its output and a status box; three gates; paper sections mapped to tasks.
+- **Why:** the v1.1 plan built for weeks before learning whether the paper works. The new order runs the deciding experiments first (B1 nnU-Net, B2 touching organs, B3 MedSAM2).
+- **Cut to future work:** MedSAM2 plug-in mode, pheromone memory, M&Ms, MSD Liver, fine-tuning MedSAM.
+
+### 3. Task A1: leakage check — done
+
+- **What:** downloaded and read MedSAM's supplementary information (Ma et al., Nature Communications 2024, Supplementary Tables 1–2).
+- **Result:** **every source of our test data is in MedSAM's training pool**: NCI-ISBI (→ RUNMC, BMC), I2CVB, PROMISE (→ UCL, BIDMC, HK), AMOS-CT and AMOS-MR are all "internal" datasets. Datasets MedSAM never trained on ("external") include **WORD** (abdominal CT), **CHAOS** (MRI) and QUBIQ; **Prostate158** is not in its tables.
+- **Meaning:** comparisons between search methods stay fair (all use the same MedSAM); absolute MedSAM numbers may be optimistic; "ours vs nnU-Net" is biased in our favour; the paper must say "hospitals unseen by the proposer".
+- **Still open:** MedSAM2's training list (needed before B3).
+- **Files:** `docs/LITERATURE.md` §1 (with draft paper text).
+
+### 4. Task A2: literature search — first pass done
+
+- **Result:** no published work found that uses an ant colony, swarm or other metaheuristic to choose SAM/MedSAM prompts across the slices of a 3D scan, DP over slices for prompt choice, or competing searches to resolve organ overlaps without training. The combination still looks new.
+- **Closest work:** EVOL-SAM3 (evolutionary prompt search, 2D, LLM-driven); RL prompt placement for lesions; MedSAM2-Anatomy (July 2026: frozen CNN prompts + MedSAM2 + fusion, training-free) — must be cited and approximated as a baseline.
+- **Correction to our plan:** label-free quality estimation for SAM masks already exists (EvanySeg, SQA-SAM). The learned score (C1) is claimed only as "the objective of a 3D prompt search", not as a new estimator.
+- **Still to do:** repeat in Google Scholar / Scopus; read every cited paper in full.
+- **Files:** `docs/LITERATURE.md` §2–3.
+
+### 5. Decision: add clean test sets MedSAM never trained on
+
+- **Decision (Omar, 1 Dec):** yes.
+- **Rules fixed now, before any result on them:**
+  - **Prostate158:** every exam of the official release (its training and test parts) is a **held-out test scan only**. Nothing is tuned or decided on it. The proposer stays trained on RUNMC only. Whole-gland mask = union of the zone labels. Evaluated once, in the final prostate run (E1).
+  - **WORD:** the organ experiment's proposer is trained on AMOS CT only; WORD is a new hospital unseen by both the proposer and MedSAM. WORD's **official test split** is held-out only; its official validation split may serve as clean development scans. The exact split file is written in D1 before any WORD result.
+  - **CHAOS (MRI):** optional clean CT→MRI test for liver, kidneys and spleen; same rules if used.
+- **To check when preparing them:** download source and licence for WORD and Prostate158; label format; whether MedSAM2 trained on them (affects only the MedSAM2 baseline).
+- **Plan changes:** new task B4 (prepare Prostate158); WORD added to D1 (and possibly B2).
+
+### 6. Task B1: nnU-Net notebook built
+
+- **What:** `prostate/v1.1/notebooks/v11_step1_nnunet_prostate.ipynb`.
+  1. Downloads the prostate data (same source and loader as Phase 2).
+  2. Converts the 30 RUNMC scans and 86 test scans to nnU-Net format (image and label written with the same geometry; labels 0/1).
+  3. Fixes the 5 folds (seed 12345; 6 RUNMC validation scans per fold) and saves them, so every session uses the same folds.
+  4. Encodes all 30 RUNMC scans with MedSAM (for C1), with the two Phase 2 checks (GPU resize > 0.99; true-box Dice).
+  5. Trains 2D nnU-Net, 100 epochs per fold, two folds at once on Kaggle's two T4 GPUs; never starts a fold that would end after 9.5 h; continues a half-finished fold in the next session.
+  6. Out-of-fold maps for all 30 RUNMC scans, with the **orientation check** (out-of-fold Dice must be high, otherwise it stops).
+  7. When all folds are done: each fold predicts the 86 test scans; ensemble = average of the 5.
+  8. Report **on RUNMC (out-of-fold) and the 12 development scans only**: nnU-Net vs old U-Net, false/missed slices, share of the prostate inside the search window, fold disagreement, and Gate 1 number 1 (nnU-Net alone vs MedSAM with perfect boxes, 0.887). The 74 held-out scans are predicted but **not evaluated**.
+- **Why these choices:** 5 folds give out-of-fold maps for C1 without touching test scans, five different candidate maps, and an ensemble; reporting only on development scans keeps the held-out scans clean for the final run.
+- **Local tests (synthetic scans, SimpleITK reading files the way nnU-Net does):** image/label written with identical geometry and correct spacing; labels binary; nnU-Net's (z, y, x) array maps back exactly to our (slices, H, W) orientation for slice axis first, last, and 4D files; a wrong mapping is detected; folds deterministic, every scan validated exactly once. All passed. Not testable locally: nnU-Net training/prediction and MedSAM (need the GPU); the Kaggle run is their first real test.
+- **Consistency check built in:** the old U-Net's Dice on the development scans, recomputed from `nic-ph2-step1`, should match Phase 2 Step 3 (0.657).
+- **Run time: unknown until measured.** Epoch time on a Kaggle T4 depends on the patch size nnU-Net chooses and on Kaggle's ~4 CPU cores (nnU-Net's data augmentation often waits on the CPU, and two parallel folds share them). Rough range: 30 s–2.5 min per epoch → about 1–4 h per fold → about 3–12+ h for 5 folds, possibly two sessions. The notebook prints epoch progress every 10 min and records each fold's time in `fold_timings.json`. Fallback if a fold takes over ~3 h: 50 epochs or 3 folds, recorded as a change.
+- **Next:** Omar runs it on Kaggle (GPU T4 x2, Internet on; inputs: something containing `medsam_vit_b.pth`, e.g. `nic-ph3-step1`, plus `nic-ph2-step1`). If it reports "B1 NOT complete yet", add its own output as an input and run again.
+
+### 7. B1 started on Kaggle
+
+- **What:** Omar started the B1 notebook on Kaggle (GPU T4 x2). Results pending.
+
+### 8. WORD (abdominal CT dataset): access checked
+
+- **What:** read the official README (github.com/HiLab-git/WORD) and listed the authors' public Google Drive folder.
+- **Result:** the authors **removed the access request**. `WORD-V0.1.0.zip` (6.3 GB) is publicly downloadable; the unzip password (`word@uestc`) is published in the README; licence GPL-3.0, academic research only (cite Luo et al., *Medical Image Analysis* 2022). The Drive folder also holds the authors' pretrained nnU-Net models (not used). A Hugging Face mirror (MedOtter/word) is private (HTTP 401), so it is not used.
+- **Meaning:** WORD can be downloaded inside a Kaggle notebook, like the prostate data.
+
+### 9. Task B2: touching-organs notebook built
+
+- **What:** `amos/v1.1/notebooks/v11_b2_touching_organs.ipynb`. For **pancreas, duodenum, stomach** (hard) and **liver, spleen, right kidney** (easy control), MedSAM gets the **true box** of each organ on every slice, plus boxes **10% and 20% larger** on each side (closer to a proposer's boxes). It measures:
+  1. MedSAM 3D Dice per organ;
+  2. outline overlap per organ pair (ml, and % of the smaller outline): what competing colonies penalise;
+  3. leak: share of one organ's outline that lies inside the other organ;
+  4. whether organs touch in the true masks, how often their boxes overlap, and how often an organ appears in several pieces on one slice.
+- **Data (fixed before any result):** **WORD**: 20 scans of its official *training* split, chosen with seed 0 (its validation and test splits stay untouched for D1/E2). **AMOS**: 15 scans of our AMOS *U-Net training* split, seed 0 (development and held-out untouched). AMOS vs WORD also gives a rough view of MedSAM on data it trained on vs data it never saw (confounded by dataset differences; stated as such).
+- **Decision rule, fixed before the run (Gate 1, number 2):**
+  - *organs compete* if, on WORD with the 10%-larger boxes, at least one hard pair has mean outline overlap ≥ 2% of the smaller outline **or** mean leak ≥ 5%, and that is ≥ 3× the easy pairs' value;
+  - *MedSAM usable* if mean 3D Dice with the true box ≥ 0.75 for at least two of the three hard organs;
+  - both → GO for competing colonies (Phase D); otherwise RQ3 is reported as "no conflict to resolve" or "MedSAM cannot outline these organs".
+- **Why the 10% box:** the true box is MedSAM's best case; a near-zero overlap there would not prove the organs never conflict, so the decision uses the more realistic enlarged box. Caveat: still not the proposer's real boxes; D2 measures those.
+- **Built-in checks:** label ids read by name from each `dataset.json`; liver must be the largest organ and the "right kidney" must lie on the liver's side (catches a wrong label mapping).
+- **Local tests:** label-name matching for AMOS and WORD naming styles; loading in RAS orientation; the measurement with a stand-in MedSAM that returns the filled box on synthetic organs (Dice 1.0 with tight boxes; touching pancreas–duodenum detected; overlap and leak grow with box size; separated organs give zero). WORD zip member selection and password extraction tested on a small fake zip. Found and fixed: `unzip` cannot create nested missing folders, so the code silently fell back to slow Python extraction; the folder is now created first. All tests pass. MedSAM itself only runs on Kaggle.
+- **Next:** Omar runs it on Kaggle (GPU T4, Internet on; inputs: AMOS dataset `christopheronyiuke/amos-dataset` and `nic-ph3-step1`). Expected about 1 hour, not measured. If Kaggle does not allow a second GPU session while B1 runs, run it after B1.
+
+### 10. B1, session 1: first look at the running log (after ~48 min)
+
+- **Seen:** data and folds correct (30 RUNMC; 86 test = 12 development + 74 held-out; 6 validation scans per fold). GPU-resize check 0.9983 (> 0.99). MedSAM true-box check 0.878 on one RUNMC slice (Phase 2: 0.945 on a BMC slice; a single-slice check, above the 0.85 alarm level). RUNMC encoding 4.9 min for 578 slices. nnU-Net chose **2D patch 384 × 384, batch 22**, spacing 0.52 mm. Folds 0 and 1 started together at 0.15 h.
+- **Problem (ours):** the progress line kept saying "starting". Cause: Python buffers a program's output when it goes to a file, so the epoch lines had not reached our log yet; training itself was most likely running. **Fixed in the repo notebook for later sessions:** training/prediction processes run with `PYTHONUNBUFFERED=1`, and progress is read from nnU-Net's own `training_log_*.txt`. The running session keeps the old code.
+- **Speed:** full-slice 384 × 384 patches with batch 22 are heavy for a T4 with 4 shared CPU cores. Revised guess: about 3–6 h per fold, so session 1 will probably finish folds 0–1 and stop on its own (the time guard does not start a fold it cannot finish); folds 2–4 need one or two more sessions.
+- **Decision:** let session 1 run. When it ends, read `fold_timings.json`; if 100 epochs per fold is too expensive, **all** folds restart at 50 epochs (settings must be the same for all 5 folds; recorded as a change).
+
+### 11. B2, first Kaggle run: failed at the AMOS file search (our bug), fixed
+
+- **Seen:** `AssertionError: AMOS scans missing in the input` for all 15 chosen AMOS scans, right after "AMOS splits read from …/nic-ph3-step1/amos_step1/splits.csv". Nothing had been measured yet (it stops in section 2).
+- **Cause (most likely):** B2 only looked for AMOS files through AMOS's `dataset.json`. In AMOS Step 1 that route also gave nothing and the scans were found by its **folder-search fallback** (probably because `dataset.json` names files `.nii.gz` while the Kaggle copy stores them differently). B2 left that fallback out.
+- **Fix:** B2 now (1) accepts `.nii` or `.nii.gz` whatever `dataset.json` says, (2) adds AMOS Step 1's folder search (`imagesTr`/`imagesVa` + `labelsTr`/`labelsVa`), and (3) prints how many scans each route found, so a future failure explains itself. Tested on a fake input tree (`.nii.gz` in `dataset.json`, `.nii` on disk, one scan only in `imagesVa`): all found. Earlier B2 tests still pass. The chosen scans and the decision rule are unchanged.
+- **Next:** Omar re-imports `amos/v1.1/notebooks/v11_b2_touching_organs.ipynb` and runs it again.
+
+### 12. B2: WORD unzip fixed and the data path checked against the real WORD zip
+
+- **Found before the rerun:** the real WORD zip's file list (read from its last 2 MB with an HTTP range request, no full download) shows **AES encryption (method 99)** on all 395 files. `unzip` and Python's `zipfile` cannot open AES zips, so B2 would have failed at extraction after downloading 6.3 GB. The earlier local test used a ZipCrypto zip I made myself: an unverified assumption.
+- **Fix:** extraction and listing now use **pyzipper 0.3.6** (added to the install line).
+- **Verified against the real archive:**
+  - layout `WORD-V0.1.0/imagesTr`, `labelsTr` (100 each, identical names `word_XXXX.nii.gz`), `imagesVal`/`labelsVal` (20), `imagesTs` (30), `dataset.json`, `readme.txt`;
+  - pyzipper decrypts real members (WORD's `dataset.json`, and scan `word_0051` with its label, pulled out of the real zip);
+  - WORD's label names: liver 1, spleen 2, left_kidney 3, right_kidney 4, stomach 5, gallbladder 6, esophagus 7, pancreas 8, duodenum 9, … (B2 reads them by name; no defaults needed);
+  - B2's own WORD code run unchanged on a local AES zip with all real member names: the 20 chosen training scans extracted, label ids correct;
+  - the real scan `word_0051` through B2's loading and measurement code (stand-in MedSAM): 162 × 512 × 512, spacing 3.0 × 0.98 × 0.98 mm, volumes liver 894 ml, stomach 372, spleen 147, right kidney 117, pancreas 102, duodenum 54; both label-mapping checks pass; 55 slices to encode.
+- **Real observation (true masks, one scan, no MedSAM):** the duodenum is in several pieces on 50% of its slices and the pancreas on 22%, so a single box per slice also covers the tissue between the pieces. B2 measures what this does to MedSAM.
+- **The 20 WORD training scans B2 uses (seed 0):** word_0003, 0005, 0009, 0027, 0040, 0046, 0070, 0078, 0087, 0089, 0091, 0094, 0096, 0101, 0109, 0113, 0116, 0128, 0142, 0143.
+- **Still not verifiable locally:** the 6.3 GB gdown download on Kaggle (if Google Drive refuses because of its download quota, upload the zip as a private Kaggle dataset: B2 looks for `WORD*.zip` in the inputs first); MedSAM itself (same code as AMOS Step 1, which worked); run time (about 1 hour, not measured).
+- **All tests re-run:** synthetic measurement, AMOS file search, real WORD data: all pass. Notebook rebuilt.
+
+### 13. B2 results: touching organs really compete → Gate 1, number 2 = GO
+
+- **Run:** `amos/v1.1/results/v11_b2_touching_organs_results.ipynb` (renamed from Kaggle's `notebook2b6df1abdd.ipynb`), 25.4 min on a T4. The fixes worked: AMOS 360 labelled scans found; WORD downloaded (6.81 GB, 2 min 15 s) and extracted with pyzipper; label ids read by name for both datasets; both label-mapping checks 100% on both datasets; MedSAM sha256 34b34b78…
+- **MedSAM 3D Dice with the true box (WORD / AMOS):** stomach 0.946 / 0.855, pancreas 0.858 / 0.762, **duodenum 0.644 / 0.657**; easy organs 0.93–0.96. With boxes 10% larger: duodenum 0.739 / 0.750, pancreas 0.878 / 0.795, stomach 0.954 / 0.865. With 20% larger boxes, big organs drop (WORD liver 0.961 → 0.797).
+- **Outline overlap and leak (WORD, box +10%; % of the smaller outline):**
+  - **pancreas – duodenum: overlap 17.5% (13.8 ml per scan); 13.9% of the duodenum's outline lies inside the true pancreas.** Even with the exact true box: 16.4% overlap, 16.3% leak;
+  - duodenum – stomach: overlap 2.4% (2.2 ml);
+  - pancreas – stomach: 1.3% (1.2 ml);
+  - easy pairs (liver/spleen/right kidney): 0.03% on average, i.e. none (this explains why competing colonies had nothing to fix in AMOS Step 2).
+- **Why:** the duodenum is a C-shaped tube around the head of the pancreas and appears in several pieces on 33% of its slices (WORD; AMOS 26%). One box per slice around all pieces also covers the pancreas head, and MedSAM outlines pancreas inside the duodenum's box. The true masks touch in 100% of WORD scans for all three hard pairs.
+- **Decision rule (fixed beforehand), result:** organs compete = yes (pancreas–duodenum 17.5% and 13.9% leak; duodenum–stomach 2.37%, just above the 2% threshold; both ≥ 3× the easy pairs). MedSAM usable = yes (pancreas 0.858, stomach 0.946 ≥ 0.75; duodenum 0.644 is below). **→ GO: competing colonies have real conflicts to resolve on these organs.**
+- **Leakage view (AMOS, which MedSAM trained on, vs WORD, which it did not):** MedSAM is **not** better on AMOS; it is similar or worse (pancreas 0.762 vs 0.858; stomach 0.855 vs 0.946). This shows no sign of inflated scores from leakage here, but it does not measure the leakage effect cleanly: the datasets differ (scanners, slice thickness, contrast).
+- **What this means for the paper and for Phase D:**
+  1. RQ3 can now be answered, on pancreas–duodenum mainly (and duodenum–stomach), on WORD (clean) and AMOS.
+  2. **The fair baseline is hard to beat on overlap alone:** a post-hoc overlap fix (each voxel to the more confident organ) can remove overlap without any search. Competing colonies must win on **Dice and leak** (choosing boxes whose outlines do not grab the neighbour), not only on overlap. This is how D2 will judge them.
+  3. **The duodenum needs more than one box on about a third of its slices.** The proposal already foresaw this ("organs with two parts on one slice get two colonies"). D1/D2 must allow candidate boxes per piece for the duodenum; otherwise its ceiling stays at about 0.64–0.74.
+  4. Caveat: these are true (and enlarged true) boxes; real conflicts with nnU-Net's boxes are measured in D2.
+- **Next:** wait for B1. Gate 1 needs B1's number 1 (nnU-Net vs MedSAM with perfect boxes on prostate) and B3.
+
+---
+
+## 14. 2 Dec 2026: B1 session 1 results: folds 0–1 trained; keep 100 epochs; plan for sessions 2–3
+
+**What:** read the finished Kaggle session 1 of B1 (renamed to `prostate/v1.1/results/v11_step1_session1_results.ipynb`; Kaggle's name was `v1-1-taskb1.ipynb`).
+
+**Result:**
+- Setup checks all passed: nnunetv2 **2.8.1**; RUNMC 30 scans, test 86 = 12 development + 74 held-out; 5 folds of 6 validation scans; MedSAM checkpoint sha256 34b34b78…; GPU-resize check 0.9983; MedSAM true-box check on one slice 0.878; 30 RUNMC scans (578 slices) encoded in 4.9 min; preprocessing 0.9 min, 2D patch 384×384, batch 22, spacing 0.52 mm.
+- **Folds 0 and 1 trained in parallel (one per T4), 100 epochs each, 5.35 h and 5.37 h** (about 3.2 min per epoch). No failures.
+- **Out-of-fold Dice on 12 RUNMC scans: mean 0.919, min 0.824** (fold 0: 0.933, fold 1: 0.905). The orientation check passed (threshold 0.3). For reference, the old U-Net had 0.87 on its own 6 validation scans (different scans, so only a rough comparison).
+- Session time 5.51 h, output 2.4 GB. Folds 2–4 still to train; test predictions and the development report wait until all 5 folds exist. **No held-out scan was evaluated** (by design).
+
+**What it means (honest):** nnU-Net is clearly stronger than the old U-Net on its own hospital, as expected. But out-of-fold Dice is on the **training hospital (RUNMC)**; the question that matters for Gate 1 is how it does on the **other hospitals** (the 12 development scans), compared with MedSAM + perfect boxes (0.887). That number comes only after all 5 folds.
+
+**Decision: keep 100 epochs for all folds.** Folds 0–1 already used 100, all folds must use the same setting, and 100 epochs fits in three sessions in total, so switching to 50 is not needed (the fallback in entry 10 was only for "too slow").
+
+**Notebook changes for sessions 2–3** (repo notebook `prostate/v1.1/notebooks/v11_step1_nnunet_prostate.ipynb`):
+1. Install line pinned to `nnunetv2==2.8.1` (the version session 1 used, read from its output), so folds 2–4 cannot be trained with a newer nnU-Net.
+2. Data-augmentation workers = CPUs ÷ number of folds training at the same time (was CPUs ÷ GPUs). Folds 2 and 3 still get 2 workers each; fold 4, training alone in session 3, gets all 4. This only changes speed, not the training recipe (same trainer, plans, epochs, splits).
+- Also already in the repo notebook since entry 10: unbuffered logs and progress read from nnU-Net's own training log (session 1 ran the older code, hence the stale "Epoch time:" status lines).
+
+**Expected schedule (from the measured 5.4 h per fold):**
+- **Session 2:** copies session 1's output, then trains folds 2 and 3 in parallel (about 6 h in total). Fold 4 is *not* started, because the time guard sees 5.9 h needed and only ~3.5 h left before the 9.5 h budget. The session ends with "B1 NOT complete yet".
+- **Session 3:** trains fold 4 alone (expected 3–5.5 h), then predicts the 86 test scans with all 5 folds, builds the ensemble and writes the development report (Gate 1, number 1).
+- How to run each: Kaggle → Add Input → Your Work → this notebook's latest finished version (its output contains `v11_step1/`; the notebook finds it under `/kaggle/input/*/*/*/v11_step1` and copies it), GPU T4 ×2, internet on, Save & Run All.
+
+**Files:** `prostate/v1.1/results/v11_step1_session1_results.ipynb`; notebook edited as above.
+
+**Next:** user runs session 2 → read it → session 3 → Gate 1 number 1. B3 (MedSAM2) still waits for the user's go-ahead.

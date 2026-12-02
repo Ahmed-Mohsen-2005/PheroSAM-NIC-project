@@ -1,6 +1,6 @@
 # PheroSAM-3D — handoff for a new conversation
 
-*Last updated 1 December 2026. Read this whole file first. Then, as needed: **`docs/PLAN_V1.1_IMPROVEMENTS.md`** (the current plan), `docs/PROJECT_STATUS_AND_PLAN.md` (status, rules, correctness review, paper assessment) and `docs/PheroSAM-3D — Phase 2 findings (Steps 1–7).md` (every prostate number). The original proposal and implementation plans are the PDFs in `docs/`.*
+*Last updated 1 December 2026. Read this whole file first, then **`docs/WORK_PLAN.md`** (the task-by-task plan we follow now, with status; it reorders the v1.1 plan so the deciding experiments come first). **`docs/V11_LOG.md`** records every step, decision and result since 1 December; **`docs/LITERATURE.md`** has the leakage check and literature search. Then, as needed: **`docs/PLAN_V1.1_IMPROVEMENTS.md`** (the current plan: why), **`docs/IMPLEMENTATION_PLAN_V1.1.md`** (the step-by-step implementation plan: how), `docs/PROJECT_STATUS_AND_PLAN.md` (status, rules, correctness review, paper assessment) and `docs/PheroSAM-3D — Phase 2 findings (Steps 1–7).md` (every prostate number). The original proposal and implementation plans are the PDFs in `docs/`.*
 
 ---
 
@@ -120,18 +120,7 @@ Not recommended: fine-tuning MedSAM (breaks the frozen-model premise); more tuni
 
 ## 7. Immediate next step for the new conversation
 
-1. Ask the user about deadlines and whether Phase 3 course deliverables must be finished with the current results first.
-2. Optionally tag the current code as **v1.0** (ask first) and help with the **leakage check**.
-3. Build **v1.1-1: the nnU-Net 5-fold notebook for prostate**, explained in plain words first:
-   - install `nnunetv2`; set `nnUNet_raw` / `nnUNet_preprocessed` / `nnUNet_results` under `/kaggle/working`;
-   - convert all 30 RUNMC scans to nnU-Net format (`imagesTr/<case>_0000.nii.gz`, `labelsTr`, `dataset.json`);
-   - `nnUNetv2_plan_and_preprocess -c 2d`; train folds 0–4 with a shortened trainer variant (e.g. 100 epochs); save probabilities;
-   - out-of-fold probability maps for every RUNMC scan; 5-fold ensemble maps for all 86 test scans;
-   - MedSAM embeddings for RUNMC scans too (needed to train the learned score);
-   - expect several Kaggle sessions (folds may need to be split); save each output as a notebook version and resume from it.
-   Test the data-conversion parts locally on synthetic files before handing it over (see §8).
-
----
+**Superseded on 1 December: follow `docs/WORK_PLAN.md` section 7 and the last entry of `docs/V11_LOG.md`.** Status then: A1 (leakage) and A2 (literature, first pass) done; clean test sets decided (Prostate158, WORD); B1 notebook `prostate/v1.1/notebooks/v11_step1_nnunet_prostate.ipynb` built and tested locally, waiting for Omar's Kaggle run. **The user wants every step documented:** add a dated entry to `V11_LOG.md` and update the status column of `WORK_PLAN.md` after each step.
 
 ## 8. Technical notes for continuing the code
 

@@ -2,7 +2,7 @@
 
 *Last updated: 30 November 2026*
 
-This file records what has been done so far, what is still missing, and the plan we agreed on for the rest of the project. **The current plan (v1.1) is in `docs/PLAN_V1.1_IMPROVEMENTS.md`**; section 7 below is the earlier plan. The detailed Phase 2 results (every table and explanation, Steps 1–7) are in `docs/PheroSAM-3D — Phase 2 findings (Steps 1–7).md`. The online version of the findings doc ([link](https://claude.ai/artifact/T88DEhczAo371zKcdZny7h)) has the charts but stops at Step 6.
+**Since 1 December 2026 the live status is in `docs/WORK_PLAN.md` (tasks) and `docs/V11_LOG.md` (dated log); this file keeps the Phase 2 and AMOS v1.0 record.** This file records what has been done so far, what is still missing, and the plan we agreed on for the rest of the project. **The current plan (v1.1) is in `docs/PLAN_V1.1_IMPROVEMENTS.md`**; section 7 below is the earlier plan. The detailed Phase 2 results (every table and explanation, Steps 1–7) are in `docs/PheroSAM-3D — Phase 2 findings (Steps 1–7).md`. The online version of the findings doc ([link](https://claude.ai/artifact/T88DEhczAo371zKcdZny7h)) has the charts but stops at Step 6.
 
 ---
 
