@@ -168,3 +168,23 @@ Each entry: **what** we did · **why** · **result** · **files** · **next**.
 **Files:** `prostate/v1.1/results/v11_step1_session1_results.ipynb`; notebook edited as above.
 
 **Next:** user runs session 2 → read it → session 3 → Gate 1 number 1. B3 (MedSAM2) still waits for the user's go-ahead.
+
+---
+
+## 15. 2 Dec 2026: deadline confirmed: about 12 December, so the plan must be cut down
+
+**What:** the user confirmed the Phase 3 deadline is **about 12 December 2026** (10 days from today) and wants the paper finished by then; the same paper is submitted to a conference afterwards.
+
+**Why it matters:** the full v1.1 plan (Phases C–F, including nnU-Net for AMOS, Optuna, fusion, CT→MRI) needs several weeks. It does not fit in 10 days. A cut-down plan is proposed to the user (next entry once agreed).
+
+**Also:** B1 session 2 started on Kaggle on 2 Dec (folds 2–3, about 6 h).
+
+---
+
+## 16. 2 Dec 2026: short plan written (`WORK_PLAN_V1.1_SHORT.md`)
+
+**What:** wrote the cut-down plan for the 12 December deadline, at the user's request, as a separate file; `WORK_PLAN.md` stays as the full plan and now points to it.
+
+**Decisions:** kept: B1, B2, B3, B4, C1 (the core), C6, E1, writing (starts now). Shortened: A2, C2 (fold boxes + 3 MedSAM masks only), C4 (biggest 3D blob only), D2 (optional WORD test with simulated boxes), E1 (no 3D nnU-Net; corrections from Phase 2). Cut (future work / journal version): C3 fusion, C5 Optuna, D1, E2, CT→MRI. Unchanged: method, fair-testing rules, statistics, gates and thresholds.
+
+**Next:** B3 notebook (MedSAM2) and the first paper sections, while B1 session 2 runs.

@@ -1,5 +1,7 @@
 # PheroSAM-3D — work plan to the paper
 
+> **2 Dec 2026: the deadline is about 12 December, so we now follow the cut-down plan in `WORK_PLAN_V1.1_SHORT.md`.** This file stays as the full plan and the detail of every task.
+
 *Written 1 December 2026. Every step, decision and result is logged in `docs/V11_LOG.md`. This is the working plan we follow together, task by task, until the paper is submitted. The Phase 3 course paper and the paper we publish are the same paper. It keeps the content of `IMPLEMENTATION_PLAN_V1.1.md` (the technical details of each step are there) but changes the order: the experiments that decide whether the paper works come first. Tick the status column as tasks finish.*
 
 ---
@@ -129,9 +131,9 @@ MedSAM2 plug-in mode (the colony picks MedSAM2's keyframes), pheromone memory ac
 
 | Item | Date |
 | --- | --- |
-| Course Phase 3 deadline | *to confirm* |
+| Course Phase 3 deadline | **about 12 Dec 2026** (confirmed by the user on 2 Dec); the paper must be finished by then, same version for the course and the later submission |
 | Target conference and deadline | *to choose (A4)* |
 
 ## 7. Where we are now
 
-A1 done; A2 first pass done; clean test sets decided. **B2 done: GO for competing colonies** (pancreas–duodenum conflict). **B1 session 1 done** (folds 0–1, out-of-fold Dice 0.919 on RUNMC; keep 100 epochs). Next: B1 session 2 (folds 2–3), then session 3 (fold 4 + test predictions + development report = Gate 1 number 1); B3 (MedSAM2) after B1. Phase D must allow several boxes per slice for the duodenum and judge colonies on Dice and leak, not only overlap.
+**Following the short plan (`WORK_PLAN_V1.1_SHORT.md`) since 2 Dec.** A1 done; A2 first pass done; clean test sets decided. **B2 done: GO for competing colonies** (pancreas–duodenum conflict). **B1 session 1 done** (folds 0–1, out-of-fold Dice 0.919 on RUNMC; keep 100 epochs). Next: B1 session 2 (folds 2–3), then session 3 (fold 4 + test predictions + development report = Gate 1 number 1); B3 (MedSAM2) after B1. Phase D must allow several boxes per slice for the duodenum and judge colonies on Dice and leak, not only overlap.
