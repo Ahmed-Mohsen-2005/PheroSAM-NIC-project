@@ -188,3 +188,25 @@ Each entry: **what** we did · **why** · **result** · **files** · **next**.
 **Decisions:** kept: B1, B2, B3, B4, C1 (the core), C6, E1, writing (starts now). Shortened: A2, C2 (fold boxes + 3 MedSAM masks only), C4 (biggest 3D blob only), D2 (optional WORD test with simulated boxes), E1 (no 3D nnU-Net; corrections from Phase 2). Cut (future work / journal version): C3 fusion, C5 Optuna, D1, E2, CT→MRI. Unchanged: method, fair-testing rules, statistics, gates and thresholds.
 
 **Next:** B3 notebook (MedSAM2) and the first paper sections, while B1 session 2 runs.
+
+---
+
+## 17. 2 Dec 2026: B1 run 2 started from zero (earlier output not attached); notebook now refuses to do that again
+
+**What happened:** run 2 printed `No earlier run found: starting from the beginning.` and `folds still to train: [0, 1, 2, 3, 4]`. Its Kaggle inputs list only the same two notebook outputs as run 1 (`dataSources` 375446854 and 376396295, the MedSAM/Phase 2 notebooks); run 1's output was **not attached**. So run 2 **retrained folds 0 and 1** (4.60 h and 5.05 h) instead of folds 2 and 3. File: `prostate/v1.1/results/v11_step1_session2_restart_results.ipynb` (Kaggle name `v1-1-taskb1.ipynb`).
+
+**What we still learned:**
+- **nnU-Net is reproducible:** out-of-fold Dice 0.917 (fold 0: 0.932, fold 1: 0.902) vs 0.919 (0.933, 0.905) in run 1.
+- The fixes from entries 10 and 14 work: nnunetv2 2.8.1 installed from the pin; progress lines show the real epoch every 10 min.
+- Run time per fold 4.6–5.1 h (run 1: 5.35 h).
+
+**Status:** still 2 of 5 folds. Two more runs are needed (folds 2–3, then fold 4 + predictions + report). About half a day lost against the short plan.
+
+**Fix in the notebook** (`prostate/v1.1/notebooks/v11_step1_nnunet_prostate.ipynb`):
+1. New setting `MUST_RESUME = True`: if no earlier B1 output is attached, the notebook prints the inputs it can see and **stops with an error in the first minutes**, instead of training from zero for 5 h.
+2. `find_previous_output()` now collects **every** earlier `v11_step1` output in the inputs (one folder level deeper than before as well) and uses the one with the **most trained folds**, printing each one it saw. So attaching an extra, older output can no longer pick the wrong one.
+- Tested locally on a copy of the real Kaggle layout (`/kaggle/input/notebooks/<user>/<notebook>/…`, as shown by the real MedSAM path in the run log): two outputs (2 and 4 folds) → picks the 4-fold one; none → returns nothing, so `MUST_RESUME` stops the run.
+
+**How the next runs attach the earlier output (two notebooks, taking turns):** Kaggle may not offer a notebook's own output as its input, so we alternate between two notebooks: run 3 in a new notebook `v1-1-taskb1-part2` with input = `v1-1-taskb1` (folds 0–1), trains folds 2–3; run 4 back in `v1-1-taskb1` with input = `v1-1-taskb1-part2` (folds 0–3), trains fold 4 and makes the predictions and the report.
+
+**Next:** run 3.
