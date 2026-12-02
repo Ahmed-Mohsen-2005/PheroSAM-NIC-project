@@ -42,7 +42,7 @@ These rules do not change at all:
 | C6 | Development comparison | ✅ Kept | Run together with C1 to save a session |
 | D1 | AMOS preparation (nnU-Net on CT, MRI, WORD, CHAOS) | ❌ Cut | Future work / journal version |
 | D2 | Competing colonies on AMOS | ✂ Replaced by an **optional** small test | Competing colonies on WORD validation scans with **simulated boxes** (true boxes with random errors), reusing B2's code: no network to train. Only if there is time on 8 Dec |
-| E1 | Final prostate test: 74 held-out + Prostate158 | ✂ Shortened | All methods + MedSAM2 + nnU-Net (2D ensemble; the 3D nnU-Net is cut). Ablations: learned score, DP seed, nudging. Doctor corrections: Phase 2 results reused, not re-run |
+| E1 | Final prostate test: 74 held-out + Prostate158 | ✂ Shortened | All methods, as in Phase 2: **our ant colony (MMAS + DP seed + ACO_R nudging)**, the other nature-inspired optimisers **GA, PSO, simulated annealing**, Ant System, MMAS without nudging, random search, DP, greedy, MedSAM alone; plus the new baselines **MedSAM2 and nnU-Net alone** (2D ensemble; the 3D nnU-Net is cut). Every optimiser gets the same 600 evaluations and the same candidates. Ablations: learned score, DP seed, nudging. Doctor corrections: Phase 2 results reused, not re-run |
 | E2 | Final AMOS + WORD test | ❌ Cut | Future work / journal version |
 | F1 | Write as we go | ✅ Kept, **starts now** | Introduction, related work and method are drafted while B1 trains |
 | F2 | Paper (.docx + .pdf) | ✅ Kept | — |

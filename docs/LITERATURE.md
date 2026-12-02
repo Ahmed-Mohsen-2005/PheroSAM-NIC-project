@@ -38,13 +38,13 @@ Also in the training pool: MSD-Prostate, PI-CAI, AbdomenCT-1K (liver, kidneys, p
 | **Prostate158** (158 prostate MRI exams) | Not in MedSAM's tables | Clean external prostate test set (proposer trained on RUNMC) |
 | QUBIQ prostate | External in MedSAM | Small; probably too small to be useful |
 
-**Still to check:** MedSAM2's training list (its Supplementary Table 1, also at medsam-datasetlist.github.io). The arXiv paper does not include the table. Needed before B3, because MedSAM2 may have trained on WORD, CHAOS or Prostate158.
+**MedSAM2's training list (checked 2 Dec 2026): not publicly available.** The paper (arXiv 2504.03600v1, the only version) says its training data are public datasets listed in "Supplementary Table 1", but that table is not in the arXiv HTML, the PDF or the arXiv source files (which contain only the main text, bibliography and four figures); medsam-datasetlist.github.io is a general catalogue of medical datasets and does not say which ones MedSAM2 used; the GitHub README and the Hugging Face card say only "public datasets and newly annotated medical imaging data". **Decision:** treat MedSAM2 as possibly trained on any public prostate set, including our sources and Prostate158, and say so in the paper. B3 and E1 report MedSAM2 on the development/held-out scans and on Prostate158 separately, with this caveat; if the authors' table becomes available, update this paragraph.
 
 **Decision (Omar, 1 Dec 2026): add the clean test sets** (WORD for the organ experiment, Prostate158 for prostate; CHAOS optional), fixed before any result. Rules: `V11_LOG.md` entry 5.
 
 ### Text for the paper (draft)
 
-> MedSAM's training pool includes the public collections our test data come from (NCI-ISBI 2013, I2CVB, PROMISE12 and AMOS; MedSAM supplementary Tables 1–2). Our test scans are therefore unseen by the proposer but possibly not by MedSAM. Because every compared search method uses the same frozen MedSAM, this affects them equally; it may inflate absolute MedSAM-based scores and favour MedSAM-based methods over networks trained only on our source hospital. We therefore also report results on [WORD / Prostate158], which MedSAM did not train on.
+> MedSAM's training pool includes the public collections our test data come from (NCI-ISBI 2013, I2CVB, PROMISE12 and AMOS; MedSAM supplementary Tables 1–2). Our test scans are therefore unseen by the proposer but possibly not by MedSAM. Because every compared search method uses the same frozen MedSAM, this affects them equally; it may inflate absolute MedSAM-based scores and favour MedSAM-based methods over networks trained only on our source hospital. We therefore also report results on [WORD / Prostate158], which MedSAM did not train on. MedSAM2's training datasets are listed only in a supplementary table that is not publicly available; we therefore cannot rule out that it saw any public prostate collection, including Prostate158, and its scores should be read with this in mind.
 
 ---
 

@@ -210,3 +210,77 @@ Each entry: **what** we did · **why** · **result** · **files** · **next**.
 **How the next runs attach the earlier output (two notebooks, taking turns):** Kaggle may not offer a notebook's own output as its input, so we alternate between two notebooks: run 3 in a new notebook `v1-1-taskb1-part2` with input = `v1-1-taskb1` (folds 0–1), trains folds 2–3; run 4 back in `v1-1-taskb1` with input = `v1-1-taskb1-part2` (folds 0–3), trains fold 4 and makes the predictions and the report.
 
 **Next:** run 3.
+
+---
+
+## 18. 2 Dec 2026: B1 run 3 started
+
+Run 3 started on Kaggle in the new notebook `v1.1_taskb1part2`, with the B1 notebook `v1-1-taskb1` (folds 0–1) attached as input. Expected: folds 2 and 3 in about 5.5 h, ending with "B1 NOT complete yet" (fold 4 is for run 4).
+
+---
+
+## 19. 2 Dec 2026: decision: no ready-made segmenter (e.g. TotalSegmentator) as proposer
+
+**Context:** Claude had suggested a ready-made abdominal segmenter as a shortcut to test competing colonies on real boxes before 12 December.
+
+**Decision (agreed with the user):** not used in either plan.
+- **Why:** (1) it cannot give out-of-fold maps for our training scans, so the learned score (C1) could not be trained for the abdomen; (2) its training data may include WORD or AMOS (leakage unknown); (3) the method would use different proposers for prostate and abdomen; (4) a rushed partial abdominal result adds little to the conference paper, and the journal needs the full version anyway.
+- **Conference / course version (short plan):** prostate results + B2 (the organs really conflict); competing colonies stated as future work.
+- **Journal version (long plan):** our own nnU-Net, 5 folds, trained on AMOS CT (pancreas, duodenum, stomach), then the learned score per organ and competing vs independent colonies; tested once on AMOS held-out and WORD.
+
+**Also noted (B3 groundwork):** MedSAM2 run details confirmed from its official code (checkpoint `MedSAM2_latest.pt` from Hugging Face, 512×512 input, box on the middle slice, propagate forward and backward, torch ≥ 2.5.1, CUDA extension optional via `SAM2_BUILD_CUDA=0`). Its training-data list is in a separate Supplementary Table 1 / https://medsam-datasetlist.github.io, not in the main PDF: still to check for leakage.
+
+---
+
+## 20. 2 Dec 2026: B3 leakage check: MedSAM2's training list is not public
+
+**What:** looked for MedSAM2's training-data list in every public place: the arXiv paper (HTML, PDF and the LaTeX source files: v1 is the only version), the GitHub README and file tree, the Hugging Face model card, and medsam-datasetlist.github.io.
+
+**Result:** the list is only in the paper's "Supplementary Table 1", which is **not available** in any of these. The source files hold just the main text, bibliography and four figures; the website is a general catalogue of medical datasets, not MedSAM2's list; the model card says only "public datasets and newly annotated medical imaging data".
+
+**Decision:** treat MedSAM2 as possibly trained on any public prostate collection (our sources and Prostate158) and say so in the paper (draft sentence added to `LITERATURE.md` §1). B3/E1 still report MedSAM2, with this caveat, on the development/held-out scans and on Prostate158 separately. Since our own method uses MedSAM, which *did* see our source collections, the comparison is between two models with possible exposure, not a clean-vs-leaked one.
+
+**Next:** build the B3 notebook.
+
+---
+
+## 21. 2 Dec 2026: B3 notebook built (MedSAM2 baseline)
+
+**What:** `prostate/v1.1/notebooks/v11_b3_medsam2_baseline.ipynb`, MedSAM2 on the **12 development scans** only, used as the MedSAM2 paper uses it: one box on the middle slice of the target, propagation forward and backward, then MedSAM2's own largest-3D-component post-processing (raw result also scored).
+
+**Two versions:**
+1. **Fair (nnU-Net box):** key slice = middle of the slices where the B1 nnU-Net ensemble > 0.5 (cleaned to its largest 3D blob); box = tight box of the largest outline on that slice. Needs the **finished** B1 output as input; skipped with a message otherwise.
+2. **Best case (true box):** key slice and box from the real mask. Runs without B1.
+- Also reported per scan: nnU-Net ensemble alone; false and missed slices; key-slice Dice; seconds per scan. Reference numbers printed beside them (same 12 scans, Phase 2 Step 3): our method 0.700 (old U-Net), MedSAM with a perfect box on every slice 0.887, old U-Net alone 0.657.
+
+**How MedSAM2 is set up (all from its official code, read 2 Dec):** code cloned from `bowang-lab/MedSAM2` (commit hash saved), put on the Python path instead of `pip install -e` so Kaggle's PyTorch is not replaced; `build_sam2_video_predictor_npz("configs/sam2.1_hiera_t512.yaml", MedSAM2_latest.pt)` (checkpoint from Hugging Face `wanglab/MedSAM2`, sha256 saved); frames = 0–255 slices → RGB 512×512 → ImageNet mean/std (`resize_grayscale_to_rgb_and_resize` copied); box in original pixel coordinates; forward pass, reset, same box, reverse pass, combined. The optional CUDA extension is not built (SAM2 then skips filling holes ≤ 8 px, with a warning). Precision: bfloat16 on new GPUs as in MedSAM2's script, float32 on the T4 (no native bfloat16).
+- Slices are given with the two in-slice axes swapped; for files stored with the slice axis last (the usual layout) that is exactly SimpleITK's view, which MedSAM2's script uses (checked on real NIfTI files written with nibabel and read with SimpleITK). Image, mask and nnU-Net map are swapped together, so Dice is unchanged.
+- **Sanity check:** on the first development scan, the true box must give Dice > 0.5 on the key slice, or the notebook stops (would mean a setup or orientation problem).
+
+**Verified before handoff:** data loader and development list copied verbatim from B1 (worked on Kaggle twice) with the same assertion; B1 output names (`v11_step1/ens_prob/<site>_<case>.npy`, our orientation) taken from B1's code; Kaggle input layout from the real MedSAM path in B1's log; MedSAM2's API (`init_state(images, H, W)`, `add_new_points_or_box`, `propagate_in_video(reverse=True)`, `reset_state`, `device`, config location, `.float()` on frames) read in its source; local tests of key slice/box order, largest component, frame shape, finding B1's output (complete vs incomplete) and the report on fake results.
+**Not verifiable before Kaggle:** that MedSAM2's code runs with Kaggle's PyTorch version (printed; MedSAM2 asks for ≥ 2.5.1), the Hugging Face download, and speed/memory on a T4.
+
+**Also:** B1's instructions at the top of its notebook now describe the two-notebook method and `MUST_RESUME`.
+
+**Next:** run B3 once now (true-box version only; tests the setup early, about 20 min on one T4), and again after B1 run 4 with the finished B1 output attached (fair version).
+
+---
+
+## 22. 2 Dec 2026: B3 first run (true-box version): MedSAM2 is strong, but it does not know where the gland ends
+
+**What:** ran the B3 notebook without B1's output, so only the best-case version ran (true box on the middle slice). File: `prostate/v1.1/results/v11_b3_true_box_results.ipynb` (Kaggle name `v1-1-taskb3.ipynb`).
+
+**Setup worked first time:** Kaggle torch 2.11.0+cu130 (MedSAM2 asks for ≥ 2.5.1: fine); MedSAM2 code commit 332f30d (2025-07-11); checkpoint `MedSAM2_latest.pt` 156 MB, sha256 c92743b99f00d078…; float32 on the T4; 1.5 min in total, about 2 s per scan. Sanity check: Dice 0.969 on the key slice of BMC Case12. The figure shows the outlines sitting on the prostate in the expected anatomical view (prostate above the rectum), so the orientation is right.
+
+**Result (12 development scans, true box on ONE slice):**
+- **3D Dice 0.836** on average (BIDMC 0.881, HK 0.833, BMC 0.794); range 0.653 (BMC Case14) to 0.928 (HK Case42). The largest-component step changed nothing (raw = 0.836).
+- Key-slice Dice 0.936–0.973: the outline on the slice with the box is excellent.
+- **The error is at the ends of the gland:** on average **6.75 false slices** per scan (prostate drawn above/below the real gland; BMC Case14: 17, BMC Case21: 12, HK Case43: 10) and only 0.17 missed slices. MedSAM2 keeps tracking past the end of the prostate instead of stopping.
+- Reference on the same 12 scans: MedSAM with a perfect box on **every** slice 0.887; our method in Phase 2 (old U-Net) 0.700; old U-Net alone 0.657.
+
+**What it means (honest):**
+1. MedSAM2 is a **strong competitor**: one perfect box gives 0.836, far above our Phase 2 result (0.700). The fair version (nnU-Net's box) will probably be somewhat lower, but the box on the middle slice is the easy part, so it may stay near 0.80. Our v1.1 pipeline must reach about that level to claim a win.
+2. **Its main error is the same as ours: where the organ ends.** That is exactly what the presence model in C1 targets. For a fair comparison, a "MedSAM2 + stop where the presence model says the gland ends" variant should be considered in C6/E1, so any gain from C1 is not only credited to our search.
+3. This also makes the cut idea "MedSAM2 plug-in mode" (the colony controls MedSAM2) more interesting; to be discussed at Gate 1, not started now.
+
+**Next:** fair version after B1 run 4 (attach the finished B1 output to the same B3 notebook and run again).
