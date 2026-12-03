@@ -284,3 +284,90 @@ Run 3 started on Kaggle in the new notebook `v1.1_taskb1part2`, with the B1 note
 3. This also makes the cut idea "MedSAM2 plug-in mode" (the colony controls MedSAM2) more interesting; to be discussed at Gate 1, not started now.
 
 **Next:** fair version after B1 run 4 (attach the finished B1 output to the same B3 notebook and run again).
+
+---
+
+## 23. 3 Dec 2026: B1 run 3 done: folds 2–3 trained, 4 of 5 folds finished
+
+**What:** run 3 in the second Kaggle notebook `v1-1-taskb1-part2`, with `v1-1-taskb1` (run 2's output, folds 0–1) attached. File: `prostate/v1.1/results/v11_step1_session3_results.ipynb`.
+
+**Result:**
+- The resume worked: `earlier output in the inputs: …/v1-1-taskb1/v11_step1 (2 trained folds)` → copied; MedSAM embeddings reused ("already done"); `folds still to train: [2, 3, 4]`.
+- **Folds 2 and 3 trained in 4.60 h and 4.85 h**, no failures; fold 4 not started (time guard), as planned.
+- **Out-of-fold Dice on 24 RUNMC scans: mean 0.916, min 0.822** (fold 0: 0.932, 1: 0.902, 2: 0.918, 3: 0.913). Folds 0–1 here are run 2's models (same settings as run 1, which gave 0.933 / 0.905).
+- Output 3.7 GB, session 4.92 h.
+
+**Next:** run 4 (last) in `v1-1-taskb1` with `v1-1-taskb1-part2` attached: trains fold 4 alone (all 4 CPUs for data augmentation), then predicts the 86 test scans with all 5 folds, builds the ensemble and writes the development report (Gate 1, number 1). Expected about 4.5–5.5 h.
+
+---
+
+## 24. 3 Dec 2026: B1 complete: nnU-Net is excellent at its own hospital but weak on new hospitals (Gate 1, number 1)
+
+**What:** run 4 (last) in `v1-1-taskb1` with `v1-1-taskb1-part2` (folds 0–3) attached. File: `prostate/v1.1/results/v11_step1_session4_results.ipynb`. Resume worked (`4 trained folds`, `folds still to train: [4]`); fold 4 trained alone in 5.18 h (all 4 CPUs did not make it faster than the paired folds: 4.6–5.4 h); test predictions for all 5 folds + ensemble for the 86 test scans in 0.45 h; session 5.71 h; output 10.2 GB. **"B1 complete."**
+
+**Result 1: own hospital (RUNMC, out-of-fold, 30 scans): Dice 0.916** (min 0.822; folds 0.932 / 0.902 / 0.918 / 0.913 / 0.914). Old U-Net: 0.87 on its 6 validation scans.
+
+**Result 2: the 12 development scans (other hospitals): nnU-Net ensemble alone 0.600**, *lower* than the old U-Net (0.657 here; matches Phase 2 Step 3's 0.657 exactly, so the comparison is consistent).
+
+| Hospital | nnU-Net ensemble | old U-Net | nnU-Net false / missed slices | old U-Net false slices |
+| --- | --- | --- | --- | --- |
+| HK | 0.798 | 0.820 | 0.25 / 2.75 | 3.0 |
+| BMC | 0.655 | 0.681 | 1.5 / 2.25 | 9.5 |
+| BIDMC | **0.346** | 0.472 | 2.5 / **15.0** | 13.0 |
+| **Mean (12)** | **0.600** | **0.657** | 1.4 / 6.7 | 8.5 |
+
+- **BIDMC fails:** Case09 0.008 and Case12 0.000. nnU-Net sees (almost) no prostate there (22 missed slices each; on Case12 its search window covers 0% of the gland). Single folds see a little (fold 1: 0.278 on Case09, 0.118 on Case12).
+- **Elsewhere nnU-Net under-segments:** its outlines sit inside the real gland (figure: BMC Case14/28, BIDMC Case05/06), and it misses end slices (6.7 per scan) rather than adding false ones.
+- **It is far more careful than the old U-Net about false slices** (1.4 vs 8.5 per scan): it rarely draws prostate where there is none.
+- Fold disagreement is highest where it fails (fold_std 0.38 on BIDMC Case09 vs 0.06–0.09 on good scans): a usable warning signal for C1.
+
+**Gate 1, number 1:** nnU-Net alone 0.600 vs MedSAM with perfect boxes 0.887 → difference **+0.287**, far above the 0.02 rule. **There is a lot of room for MedSAM + search.** Fusion does *not* need to become the main method.
+
+**What it means (honest):**
+1. A clear finding for the paper: **the stronger in-domain network (0.916 vs 0.87) generalises worse to new hospitals (0.600 vs 0.657).** That is exactly the case where a frozen foundation model guided by search should help.
+2. **But our method needs candidate boxes from the proposer.** Where nnU-Net sees nothing (BIDMC Case09/12), boxes from its ensemble at > 0.5 give the colony nothing to work with. C2's candidate generator must therefore include: each fold's map (fold 1 sees something on both scans), lower thresholds (e.g. 0.1–0.3), a search window that is not limited to the ensemble's extent, and enlarged boxes (nnU-Net's boxes are too small where it under-segments). These choices are made on development scans only.
+3. The fair MedSAM2 version (B3) uses nnU-Net's box on the middle slice, so it will also fail on BIDMC Case12; same information for both methods.
+
+**Next:** run B3 again with this finished B1 output attached (fair version, about 5 min), then the Gate 1 decision.
+
+---
+
+## 25. 3 Dec 2026: B3 fair version: MedSAM2 with nnU-Net's box 0.666
+
+**What:** B3 notebook run again with the finished B1 output attached (`B1 output … complete: True | folds: [0, 1, 2, 3, 4]`). File: `prostate/v1.1/results/v11_b3_fair_results.ipynb`. 1.9 min. The true-box numbers reproduced exactly (0.836).
+
+**Result (12 development scans):**
+
+| Method | Dice | false / missed slices |
+| --- | --- | --- |
+| MedSAM, perfect box on every slice (Phase 2) | 0.887 | — |
+| MedSAM2, true box on one slice | 0.836 | 6.75 / 0.17 |
+| Our method, Phase 2 (old U-Net) | 0.700 | — |
+| MedSAM "best box" per slice, Phase 2 (old U-Net) | 0.667 | — |
+| **MedSAM2, nnU-Net box on one slice (fair)** | **0.666** | 7.82 / 1.91 |
+| nnU-Net alone | 0.600 | 1.42 / 6.67 |
+
+- Per hospital (fair MedSAM2 / nnU-Net alone): HK 0.824 / 0.798, BMC 0.780 / 0.655, **BIDMC 0.394 / 0.346**.
+- **The two BIDMC failures come from the proposer:** on Case12 nnU-Net sees nothing, so there is no box ("no target found"); on Case09 nnU-Net's largest blob is a false detection on slice 46, outside the gland, so MedSAM2 is prompted on a slice without prostate → Dice 0.
+- **On the 10 scans where nnU-Net finds the prostate**, its middle-slice box is almost as good as the true box: fair MedSAM2 **0.799** vs true box 0.826 (nnU-Net alone 0.719 on those 10).
+- MedSAM2 again overshoots the gland ends: 7.8 false slices per scan.
+
+**What it means:** MedSAM2's quality is limited by (1) the proposer finding the prostate at all and (2) not knowing where the gland ends. With one box it cannot recover from a proposer miss; our per-slice search can, in principle, if C2 supplies candidates from the folds / lower thresholds.
+
+---
+
+## 26. 3 Dec 2026: Gate 1 outcome (rules fixed in `WORK_PLAN.md` before the results)
+
+| Gate 1 rule | Result | Outcome |
+| --- | --- | --- |
+| nnU-Net alone ≥ MedSAM perfect boxes − 0.02 → little room for MedSAM + search | 0.600 vs 0.887 (gap 0.287) | **Not triggered: plenty of room.** Fusion does not become the main method |
+| Touching organs overlap clearly and MedSAM Dice on them usable (≥ about 0.75) | B2: pancreas–duodenum 17.5% overlap; pancreas 0.86, stomach 0.95 | **Triggered: competing colonies are a real contribution** (Phase D high priority) |
+| Neither of the two above → analysis paper | — | Not triggered |
+| MedSAM2 clearly beats MedSAM alone → MedSAM2 becomes the bar | Fair MedSAM2 0.666 vs MedSAM best box (Phase 2, old U-Net) 0.667 and our Phase 2 method 0.700 | **Not clearly.** MedSAM2 is still reported as a baseline in every table. Caveat: the Phase 2 numbers used the old U-Net; the like-for-like comparison (same nnU-Net candidates) comes in C6 |
+
+**Gate 1 result: method-paper path; go to Phase C.** Priorities from the evidence:
+1. **C2 (candidates) first, together with C1:** where nnU-Net misses or under-segments, the colony needs candidates from each fold's map, lower thresholds, a wider search window and enlarged boxes. Otherwise it inherits the BIDMC failures.
+2. **C1 (learned score + presence model):** both our method and MedSAM2 lose most at the gland ends.
+3. **Open decisions for the user:** short plan vs long plan; whether to bring back MedSAM2 plug-in mode (the colony chooses MedSAM2's keyframes and where it stops).
+
+**Gate 1 explained in plain words:** `docs/GATE1_DECISION.md` (3 Dec 2026).
