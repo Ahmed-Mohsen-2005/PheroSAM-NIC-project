@@ -371,3 +371,45 @@ Run 3 started on Kaggle in the new notebook `v1.1_taskb1part2`, with the B1 note
 3. **Open decisions for the user:** short plan vs long plan; whether to bring back MedSAM2 plug-in mode (the colony chooses MedSAM2's keyframes and where it stops).
 
 **Gate 1 explained in plain words:** `docs/GATE1_DECISION.md` (3 Dec 2026).
+
+---
+
+## 27. 3 Dec 2026: C1 + C2 notebook built (wider candidates + learned score)
+
+**What:** `prostate/v1.1/notebooks/v11_c1c2_candidates_score.ipynb`. Uses only RUNMC (training the score) and the 12 development scans (checks). No held-out scan. No colony yet (that is C6).
+
+**C2, candidates (settings fixed before running):**
+- **Search window:** slices where any nnU-Net map (ensemble or any fold) > 0.1, plus 3 slices each side. **Whole scan** if nnU-Net sees nothing (BIDMC Case12).
+- **Boxes from each map:** ensemble and each of the 5 folds' maps on test scans; the out-of-fold map on RUNMC. Thresholds 0.5 / **0.1** / 0.3 / 0.7, margins 0 / 6 px, plus the 0.5 box **enlarged by 20%** on each side; at most 5 per map.
+- **Two location boxes per slice:** the median RUNMC prostate box (centre as a fraction of the image, size in mm; middle third of each gland), at 1.0× and 1.4×.
+- At most 12 boxes per slice. MedSAM's 3 masks per box were dropped: it would break Phase 2's one-mask-per-box mask bank, which C6's optimisers rely on.
+
+**C1, learned score:**
+- **Quality model:** gradient boosting predicting each outline's slice Dice. Features: MedSAM stability/IoU, area, pieces, box size/aspect/fill, nnU-Net agreement inside and outside the outline, slice position relative to nnU-Net's prostate slices, best overlap with neighbouring slices.
+- **Presence model:** gradient boosting predicting P(prostate on slice) from slice features.
+- **Training:** both trained on the **30 RUNMC scans** with B1's out-of-fold maps. 5-fold CV grouped by scan gives honest predictions; the final models are fitted on all 30.
+- The box's origin is **not** a feature, so the model judges the outline itself. The planned fold-disagreement feature is dropped: RUNMC scans have only one honest map each.
+- **New score:** outline = P(prostate) × predicted Dice; "no object" = 1 − P(prostate); plus λs × smoothness, with κ for "no object" transitions. **λs and κ are chosen on RUNMC only** (DP 3D Dice with the CV predictions). The shape term's weight is left to C6.
+
+**Checks on the 12 development scans:**
+- C2: perfect choice among the new candidates, also by source (main map / folds / location) vs Phase 2's 0.773 and the 0.887 ceiling.
+- C1: model R²/Spearman (vs MedSAM stability), presence AUC; DP and best box with the old and the new score on the same candidates, also **without the location boxes** (`_maps_only`); perfect-wins count (Phase 2: 0/74); score-vs-Dice Spearman on 200 perturbed paths (all / top 20); presence accuracy at the gland's ends vs the old "no object" rule.
+
+**Verified before handoff:**
+- The search code is copied from Phase 2 Step 5 (DP, mask bank, terms, MedSAM decoder; ran on Kaggle).
+- Data loader and development list as in B1/B3, with the same assertion.
+- B1 output names (`oof_prob`, `ens_prob`, `fold_prob/<k>`, `emb_runmc`, `splits_final.json`, `v11_step1_info.json` with `complete`) taken from B1's code.
+- Phase 2 Step 1 output (`step1_info.json` with `priors`, `emb/`, the MedSAM checkpoint) from Step 1's and Step 5's code and from B1's run, which loaded the checkpoint from `nic-ph2-step1`.
+- B1's RUNMC embeddings use the same format as Phase 2's (half precision, same preprocessing; read in B1's code).
+- Two MedSAM true-box sanity checks (one Phase 2 embedding, one B1 embedding) stop the notebook if they fail.
+- **Local end-to-end run** of every cell after the MedSAM cell on synthetic scans with a stand-in MedSAM: all cells run (9 s), all files are written, the whole-scan fallback and location boxes appear where expected.
+
+**What the synthetic test also showed (to watch on real data):**
+1. With the old score, the identical location boxes can win on slices without prostate (perfectly "smooth"); hence the `_maps_only` variant.
+2. **Main risk of C1:** the models learn on RUNMC, where nnU-Net's maps are excellent; at new hospitals the maps are worse, and a score that leans on nnU-Net agreement may not transfer. The development check (quality R² and Spearman on development vs RUNMC, perfect wins) will show it. If it fails, reduce the weight of nnU-Net-based features or train on deliberately degraded maps.
+
+**Not verifiable before Kaggle:** real MedSAM outlines for the new boxes, run time (expected 30–60 min).
+
+**B4 timing:** Prostate158 preparation is built next, to run on Kaggle while the C1 + C2 results are read (about 5–6 Dec, before E1).
+
+**C1 and C2 explained in plain words:** `docs/C1_C2_EXPLAINED.md` (3 Dec 2026).
