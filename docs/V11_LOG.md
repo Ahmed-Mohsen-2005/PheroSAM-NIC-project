@@ -413,3 +413,164 @@ Run 3 started on Kaggle in the new notebook `v1.1_taskb1part2`, with the B1 note
 **B4 timing:** Prostate158 preparation is built next, to run on Kaggle while the C1 + C2 results are read (about 5–6 Dec, before E1).
 
 **C1 and C2 explained in plain words:** `docs/C1_C2_EXPLAINED.md` (3 Dec 2026).
+
+---
+
+## 28. 3 Dec 2026: C1 + C2 results: the new boxes help where nnU-Net fails; the learned score works at RUNMC but does not transfer
+
+**What:** first run of the C1 + C2 notebook. File: `prostate/v1.1/results/v11_c1c2_results.ipynb`. **It ran on CPU** (no GPU was selected): 15.0 min, results unaffected; C6 will need the GPU. Checks passed: MedSAM true-box sanity 0.954 (Phase 2 embeddings) and 0.878 (B1 embeddings; same scan and value as in B1). The typical RUNMC prostate box is centred at (0.48, 0.50) of the image, 45 × 53 mm.
+
+**C2 (candidates), 12 development scans:**
+- The new window covers **100% of the gland on every development scan** (with nnU-Net's ensemble alone, BIDMC Case12 was 0%). No scan needed the whole-scan fallback, because the fold maps at 0.1 see something everywhere. On average 6.9 candidates per slice (RUNMC 4.4).
+- **Perfect choice 0.771** (Phase 2 candidates with the old U-Net: 0.773; ceiling 0.887). With the ensemble map's boxes only it would be about 0.740.
+- The gain is all at BIDMC: perfect choice 0.570 (ensemble only) → **0.674**; **BIDMC Case12 0.152 → 0.473** (location boxes chosen on 19 slices), **Case09 0.407 → 0.529** (fold boxes). HK and BMC do not change.
+- On some scans the per-slice perfect choice with all candidates is slightly below the ensemble-only one (e.g. BMC Case14 0.586 vs 0.629): it picks the best slice Dice per slice, which is not exactly the best 3D Dice. Minor.
+- **A candidate gap remains:** 0.771 vs 0.887.
+
+**C1 (learned score):**
+
+| | RUNMC (cross-validated) | development scans |
+| --- | --- | --- |
+| Quality model R² / Spearman | 0.813 / **0.890** | 0.610 / **0.748** |
+| MedSAM stability Spearman (old confidence) | 0.741 | 0.668 |
+| Presence AUC | 0.951 | 0.872 |
+| **DP 3D Dice, new score** | **0.892** | 0.627 |
+| **DP 3D Dice, old score** (same candidates) | 0.761 | 0.552 |
+
+- **In-domain the learned score is a big step up:** DP 0.761 → **0.892** on RUNMC (honest CV predictions). Chosen weights: λs = 0.5, κ = 0.9.
+- **On the development scans it does not reach its goals:**
+  - perfect-wins **0/12** (old score 7/12); score-vs-Dice Spearman lower than the old score (top 20: 0.17 vs 0.33);
+  - **DP Dice:** old score *without location boxes* **0.683** (best), new score 0.627, new without location boxes 0.619, old score with location boxes 0.552;
+  - the new score almost never draws false slices (0.75 per scan) but **misses many** (6.9 per scan). It is too cautious on new hospitals: **BIDMC Case09 → 0.000** (26 missed slices), BIDMC Case12 0.213.
+  - Presence at the gland's ends: better inside the gland's end slices (0.60 vs 0.36 correct) but worse beyond the ends (0.78 vs 0.95).
+- **Why (diagnosis):** the most important features of both models are nnU-Net-based (`slice_mass_rel`, `p_frac50`, `p_in`, `p_out_box`). At RUNMC nnU-Net's maps are excellent, so "trust nnU-Net's strength" is right. At BIDMC/BMC nnU-Net is weak and under-confident, so the models conclude "no prostate" or "bad outline" where there is a good one (figure: many good outlines with predicted Dice near 0.1). **This is exactly the risk named before the run** (entry 27, `C1_C2_EXPLAINED.md` §6).
+- **The old score falls for the location boxes** as feared: 6.1 false slices per scan with them vs 1.3 without.
+
+**What it means:**
+1. C2's map boxes are useful; the location boxes only help with a score that can reject them on empty slices.
+2. **Best so far on the development scans: DP with the old score and the map boxes, 0.683.** That is above nnU-Net alone (0.600) and fair MedSAM2 (0.666), but not above Phase 2's DP / colony with the old U-Net (0.698 / 0.700).
+3. The learned score must stop depending on nnU-Net's **absolute** confidence, which shifts between hospitals. Fallbacks named in advance: (a) scan-relative nnU-Net features (each slice compared with the scan's own strongest slice, so a generally weaker map does not look like "no prostate"); (b) training on deliberately weakened RUNMC maps; (c) fewer nnU-Net features.
+4. For the paper this is also a finding: a label-free quality score learned at one hospital inherits the proposer's hospital shift (RUNMC +0.131 Dice over the old score; new hospitals −0.056).
+
+**Next:** decision with the user: build C1 v2 with fallbacks (a)+(b) as one more short run (about 15 min, GPU), comparing against "old score + map boxes" on the development scans with a rule fixed beforehand; then C6.
+
+---
+
+## 29. 3 Dec 2026: C1 v2 notebook built (a learned score that should survive the hospital shift)
+
+**What:** `prostate/v1.1/notebooks/v11_c1v2_learned_score.ipynb`. Same candidates as C1 + C2 (unchanged), same inputs. Fixes the problem found in entry 28: the learned score leaned on nnU-Net's absolute confidence, which drops at new hospitals.
+
+**Two fixes (the fallbacks named before the first run):**
+1. **Scan-relative nnU-Net features:**
+   - probability inside/outside the outline and the slice maximum, divided by the scan's strongest nnU-Net value (`pmax`, at least 0.05);
+   - slice mass divided by the scan's largest slice mass;
+   - the share of the outline above 0.5 × `pmax`;
+   - position relative to the slices where nnU-Net > 0.5 × `pmax`.
+
+   nnU-Net's absolute values are not used. MedSAM and shape features are unchanged.
+2. **Training on weakened maps:** each RUNMC scan also gets 2 weakened copies of its out-of-fold map, with their own boxes and outlines:
+   - confidence × U(0.2, 0.7), raised to U(1, 2);
+   - grey erosion with a 3–9 px window (smaller outlines);
+   - 0–3 end slices removed at each end.
+
+   Training only; a scan and its copies always sit in the same cross-validation part.
+
+**Compared in one run (DP on the 12 development scans, same candidates):**
+- old score;
+- v1 (absolute features, as in the first run);
+- v2a (relative features);
+- v2b (relative + weakened training);
+
+each with and without the location boxes. Each learned score's λs and κ are chosen on RUNMC only, as before.
+
+**Choice rule (written before running):** the configuration with the best mean development DP Dice goes to C6; within 0.005 of it, the simpler one wins (old before learned; without location boxes before with).
+
+**Verified before handoff:**
+- Sections 0–3 are the C1 + C2 notebook's code, rebuilt from the committed notebook (exact round trip checked). The only changes: output folder, new settings, `weaken`, the scan-relative values in `VolumeProblemV11`, and the stored-prediction fallback now uses a DataFrame with named features.
+- Local end-to-end run of every cell after the MedSAM cell on synthetic scans (14 s): all 8 configurations, the choice rule, the presence-at-the-ends table, the figure and all files work.
+
+**To check on Kaggle:** that the GPU is on (the first run used the CPU); expected 25–45 min on the GPU (90 volumes: 30 RUNMC + 60 weakened copies + 12 development, minus decoding already cached per volume).
+
+**Next:** user runs it; read the results; apply the choice rule; then C6.
+
+---
+
+## 30. 4 Dec 2026: C1 v2 results: better outline ranking, but not a better 3D result; choice rule → old score + map boxes for C6
+
+**What:** C1 v2 run on the GPU (3.6 min). File: `prostate/v1.1/results/v11_c1v2_results.ipynb`. Sanity checks identical to the first run (0.954 / 0.878). The weakened RUNMC copies behaved as designed: absolute nnU-Net probability inside the outlines dropped to 0.325 (development scans 0.439, real RUNMC 0.693), the relative value stayed at 0.637.
+
+**Outline ranking (quality model, Spearman with the true slice Dice on the development scans):**
+
+| | v1 | v2a | v2b | MedSAM stability (old) |
+| --- | --- | --- | --- | --- |
+| Spearman | 0.748 | 0.778 | **0.809** | 0.668 |
+| R² | 0.610 | 0.671 | **0.703** | — |
+
+At RUNMC all three stay at about 0.89 Spearman, and DP reaches 0.896–0.901 vs 0.761 with the old score.
+
+**3D result (DP's answer, 12 development scans):**
+
+| Configuration | DP Dice | false / missed slices |
+| --- | --- | --- |
+| **old score, without location boxes** | **0.683** | 1.3 / 5.3 |
+| learned v2b, without location boxes | 0.671 | 1.6 / 5.5 |
+| learned v2a, without / with location boxes | 0.652 / 0.651 | — |
+| learned v2b, with location boxes | 0.650 | 2.2 / 4.8 |
+| learned v1, with / without location boxes | 0.642 / 0.630 | — |
+| old score, with location boxes | 0.552 | 6.1 / 0.8 |
+
+- v2b is better than the old score at **BMC** (0.736 vs 0.685) and equal at HK (0.828 vs 0.827). On the 10 scans where nnU-Net does not fail it is slightly better on average (0.771 vs 0.753; better on 5 of 10).
+- **It loses on the two scans where nnU-Net nearly fails:** BIDMC Case09 0.179 vs 0.458, Case12 0.163 vs 0.212. There the learned scores still trust weak nnU-Net evidence too little or too much; the old score's simpler rule does better.
+- Presence at the gland's ends, v2b vs the old rule: much better on the gland's own end slices (0.847 vs 0.361 correct) but much worse just beyond them (0.559 vs 0.949). v2b moved from "too cautious" (v1) to "draws a bit too far".
+- **Choice rule (fixed beforehand): best mean DP Dice = old score without location boxes, 0.683 → this configuration goes to C6.**
+
+**A flaw in one check (my mistake):** "perfect wins" (perfect choice scores ≥ DP's answer) is structurally 0 for the learned scores. They have no global term (agree = shape = 0), so DP finds their exact maximum and the perfect choice can only tie. The old score has a global term (agree), so there the check is meaningful (7/12). For the learned scores, the outline ranking (Spearman) and the DP Dice are the valid measures. The check must be redefined before it is used again (e.g. the rank of the perfect choice among the perturbed paths).
+
+**What it means (honest):**
+1. **C1's goal is only half met.** The learned score ranks individual outlines clearly better than MedSAM's own confidence (0.809 vs 0.668), and at the training hospital it is a large gain. But turned into a 3D choice at new hospitals, it does not beat the old score: −0.012 on average, driven by the two scans where nnU-Net fails.
+2. **Best on the development scans so far: 0.683** (DP, old score, C2's map boxes). That is above nnU-Net alone (0.600) and fair MedSAM2 (0.666), but still below Phase 2's DP / colony with the old U-Net (0.698 / 0.700). The main reason is the proposer: nnU-Net generalises worse than the old U-Net (0.600 vs 0.657).
+3. For the paper (RQ5): a learned label-free score ranks outlines better and transfers better with scan-relative features and weakened-map training (Spearman 0.748 → 0.809), but its advantage disappears where the proposer fails. That is an honest, reportable finding.
+
+**Next (proposed to the user):**
+1. **C6** with the chosen configuration (old score, map boxes): the colony and every baseline on the development scans → Gate 2. Learned v2b runs as an extra arm (for RQ5), clearly marked as not chosen.
+2. Add the old U-Net's boxes as an extra candidate source (backup named in `GATE1_DECISION.md` §7): it is weaker at home but stronger than nnU-Net at new hospitals (0.657 vs 0.600) and found something on both failed BIDMC scans. It needs no training for the old score.
+
+---
+
+## 31. 4 Dec 2026: quick review: what else can be done (no new run; from results we already have)
+
+**1. Our method and MedSAM2 fail on different scans (new finding; per-scan numbers from entries 25 and 28):**
+
+| Scan | ours (DP, old score, map boxes) | best possible with our boxes | fair MedSAM2 |
+| --- | --- | --- | --- |
+| BIDMC Case09 | **0.458** | 0.529 | 0.000 |
+| BIDMC Case12 | **0.212** | 0.473 | 0.000 |
+| BMC Case28 | 0.453 | 0.642 | **0.775** |
+| BMC Case14 | 0.584 | 0.586 | **0.648** |
+| HK Case42 | 0.863 | 0.881 | **0.920** |
+
+- Where the proposer fails (BIDMC Case09/12), MedSAM2 gets no usable box and scores 0, while our per-slice search still finds part of the gland.
+- Where nnU-Net finds the gland but under-segments (BMC Case28/14, HK Case42), MedSAM2's propagation from one box gives a **better outline than any combination of our candidates** (it beats our best possible on 3 scans).
+- Taking the better of the two per scan would give **0.735** (ours 0.683, MedSAM2 0.666).
+
+→ **Biggest opportunity: add MedSAM2's propagated outlines (and their boxes, decoded by MedSAM) as extra candidates in our slice graph.** The colony then chooses, slice by slice, between MedSAM outlines and MedSAM2 outlines, scored by the same label-free score. This is the proposal's contribution 5 (the colony as a layer on top of any promptable model, "MedSAM2 plug-in mode") in its simplest form, and the evidence now supports it. MedSAM2 runs in about 2 s per scan (B3), so this is cheap. Fair comparison: MedSAM2 alone stays a baseline.
+
+**2. Missed end slices:** with the old score and map boxes, DP misses 5.3 gland slices per scan (of 17.8). On many end slices no map box exists, so only "no object" is possible, and nudging cannot help (it only moves existing boxes). → **Neighbour boxes:** a box made from a candidate outline on the next slice (its bounding box + margin), so good outlines can reach slices where the proposer is silent. Two-pass candidate building; cheap.
+
+**3. Old U-Net boxes as an extra source** (backup in `GATE1_DECISION.md` §7): stronger than nnU-Net at new hospitals (0.657 vs 0.600) and sees something on both failed BIDMC scans. No training needed with the old score.
+
+**4. Mixing the two judges:** the old "no object" rule is right just beyond the gland's ends (0.95 vs 0.56 for v2b), while v2b rates outlines better (Spearman 0.81 vs 0.67) and gets the gland's own end slices right (0.85 vs 0.36). A mixed score (v2b's outline quality, the old rule's "no object" value) combines them.
+
+**5. Already planned for C6:** box nudging (±15%, and test ±25%) and the global shape term, which only the colony can use.
+
+**6. Process:**
+- (a) Replace the "perfect wins" check (invalid for scores without a global term, entry 30) with the rank of the perfect choice among perturbed paths.
+- (b) Keep the number of configurations compared on the 12 development scans small, with the choice rule written before running, because many variants on 12 scans risk fitting noise. The final test (E1, held-out) protects the paper's numbers.
+- (c) Time: 8 days to the deadline. C6 must go to Kaggle by about 5 Dec.
+
+**Proposed C6 design:**
+- **Candidate sets:** (i) the current map boxes; (ii) map boxes + neighbour boxes + old U-Net boxes + MedSAM2 outlines.
+- **Judges:** old; mixed.
+- **Search:** DP and the colony (MMAS + DP seed + nudging + shape term, weight chosen at RUNMC).
+- **Baselines on the chosen setting:** GA, PSO, simulated annealing, MedSAM2 alone, nnU-Net alone, MedSAM best box.
+- **Gate 2 rule as in `WORK_PLAN.md`.**
