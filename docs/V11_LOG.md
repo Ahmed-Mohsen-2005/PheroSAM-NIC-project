@@ -664,3 +664,113 @@ At RUNMC all three stay at about 0.89 Spearman, and DP reaches 0.896–0.901 vs 
 **Next:** B4 (Prostate158 preparation, including nnU-Net, old U-Net and MedSAM inputs), then E1 with the frozen C6 setting (C2+, old judge, Phase 2 search settings), adding HD95, slice jumps and candidate recall (`AUDIT_V11.md` §1.5).
 
 **Progress report up to C6 and Gate 2:** `docs/PROGRESS_REPORT_V11.md` (4 Dec 2026).
+
+---
+
+## 34. 4 Dec 2026: B4 notebook built (Prostate158, the clean prostate test set)
+
+**What:** `prostate/v1.1/notebooks/v11_b4_prostate158.ipynb`. Prepares Prostate158 for the final test (E1) exactly like our other test scans. **No Prostate158 result is looked at** (rule of entry 5: all 158 exams held-out, evaluated once in E1).
+
+**Verified on the real data before writing any code** (official Zenodo records read on 4 Dec, then the archives' tables of contents and one train and one test exam read directly from the archives with range requests):
+- **Archives:** `prostate158_train.zip` (record 6481141, 2,779,077,552 bytes, md5 a0d5361b…) and `prostate158_test.zip` (record 6592345, 202,851,041 bytes, md5 403b3736…); open access, no login.
+- **Layout:** `prostate158_train/train/<id>/` (139 exams, ids 020–158) and `prostate158_test/test/<id>/` (19 exams, ids 001–019); `t2.nii.gz` and `t2_anatomy_reader1.nii.gz` in every exam (the test set also has reader 2).
+- **Splits:** `train.csv` (119), `valid.csv` (20), `test.csv` (19); column `ID` (integer) plus file columns. **158 exams in total.**
+- **Images:** `(H, W, slices)` with slices last; 0.40–0.47 mm in-plane, 3.0–3.15 mm thick; axis codes LPS.
+- **Labels:** values 0 / 1 / 2 (background and the two zones), same geometry as the T2 image.
+- On test exam 001 the two readers' whole glands agree at Dice 0.886 (inter-reader reference; not a result of ours).
+
+**What the notebook does:**
+1. Downloads both archives and checks Zenodo's md5.
+2. Extracts T2 + reader-1 zone labels and builds the **whole gland = zone label > 0**.
+3. **Turns every exam into RUNMC's orientation**, image and mask together. It prints the orientation of every hospital, and the reference is the most common at RUNMC. Reason: nnU-Net and the old U-Net learned from RUNMC files without reorientation.
+4. Writes nnU-Net's input files with **B1's `write_case`**.
+5. Runs the **5 B1 nnU-Net models** (B1's prediction command) and saves the fold maps and their average, mapped back with **B1's `to_ours`**.
+6. **Orientation check** as pass/fail only (ensemble Dice > 0.3; the value is not printed, to avoid looking at test results).
+7. Runs the **old U-Net** (Phase 2 Step 1's code and `proposer_unet.pt`).
+8. Computes **MedSAM embeddings** (B1's preprocessing).
+9. Writes `p158_cases.csv` (exam, official split, orientation before/after, shape) and an info file.
+
+**Verified before handoff:**
+- Loader, `write_case`, `to_ours`, MedSAM loading and preprocessing copied verbatim from B1 (ran on Kaggle); the old U-Net code copied verbatim from Phase 2 Step 1.
+- **Local test on the real Prostate158 files (2 exams × 3 target orientations: LPS, RAS, LAS):** after reorientation image and mask stay aligned and keep every gland voxel; a nnU-Net output read in nnU-Net's own axis order and mapped back with `to_ours` equals our mask exactly.
+
+**Not verifiable before Kaggle:** that `nnUNetv2_predict` reads B1's models from the read-only input folder (the same command worked in B1 run 4, from B1's own folder); run time (about 1.5–2.5 h); output size (about 12–14 GB, under Kaggle's 20 GB).
+
+**Planning note for E1:** C6's pass B took about 6 min per scan with every method. E1 has 74 held-out + 158 Prostate158 = 232 scans, so it needs splitting over several Kaggle runs (by hospital / by Prostate158 half), or one seed for the slowest baselines (PSO, random search).
+
+### 35. B4 first run failed: no GPU attached (4 Dec 2026)
+
+**What happened:** the first Kaggle run of `v11_b4_prostate158.ipynb` ran **without a GPU** (`nvidia-smi: command not found`, torch `2.11.0+cpu`, device cpu). Saved as `prostate/v1.1/results/v1-1-taskb4.ipynb`.
+
+**What worked (so the code is right up to there):**
+- RUNMC orientation read: every hospital is LPS; the reference is LPS.
+- Both Zenodo archives downloaded (16.8 + 1.7 min) and **matched the published md5**.
+- 158 exams extracted (train 119, valid 20, test 19), all LPS, with no reorientation needed; 158 nnU-Net input files written (slice axis 2 for all).
+
+**Where it stopped:** `nnUNetv2_predict` fold 0 → `RuntimeError: Cannot access accelerator device when none is available`. No Prostate158 result was computed or looked at.
+
+**Fix:** the setup cell used to print only a warning when no GPU was found. It now **stops at once** (`assert torch.cuda.is_available()`) before the download, with instructions to set Accelerator → GPU T4 ×2. If only 1 GPU is present it prints a note and continues (slower). Nothing else changed. Re-run with GPU T4 ×2.
+
+### 36. B4 second run failed: a function used before it was defined (4 Dec 2026)
+
+**What happened:** the second run (the same code as run 1, now with GPU T4 ×2) worked through the **5 nnU-Net models on all 158 exams** (0.59 h). It then stopped at the orientation check: `NameError: name 'dice3d' is not defined`. Result saved over `prostate/v1.1/results/v1-1-taskb4.ipynb`. No Prostate158 result was computed or seen.
+
+**Cause (my mistake):** `dice3d` was defined only in the later sections (old U-Net, MedSAM), after its first use in section 4. My pre-handoff name check tested only whether each name existed somewhere in the notebook, not whether it was defined before use.
+
+**Fix:**
+- B1's `dice3d` (verbatim) moved to section 3, before its first use; the two later copies removed.
+- Two new checks run on the notebook, both passing: (1) every cell uses only names defined in itself or an earlier cell; (2) every top-level statement, including the functions it calls, uses only names defined before it.
+- From now on these order checks are part of the verification before every notebook handoff.
+
+Re-run needed (about 1.5–2.5 h), with this fixed version imported.
+
+### 37. B4 tested end to end before the third run (4 Dec 2026)
+
+Asked by the team: test the notebook, and check that it does exactly what B4 is meant to do.
+
+**1 · Copied code is really unchanged.** Every function was compared, as parsed code, with its source:
+- **Identical to B1:** `hours`, `load_case`, `normalize_255`, `write_case`, `to_ours`, `dice3d`, `find_ckpt`, `prep_gpu`.
+- **Identical to Phase 2 Step 1:** the loader functions, `UNet2D`, `to_common`, `from_common`, `zscore`, `predict_volume`.
+- **Identical to C6:** `find_b1_output`.
+- **New:** only `axcodes`, `md5sum`, `write_reoriented`.
+- The old U-Net and embedding loops call these exactly as Phase 2 Step 1 / B1 did (same inputs, batch 32 / 4, float16 / half saving).
+
+**2 · Outputs match what C6 (and so E1) reads:**
+- `fold_prob/<k>/`, `ens_prob/`, `old_prob/`: float16 (slices, H, W).
+- `emb/`: one 256×64×64 embedding per slice; C6 asserts the slice count.
+- MedSAM2 is not run here: C6 runs it on the fly from the images, and E1 will do the same.
+
+**3 · Full run on 4 real Prostate158 exams** (test 001 and 002, valid 020, train 024; read from Zenodo by range requests):
+- **Run as on Kaggle:** every cell in order, in one namespace, from small archives with the real internal layout.
+- **Stand-ins:**
+  - numpy versions of the torch layers, which check channel wiring and do the real resizing;
+  - a fake MedSAM encoder, which checks a (B, 3, 1024, 1024) input in [0, 1];
+  - a fake `nnUNetv2_predict`, which reads with SimpleITK as nnU-Net does and returns the true mask in nnU-Net's array order.
+- **Test-only changes:** expect 4 exams instead of 158; the 6-hospital cell only defines its functions (it ran on Kaggle twice).
+- **Repeated with reference orientations LPS** (the real one: no turning needed), **RAS, LAS and PIR** (real turning, including a different slice axis).
+- **Result: 43 of 43 checks passed in all four:**
+  - right ids and the official splits;
+  - mask = both zones, every gland voxel kept;
+  - image and mask at the same physical place as the originals;
+  - all 5 fold maps and the ensemble come back exactly on the true mask;
+  - old U-Net maps and embeddings in the right shapes;
+  - CSV and info file written; temporary files deleted; "B4 complete" printed.
+- **Output size:** 0.3 GB for 4 exams (98 slices), so about 12 GB for all 158.
+
+**Still only testable on Kaggle:** the real networks' outputs, and loading the real old U-Net weights. nnU-Net reading B1's models from the input folder already worked in run 2 (5 folds × 158 exams); the MedSAM loading is B1's code, which ran on Kaggle.
+
+### 38. B4 complete: Prostate158 prepared (4 Dec 2026)
+
+Third run (the fixed and tested notebook, GPU T4 ×2). Saved as `prostate/v1.1/results/v11_b4_results.ipynb`.
+
+- **Setup:** 2 × Tesla T4; nnunetv2 2.8.1; inputs `v1-1-taskb1` (B1 complete) and `nic-ph2-step1`.
+- **Orientation:** every hospital LPS, so the reference is LPS. All 158 Prostate158 exams were already LPS (no turning needed); slice axis 2 for all.
+- **Download:** both Zenodo archives (13.2 + 1.5 min) **matched the published md5**. Exams: train 119, valid 20, test 19 = **158**, all held-out.
+- **nnU-Net:** 5 B1 models on all 158 exams (0.63 h). The **orientation check passed** (pass/fail only; no value printed).
+- **Old U-Net:** maps for all 158 exams.
+- **MedSAM:** checkpoint sha256 34b34b78… (the same as in every earlier step); embeddings for 158 exams, **4,029 slices**, in 32 min.
+- **Output:** 14.4 GB (estimate was about 12 GB; under Kaggle's 20 GB); 1.19 h in total.
+
+No Prostate158 accuracy was computed or looked at. The test set stays unused until E1.
+
+**Next: E1**, the final test on 74 held-out scans + 158 Prostate158 exams, with the setting frozen in C6.
