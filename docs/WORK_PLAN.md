@@ -73,9 +73,9 @@ These three tell us, in the first week, which paper we are writing.
 | **C3** | **Fusion:** on each slice the ants also choose how much to mix MedSAM's outline with nnU-Net's map (a continuous value) | Attacks MedSAM's own boundary errors; gives the colony a continuous job DP cannot do | RQ2: "What can the colony do that DP cannot?" | Dice with and without fusion | ☐ |
 | **C4** | **3D clean-up:** biggest 3D blob, fill holes, light smoothing; applied to every method equally | Removes scattered errors; keeps the comparison fair | — (ablation only) | — | ☐ |
 | **C5** | **Light tuning** of thresholds and score weights on RUNMC cross-validation folds (small Optuna run) | Replaces choices made on only 6 scans | — | `config_v11.json` (frozen) | ☐ |
-| **C6** | **Development comparison:** all methods with the new proposer, candidates and score, 3 seeds, on the 12 development scans | Final check before touching held-out scans | RQ1 preview | Table with 95% confidence intervals | ☐ |
+| **C6** | **Development comparison:** all methods with the new proposer, candidates and score, 3 seeds, on the 12 development scans | Final check before touching held-out scans | RQ1 preview | Table with 95% confidence intervals | ☑ done 4 Dec: **ours 0.741, best of all methods** (DP 0.729, MedSAM2 0.666, nnU-Net 0.600, MedSAM + nnU-Net box 0.542); candidates C2+ (old U-Net, MedSAM2 outlines, neighbour boxes) close the candidate gap (perfect choice 0.885 vs ceiling 0.887); old judge kept. `V11_LOG.md` entry 33 |
 
-**Gate 2:** our best variant ahead of MedSAM alone by about ≥ 0.02 on the development scans and ahead of DP → go to E1. Otherwise go back to Gate 1 with what we learned.
+**Gate 2:** our best variant ahead of MedSAM alone by about ≥ 0.02 on the development scans and ahead of DP → go to E1. Otherwise go back to Gate 1 with what we learned. — *outcome 4 Dec: **passed** (ours 0.741 vs MedSAM + nnU-Net box 0.542 and DP 0.729), `V11_LOG.md` entry 33.*
 
 ### Phase D — AMOS: touching organs and CT→MRI (only if Gate 1 says yes)
 
@@ -136,4 +136,4 @@ MedSAM2 plug-in mode (the colony picks MedSAM2's keyframes), pheromone memory ac
 
 ## 7. Where we are now
 
-*(3 Dec 2026)* Phase A mostly done; **Phase B done except B4**: B1 complete (nnU-Net 0.916 at RUNMC, 0.600 on the development scans), B2 GO, B3 done (fair MedSAM2 0.666, true box 0.836). **Gate 1 passed → method-paper path, Phase C next: C2 (wider candidates, so the colony can recover where nnU-Net misses) together with C1 (learned score + presence model).** Open decisions for the user: short vs long plan; whether to bring back MedSAM2 plug-in mode. Phase D must allow several boxes per slice for the duodenum and judge colonies on Dice and leak, not only overlap.
+*(4 Dec 2026)* Phase B done except B4. Gate 1 passed. C1 (learned score) not chosen; C2 + C6 done. **Gate 2 passed:** ours 0.741 on the development scans, best of all methods (C2+ candidates: nnU-Net + old U-Net + MedSAM2 outlines + neighbour boxes; old judge). Next: **B4 (Prostate158) → E1 final test (held-out + Prostate158) → paper.** Remaining weakness: selection by the label-free score (perfect choice 0.885 vs ours 0.741; too many false slices at the gland's ends) and the small margin over DP.

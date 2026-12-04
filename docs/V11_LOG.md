@@ -574,3 +574,93 @@ At RUNMC all three stay at about 0.89 Spearman, and DP reaches 0.896–0.901 vs 
 - **Search:** DP and the colony (MMAS + DP seed + nudging + shape term, weight chosen at RUNMC).
 - **Baselines on the chosen setting:** GA, PSO, simulated annealing, MedSAM2 alone, nnU-Net alone, MedSAM best box.
 - **Gate 2 rule as in `WORK_PLAN.md`.**
+
+---
+
+## 32. 4 Dec 2026: C6 notebook built (first colony run with the v1.1 parts; Gate 2)
+
+**What:** `prostate/v1.1/notebooks/v11_c6_dev_comparison.ipynb`, on the 12 development scans only. Inputs: B1 output, `nic-ph2-step1`, C1 v2 output (for the mixed judge).
+
+**Pass A, which candidates and which judge** (DP + our colony with 3 seeds, each combination):
+- **Candidates C2:** C1 v2's chosen candidates (ensemble and fold boxes, thresholds 0.5 / 0.1 / 0.3 / 0.7, enlarged boxes; no location boxes).
+- **Candidates C2+:** C2 plus
+  - the **old U-Net's boxes** (Phase 2 map, same box rule);
+  - **MedSAM2's outline** on each slice (fair version as in B3: nnU-Net box on the middle slice; the outline is a candidate as it is, its confidence computed from MedSAM2's logits like MedSAM's stability) and its bounding box decoded by MedSAM;
+  - **neighbour boxes:** the bounding box + 4 px of the 2 most confident outlines on each neighbouring slice, from the first-pass outlines only, added while a slice has fewer than 16 candidates.
+
+  C2 and C2+ share the window and the C2 boxes. C2 just switches the new sources off.
+- **Judges:** old (Phase 2 frozen score); mixed (the same score with C1 v2's v2b learned outline quality instead of MedSAM's stability; "no object" keeps the old rule).
+- **Choice rule (fixed):** best mean colony Dice; within 0.005 the simpler wins (C2 before C2+, old before mixed).
+- **Sanity line:** DP with the old judge on C2 must reproduce C1 v2's 0.683.
+
+**Pass B, every method on the chosen setting** (600 evaluations each, 3 seeds for stochastic ones): best box, DP, random search, GA, PSO, simulated annealing, MMAS without nudging, Ant System (+ DP seed, nudging), ours (MMAS + DP seed + nudging; Phase 2 frozen settings, ±15% nudges).
+- **References:** nnU-Net alone, MedSAM with nnU-Net's box on every slice (the simplest automatic pipeline), MedSAM2 alone (fair), perfect choice.
+- **Statistics:** paired Wilcoxon of ours vs each method over the 12 scans, Holm-corrected (low power; development numbers only).
+- **Gate 2 (`WORK_PLAN.md`):** ours ≥ MedSAM + nnU-Net box per slice + 0.02 **and** ours > DP.
+
+**Not included (decided for time):** the global shape term (Phase 2 Step 7 found no effect; weight stays 0), larger nudges (±25%), location boxes.
+
+**Verified before handoff:**
+- Sections 0–4 come from the C1 v2 notebook, rebuilt from the committed file. Changes: output folder, MedSAM2 install/clone, settings, `get_vol` now also returns `img255` and the old U-Net map.
+- The search methods are copied unchanged from Phase 2 Step 5 (ran on Kaggle).
+- The MedSAM2 code is copied from B3 (ran on Kaggle twice), with an added per-slice confidence.
+- The old U-Net maps' location (`step1/prob/<site>_<case>.npy`) comes from Phase 2 Step 1's code and from B1, which read them.
+- Local end-to-end run on synthetic scans with stand-ins for MedSAM, MedSAM2 and the C1 v2 model: both passes, all 9 methods, the statistics, Gate 2 and all files work (3.4 min on CPU). It showed a slice can hold 17 candidates, because the cap of 16 only limits neighbour boxes; harmless, comment corrected.
+
+**To watch on Kaggle:** GPU on; expected about 1–1.5 h (random search and PSO need the most MedSAM calls); whether the sanity line reproduces 0.683.
+
+**Audit against the proposal and the work plans:** `docs/AUDIT_V11.md` (4 Dec 2026).
+
+**Future project ideas with MedSAM2 recorded:** `docs/FUTURE_IDEAS_MEDSAM2.md` (4 Dec 2026): (1) plug-in mode, the colony chooses MedSAM2's keyframes; (2) combining MedSAM and MedSAM2 slice by slice (simple form in C6); (3) semi-automatic segmentation from one doctor box.
+
+---
+
+## 33. 4 Dec 2026: C6 results: our method is the best of all methods on the development scans; Gate 2 passed
+
+**What:** C6 on the GPU, 93.5 min. File: `prostate/v1.1/results/v11_c6_results.ipynb`. Mixed judge loaded (C1 v2 v2b, 18 features). MedSAM2 loaded (same checkpoint and code as B3). **Sanity line reproduced exactly:** DP with the old judge on C2 = 0.683, as C1 v2 reported.
+
+**Pass A (mean 3D Dice, 12 development scans; colony = 3 seeds):**
+
+| Candidates | Judge | DP | ours (colony) | false / missed slices (ours) |
+| --- | --- | --- | --- | --- |
+| C2 | old | 0.683 | 0.657 | 1.4 / 5.3 |
+| C2 | mixed | 0.634 | 0.630 | 0.8 / 7.4 |
+| **C2+** | **old** | **0.729** | **0.741** | 5.3 / 1.5 |
+| C2+ | mixed | 0.673 | 0.647 | 0.8 / 7.2 |
+
+- **Perfect choice: C2 0.775 → C2+ 0.885** (ceiling: MedSAM with a perfect box on every slice, 0.887). With the old U-Net boxes, MedSAM2's outlines and the neighbour boxes, **the right outline now exists on almost every slice: the candidate gap is essentially closed.** Largest gains: BMC Case14 0.651 → 0.947, BMC Case28 0.727 → 0.925, BIDMC Case09 0.586 → 0.832, BIDMC Case12 0.231 → 0.536.
+- The mixed judge is worse with both candidate sets: it misses about 7 slices per scan.
+- **Choice rule → C2+ with the old judge** (0.741; nothing within 0.005).
+
+**Pass B (C2+, old judge; 600 evaluations each; 3 seeds for stochastic methods):**
+
+| Method | Dice | ours minus it | ours better on | Holm p |
+| --- | --- | --- | --- | --- |
+| perfect choice (upper bound) | 0.885 | −0.144 | 0/12 | — |
+| **ours (MMAS + DP seed + nudging)** | **0.741** | — | — | — |
+| MMAS without nudging | 0.740 | +0.001 | 2/12 | 1.00 |
+| Ant System (+ DP seed, nudging) | 0.730 | +0.011 | 3/12 | 1.00 |
+| DP | 0.729 | +0.012 | 2/12 | 1.00 |
+| GA | 0.699 | +0.042 | 10/12 | 0.39 |
+| best box | 0.698 | +0.044 | 10/12 | 0.37 |
+| simulated annealing | 0.694 | +0.047 | 10/12 | 0.38 |
+| MedSAM2 alone (fair) | 0.666 | +0.075 | 7/12 | 0.93 |
+| PSO | 0.644 | +0.097 | 12/12 | 0.006 |
+| random search | 0.638 | +0.103 | 12/12 | 0.006 |
+| nnU-Net alone | 0.600 | +0.142 | 11/12 | 0.012 |
+| MedSAM + nnU-Net box per slice | 0.542 | +0.199 | 12/12 | 0.006 |
+
+- Per hospital (ours): HK 0.875, BMC 0.803, BIDMC 0.545 (BIDMC Case09 0.458, Case12 0.291).
+- **Gate 2: ours 0.741 ≥ 0.542 + 0.02 = 0.562 and > DP 0.729 → PASSED → go to the final test (E1).**
+
+**What it means (honest):**
+1. **First clear win of v1.1:** ours 0.741 is the best of all methods. It is above Phase 2's 0.700, fair MedSAM2 (0.666), nnU-Net alone (0.600) and the simplest MedSAM pipeline (0.542).
+2. **Where the gain comes from:** mostly the **candidates**. DP 0.683 (C2) → 0.729 (C2+) = +0.046, driven by combining MedSAM with MedSAM2's outlines, the old U-Net and neighbour boxes. The colony adds +0.012 over DP on top. This supports idea 2 of `FUTURE_IDEAS_MEDSAM2.md`: the per-slice search over the outputs of two foundation models recovers where either fails alone.
+3. **"Why ants and not DP?" is still weak:** ours vs DP +0.012 and vs MMAS without nudging +0.001, both not significant, and better on only 2 scans (mostly ties). Nudging adds almost nothing here, because the candidates already contain near-perfect outlines. Same as Phase 2: the colony is best, but by small margins over the DP family.
+4. **The bottleneck has moved:** the candidate gap is closed (0.885 vs 0.887), so **almost all the remaining loss is selection by the label-free score** (0.885 → 0.741 = 0.144). The old judge now draws too far: 5.3 false slices per scan (MedSAM2's outlines run past the gland's ends). Improving the judge at the ends is the clearest next lever.
+5. **Statistics:** 12 scans give little power. Only the differences against PSO, random search, nnU-Net alone and MedSAM + nnU-Net box are significant after Holm. Several choices were made on these 12 scans (candidate set, judge), so these numbers are optimistic; **the held-out test (E1) gives the real numbers.**
+6. **Run time:** pass B took 71.5 min for 12 scans (PSO 34 s and random search 67 s per run: thousands of MedSAM calls). E1 on 74 held-out scans plus Prostate158 needs a plan: split over several Kaggle runs, or fewer seeds for the slowest baselines (same budget, as in Phase 2).
+
+**Next:** B4 (Prostate158 preparation, including nnU-Net, old U-Net and MedSAM inputs), then E1 with the frozen C6 setting (C2+, old judge, Phase 2 search settings), adding HD95, slice jumps and candidate recall (`AUDIT_V11.md` §1.5).
+
+**Progress report up to C6 and Gate 2:** `docs/PROGRESS_REPORT_V11.md` (4 Dec 2026).
