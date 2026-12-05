@@ -1,0 +1,11 @@
+method,dice_first_third,dice_middle_third,dice_last_third
+U-Net only,0.704,0.801,0.724
+MedSAM best box,0.711,0.803,0.72
+DP (Viterbi),0.706,0.806,0.729
+PheroSAM v1.0 (old score),0.721,0.819,0.739
+"DP (Dinkelbach, new score)",0.613,0.813,0.676
+MMAS selection only (new score),0.601,0.812,0.71
+PheroSAM v1.3 without nudges,0.613,0.813,0.676
+PheroSAM v1.3 (surrogate Dice),0.616,0.807,0.703
+Oracle selection,0.731,0.817,0.748
+Oracle boxes,0.835,0.895,0.821

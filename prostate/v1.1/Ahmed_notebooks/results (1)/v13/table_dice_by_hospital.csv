@@ -1,0 +1,11 @@
+method,BIDMC,BMC,HK,I2CVB,UCL,all
+U-Net only,0.406,0.878,0.785,0.746,0.819,0.727
+MedSAM best box,0.33,0.858,0.81,0.768,0.799,0.713
+DP (Viterbi),0.329,0.863,0.804,0.78,0.817,0.718
+PheroSAM v1.0 (old score),0.331,0.886,0.823,0.778,0.828,0.729
+"DP (Dinkelbach, new score)",0.319,0.858,0.773,0.805,0.822,0.716
+MMAS selection only (new score),0.323,0.868,0.784,0.782,0.827,0.717
+PheroSAM v1.3 without nudges,0.319,0.858,0.773,0.805,0.822,0.716
+PheroSAM v1.3 (surrogate Dice),0.288,0.862,0.801,0.794,0.824,0.714
+Oracle selection,0.432,0.908,0.829,0.895,0.845,0.782
+Oracle boxes,0.879,0.875,0.852,0.853,0.861,0.864

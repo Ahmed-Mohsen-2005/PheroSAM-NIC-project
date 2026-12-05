@@ -774,3 +774,272 @@ Third run (the fixed and tested notebook, GPU T4 ×2). Saved as `prostate/v1.1/r
 No Prostate158 accuracy was computed or looked at. The test set stays unused until E1.
 
 **Next: E1**, the final test on 74 held-out scans + 158 Prostate158 exams, with the setting frozen in C6.
+
+### 39. E1 built: the final test, with its rules fixed before running (4 Dec 2026)
+
+**Two notebooks:**
+- `prostate/v1.1/notebooks/v11_e1_final_test.ipynb`: runs every method; GPU T4; 4 parts.
+- `prostate/v1.1/notebooks/v11_e1_analysis.ipynb`: tables, confidence intervals, Gate 3; CPU; reads the 4 part outputs.
+
+**Test scans (never used for a decision):**
+- **Part 1:** the 74 held-out scans (BMC 26, I2CVB 19, UCL 13, HK 8, BIDMC 8).
+- **Parts 2–4:** the 158 Prostate158 exams from B4, in groups of 53 / 53 / 52, sorted by exam number.
+
+**Rules fixed before running** (none of them may change after a result is seen):
+1. **Setting** frozen in C6: C2+ candidates, old judge, Phase 2 search settings, 600 evaluations per optimiser.
+2. **Methods** (C6 pass B): best box, DP, random search, GA, PSO, simulated annealing, MMAS without nudging, Ant System, ours (MMAS + DP seed + nudging). **References:** nnU-Net alone, MedSAM + nnU-Net box per slice ("MedSAM alone", as at Gate 2), MedSAM2 alone (fair), perfect choice C2 / C2+.
+3. **Ablations of ours:** without DP seed; with C2 candidates only; with the learned judge (C1 v2 "v2b", the C6 mixed judge), included only if the C1 v2 output is attached.
+4. **Seeds:**
+   - 3 seeds (0, 1, 2) for every stochastic method, except **random search and PSO: 1 seed (0)**. They took about 75% of C6's time, and 3 seeds would need about 30 GPU hours. Every optimiser still gets the same 600 evaluations.
+   - Per scan, results are the mean over seeds.
+5. **Measures** (Phase 2 Step 5 code, unchanged): 3D Dice, HD95 (mm), pieces, jumps, false / missed slices, Dice per third of the gland; **candidate recall** = share of prostate slices in the window with a candidate of 2D Dice ≥ 0.7.
+   - Also recorded: share of the gland inside the window, window fallback, whether MedSAM2 could start, and the number of candidates per source.
+6. **C4 clean-up** (shortened plan): the largest 3D blob, applied to every method's final mask. **Reported next to the raw result as a secondary analysis**; the main table and Gate 3 use the raw masks (the frozen C6 setting).
+7. **Statistics, per test set** (held-out and Prostate158 separately):
+   - ours − each method per scan, paired bootstrap 95% CI (10,000 resamples, seed 0);
+   - Wilcoxon signed-rank with Holm's correction over the 11 comparisons (8 optimisers + 3 references);
+   - the ablations as a separate Holm family. Perfect choice is reported as an upper bound only.
+8. **Gate 3:** ours − (MedSAM + nnU-Net box per slice) ≥ 0.03 **and** bootstrap CI lower bound > 0, **on each test set separately**. Met on both → method + analysis paper; otherwise → analysis paper (say on which set it was met).
+9. **Quality flag (RQ5):** Spearman between ours' label-free score and its true Dice across scans; AUC of the score for spotting failures (Dice < 0.5).
+10. **Not in E1** (shortened plan): MedSAM greedy propagation (Phase 2; not in C6), the 3D nnU-Net (cut), doctor corrections (Phase 2 results reused).
+
+**Safety features:**
+- **Reproducibility check first** (every part): one development scan (BMC Case12) must give C6's numbers again. DP, nnU-Net and MedSAM + box within 0.01; ours and MedSAM2 within 0.03. The run stops otherwise.
+- Results are saved after every scan.
+- No new scan is started after 11 h.
+- A part that stops can be rerun with its own output attached: finished scans are skipped and their masks kept.
+- An error on one scan is recorded and the part is marked "NOT complete".
+- The ground truth and 5 masks per scan (ours seed 0, DP, MedSAM2, MedSAM + box, nnU-Net) are saved for figures.
+
+**Verified before handoff:**
+- **Copied code:** all 54 functions and classes copied from C6 are identical; `hd95`, `mask_iou`, `volume_metrics` are identical to Phase 2 Step 5. Order checks pass for both notebooks.
+- **Full local run of the E1 notebook, top to bottom:**
+  - **Data:** made-up 6-hospital data (case names chosen so the development-scan selection reproduces Phase 2's 12 scans exactly) and **the 4 real Prostate158 exams** in B4's output layout.
+  - **Stand-ins:** for MedSAM and MedSAM2 only; all search code was real.
+  - **Results:**
+    - all 17 methods, references and ablations present, with the right number of seeds;
+    - each optimiser used exactly 600 evaluations, except MMAS without nudging, which stops early when it stalls (as in C6);
+    - all measures recorded; saved masks match the table;
+    - a scan where nnU-Net finds nothing (window fallback) and a scan with **no candidate at all** both ran;
+    - **resume**, the **time limit** and the **error path** each behaved as designed.
+- **Analysis notebook** on made-up results in the real output format:
+  - all 4 parts present → full tables and Gate 3 (tested once with the target met, once not met);
+  - only part 1 → partial tables, and Gate 3 waits.
+
+**Not testable before Kaggle:** the real MedSAM / MedSAM2 / GPU behaviour (the code is C6's, which ran), and the run time.
+
+**Run time estimate** (from C6's timings, with 1 seed for random search and PSO): about 4–5 min per scan.
+- Part 1 about 5–7 h; parts 2–4 about 3.5–4.5 h each; about 17–21 GPU hours in total.
+
+### 40. E1 part 1 complete: the 74 held-out scans (4 Dec 2026)
+
+Run: GPU T4, all inputs attached (including C1 v2, so the learned-judge ablation ran). Saved as `prostate/v1.1/results/v11_e1_part1_results.ipynb`. **74 of 74 scans, no errors, 5.9 h** (286 s per scan).
+
+**Reproducibility check** (BMC Case12, against C6): DP 0.854, nnU-Net 0.824, MedSAM + box 0.742, MedSAM2 0.844, ours 0.843. **All identical to C6.**
+
+**First numbers.** Computed here from the per-scan line the notebook prints: 3 decimals, ours = mean of 3 seeds. The official table, with every method, Holm's correction and the other measures, comes from `v11_e1_analysis.ipynb`.
+
+| Method | Mean Dice | Median | Scans with Dice < 0.5 |
+| --- | --- | --- | --- |
+| **Ours** | **0.713** | 0.772 | **7** |
+| MedSAM2 alone (fair) | 0.719 | 0.804 | 8 |
+| DP | 0.700 | 0.764 | 9 |
+| nnU-Net alone | 0.618 | 0.708 | 20 |
+| MedSAM + nnU-Net box per slice | 0.555 | 0.635 | 24 |
+
+**Ours − each method** (paired bootstrap 95% CI, 74 scans; Wilcoxon p before Holm):
+
+| Comparison | Difference | 95% CI | Ours better / worse on | p |
+| --- | --- | --- | --- | --- |
+| vs MedSAM + box per slice | **+0.158** | +0.117 to +0.206 | 65 / 9 scans | 1e-10 |
+| vs nnU-Net alone | +0.095 | +0.052 to +0.143 | 44 / 30 | 0.0009 |
+| vs DP | +0.013 | −0.005 to +0.032 | 28 / 16 | 0.053 |
+| vs MedSAM2 | −0.006 | −0.034 to +0.024 | 25 / 48 | 0.11 |
+
+**Per hospital** (ours / DP / MedSAM2 / nnU-Net / MedSAM + box):
+- BIDMC 0.490 / 0.450 / 0.422 / 0.312 / 0.280
+- BMC 0.761 / 0.765 / 0.760 / 0.690 / 0.626
+- HK 0.827 / 0.855 / 0.773 / 0.503 / 0.432
+- I2CVB 0.649 / 0.642 / 0.663 / 0.569 / 0.501
+- UCL 0.779 / 0.714 / **0.868** / 0.805 / 0.735
+
+**What it means (first reading):**
+- **Gate 3 target on the held-out set looks met:** +0.158 over MedSAM with nnU-Net's box, CI well above 0 (rule: ≥ 0.03 and CI above 0). The official decision waits for Prostate158 and the analysis notebook.
+- **Development 0.741 → held-out 0.713:** a small drop, as expected (the setting was chosen on the development scans).
+- **Ours and MedSAM2 are tied on average.**
+  - MedSAM2 is better on more scans and has the higher median.
+  - Ours fails less often (7 vs 8 scans below 0.5) and is better where nnU-Net is weak (BIDMC, HK).
+  - MedSAM2 is clearly better at UCL.
+  - The best of the two per scan would give 0.761: they still fail on different scans.
+  - MedSAM2's training list is not public, and these public scans may have been in it (caveat); Prostate158 is the clean comparison.
+- **Ours vs DP:** +0.013, not significant (as in C6). The colony's gain over its own DP seed stays small.
+
+*Paper assessment (4 Dec 2026, after E1 part 1): research questions, contributions, weak points, how to write the paper, possible improvements → [`PAPER_ASSESSMENT.md`](PAPER_ASSESSMENT.md).*
+
+### 41. C7 built: a new version of the label-free score, with its rules fixed before running (5 Dec 2026)
+
+**Why.** The team asked earlier to fix the label-free score and close its gap. None of the attempts was adopted:
+- the learned scores (C1, C1 v2) and the mixed judge (C6) all did worse at new hospitals;
+- so E1 runs with **Phase 2's score unchanged**.
+
+This was not said clearly enough before E1 started. C7 is the direct attempt now.
+
+**Gap.** Development scans: ours 0.741, while perfect choice among the same candidates gives 0.885. The clearest error is about 5 extra slices past the gland's ends: the "stop" transition scores 0.5, which is less than a typical end-slice overlap.
+
+**The new score.**
+
+> Confidence + Smoothness (with "stop" mark κ) + a × Agreement (with map M) + s × Shape
+
+The four choices:
+
+| Choice | Values | Old |
+| --- | --- | --- |
+| κ, the "stop" mark | 0.5, 0.6, 0.7, 0.8 | 0.5 |
+| s, the shape weight | 0, 0.5, 1 | 0 |
+| (a, M), the agreement | (1, nnU-Net), (0.5, nnU-Net), **(1, consensus)** | (1, nnU-Net) |
+
+- **Shape:** the existing Phase 2 term, until now switched off. It measures volume and length plausibility against the RUNMC priors, plus how smoothly the size profile rises and falls.
+- **Consensus (new part):** on each scan, the mean of the helpers' maps: nnU-Net ensemble, old U-Net, and MedSAM2's outline when MedSAM2 ran. It uses the same formula as the old agreement.
+
+That gives **36 versions**. Note: DP maximises only confidence + smoothness, so shape and agreement act through the colony.
+
+**Notebooks:**
+- `v11_c7_judge_dev.ipynb`: the 12 development scans only; DP and ours (3 seeds) with every version; about 1 h.
+- `v11_c7_judge_test.ipynb`: only if a new version is adopted. DP and ours with the old score and with the C7 score, side by side.
+  - **PART 1:** the 74 held-out scans, a **second look**, reported as exploratory (E1 already used them).
+  - **PART 2:** the 158 Prostate158 exams, a **clean test**. The C7 score is frozen before any Prostate158 result is analysed: E1 part 2's output is saved but not analysed until then.
+
+**Choice rule (fixed now):**
+1. The score of a version = mean Dice of ours (3-seed mean per scan).
+2. Choose the best version. Versions within 0.005 of it count as tied; among tied versions, the one with the fewest changes from the old score wins.
+3. **Leave one hospital out:** for each of BMC, BIDMC and HK, choose on the other two and measure on it.
+4. **Adopt only if** the chosen version beats the old score by **≥ 0.01 on all 12 scans and ≥ 0.01 in the leave-one-hospital-out check.** Otherwise the old score stays, and that is reported.
+5. **Sanity check:** the old version must reproduce C6 (ours 0.741, DP 0.729, within 0.005).
+
+**In the paper:** E1 (old score) stays the main result, for every method. C7 is reported as an additional experiment on ours and DP: the clean Prostate158 result, plus the held-out second look marked as such. Reported whatever the outcome.
+
+**What it could change:** ours vs MedSAM2 is a tie on the held-out scans (0.713 vs 0.719). A gain of about 0.03 would be needed to be clearly better; the realistic range is about 0 to +0.04. Not promised.
+
+**C7 verified before handoff (5 Dec):**
+- **Order check** passes for both notebooks. It was extended to also check base classes, decorators and default values, which run as soon as a class or function is defined. The extension caught a real bug: the new class was placed before C6's class. Every earlier notebook passes the extended check too.
+- **Local run of `v11_c7_judge_dev.ipynb`**, top to bottom:
+  - **Setup:** made-up 6-hospital data, MedSAM / MedSAM2 stand-ins, all search code real; reduced to 3 development scans (one per hospital) and 12 of the 36 versions, covering both ends of every choice including the consensus part.
+  - **Caught a second real bug:** a progress line still grouped the results by 3 choices instead of 4. Fixed.
+  - **Results:**
+    - with the old setting, the C7 code gives **exactly C6's score** (50 random paths, difference 0) and the colony picks identical outlines;
+    - the consensus part uses the 3 helpers, stays in [0, 1] and changes only the agreement;
+    - the stop mark reaches DP's and the colony's transition table;
+    - a higher stop mark gives fewer false slices;
+    - the choice rule, the leave-one-hospital-out check and `c7_choice.json` work.
+- **Local run of `v11_c7_judge_test.ipynb`:**
+  - PART 1 (2 held-out scans, including one with no candidates) and PART 2 (2 real Prostate158 exams): 4 methods per scan, the right number of seeds, all measures, the frozen setting recorded, and the summary printed.
+  - With a "keep the old score" decision, it refuses to run, with a clear message.
+
+### 42. C7 result: the old score stays (5 Dec 2026)
+
+Run on Kaggle, GPU T4: 12 development scans × 36 versions, 1.75 h. Saved as `prostate/v1.1/results/v11_c7_dev_results.ipynb`. **Sanity check passed:** the old version gives ours 0.741 and DP 0.729, exactly C6.
+
+**Best version on all 12 scans:** stop mark 0.6, shape weight 1, agreement with nnU-Net at weight 1.
+- Ours: **0.765** (old 0.741, **+0.024**).
+- False slices: 5.28 → 3.64. Missed slices: 1.50 → 2.67.
+
+**Leave-one-hospital-out check:** choosing on two hospitals and testing on the third gives **−0.010**.
+
+| Left out | Chosen on the other two | Dice on the left-out hospital | Old score there |
+| --- | --- | --- | --- |
+| BMC | the old version | 0.803 | 0.803 |
+| BIDMC | (0.5, 1, 1, nnU-Net) | 0.525 | 0.545 |
+| HK | (0.6, 1, 1, nnU-Net) | 0.865 | 0.875 |
+
+**Choice rule (entry 41): KEEP the old score.** The +0.024 does not transfer to a hospital the choice was not made on. The C7 test notebook is therefore **not run**; it would refuse anyway.
+
+**What it shows:**
+- **The best setting depends on the hospital.** Per scan, some version is often much better than the old score (BMC Case14: 0.667 → 0.926 with consensus agreement). But no single version is better everywhere.
+- **The "stop" mark is a trade-off.** A higher mark removes extra slices at the ends but cuts real end slices too: at 0.6 the missed slices rise from 1.5 to 2.7; at 0.7–0.8 the Dice falls below the old score.
+- **Consensus agreement** (the new part) did not help on average (best consensus version 0.748).
+- **For the paper (RQ5 / RQ6):** a fourth independent attempt at a better label-free score did not transfer across hospitals, after C1, C1 v2 and the C6 mixed judge (and, separately, a teammate's first surrogate-Dice version). This strengthens the finding that selection without labels is the hard part. The leave-one-hospital-out check stopped an apparent +0.024 that would likely not hold on new scans.
+
+**Decision:** E1 (old score) stays the final method. With C7 decided, E1 part 2 (Prostate158) may now be analysed.
+
+### 43. E1 part 2 complete: Prostate158 exams 1–53 (5 Dec 2026)
+
+Run: GPU T4. Saved as `prostate/v1.1/results/v11_e1_part2_results.ipynb`. **53 of 53 exams, no errors, 3.06 h.** The reproducibility check gave C6's numbers exactly. Analysed only after the C7 decision (entry 42), as planned.
+
+**First numbers.** Computed here from the per-scan printout (ours = mean of 3 seeds). The official tables come from `v11_e1_analysis.ipynb` once all four parts are done.
+
+| Method | Mean Dice | Median | Exams with Dice < 0.5 |
+| --- | --- | --- | --- |
+| **DP** | **0.783** | 0.810 | 3 |
+| Ours | 0.741 | 0.784 | 4 |
+| MedSAM2 alone (fair) | 0.713 | 0.760 | 7 |
+| nnU-Net alone | 0.554 | 0.563 | 19 |
+| MedSAM + nnU-Net box per slice | 0.497 | 0.521 | 25 |
+
+| Comparison (paired bootstrap 95% CI) | Difference | 95% CI | Better / worse on | Wilcoxon p |
+| --- | --- | --- | --- | --- |
+| ours − MedSAM + box | **+0.244** | +0.204 to +0.286 | 52 / 1 | 3e-10 |
+| ours − nnU-Net | +0.187 | +0.147 to +0.229 | 50 / 3 | 9e-10 |
+| ours − MedSAM2 | +0.028 | −0.013 to +0.072 | 25 / 27 | 0.51 |
+| **ours − DP** | **−0.042** | −0.072 to −0.015 | 8 / 28 | 0.0007 |
+| **DP − MedSAM2** | **+0.070** | +0.029 to +0.113 | 31 / 22 | 0.009 |
+
+**What it means (first reading, 53 of 158 exams):**
+- **The framework works well on the clean test set.** Candidates, MedSAM and the label-free score beat MedSAM with nnU-Net's box by +0.24 and nnU-Net by +0.19, on exams MedSAM never saw. The Gate 3 target (≥ 0.03, CI above 0) is met by a wide margin on this third.
+- **But the colony is worse than its own DP seed here** (−0.042, significant). DP beats ours by more than 0.10 on 11 exams; ours beats DP by more than 0.05 on only 2; they are equal on 24.
+  - On the held-out scans it was the other way round (ours +0.013, not significant).
+  - **Likely reason:** DP maximises only Confidence + Smoothness. The colony also maximises the global part, the agreement with nnU-Net's map. nnU-Net is weak on Prostate158 (0.554), so a better optimiser of the full score moves away from good answers toward nnU-Net's errors.
+  - To be confirmed in the analysis notebook: (1) ours should have a higher score (fitness) than DP on those exams; (2) the other score maximisers (GA, simulated annealing) should drop in the same way.
+- **On scans MedSAM2 never saw, DP beats MedSAM2 significantly** (+0.070). Ours vs MedSAM2 is +0.028, not significant.
+- **Consequence for the paper:**
+  - the main contribution is the **label-free prompt-selection framework** (candidates + score + exact or heuristic search);
+  - the nature-inspired search does **not** beat the exact DP on the clean set. The NIC part becomes an honest analysis: the colony optimises the score better, but the score's global part is misleading when the proposer is weak.
+  - Final conclusions wait for parts 3–4 and the analysis.
+
+### 44. Analysis notebook: new "judge score vs real Dice" section (5 Dec 2026)
+
+**Why.** E1 part 2 (Prostate158 1–53) showed ours below DP (−0.042, entry 43). The team asked whether the ant colony fails because of the label-free score.
+
+**Phase 2 evidence** (Step 5, the same 74 held-out scans), from its results notebook:
+- ours had the **highest** judge score of all methods (2.379; DP 2.365);
+- the perfect choice had one of the **lowest** (2.186), although its Dice was by far the best (0.828).
+
+So the colony optimises the score best, and the score prefers worse outlines.
+
+**Added to `v11_e1_analysis.ipynb`** (section 5b). It is analysis only and reads results E1 already saves; no method, rule or Gate 3 decision changes. It is added after seeing part 2, so it is a post-hoc diagnostic and is reported as such.
+1. **Per test set:** each optimiser's mean judge score next to its mean real Dice, both rankings, and the Spearman between the two rankings.
+2. **Ours vs DP per scan:** the share of scans where ours reaches a judge score at least as high as DP's. Among the scans where DP's outline is clearly better (> 0.02 Dice), how many give ours the **higher** judge score, i.e. the judge prefers the worse outline.
+- Results are saved to `e1_judge_vs_dice_<set>.csv` and to `judge_vs_dice` in `e1_analysis_info.json`.
+
+**Tested:** the order check passes. The notebook was run on synthetic part outputs in the real format, where the judge was built to favour ours although DP is better: the section reports exactly that (122 of 122 such scans). With 2 of 4 parts it gives partial tables and Gate 3 waits; with all 4, the full tables and Gate 3.
+
+### 45. E1 part 3 complete: Prostate158 exams 54–106 (5 Dec 2026)
+
+Run: GPU T4. Saved as `prostate/v1.1/results/v11_e1_part3_results.ipynb`. **53 of 53 exams, no errors, 3.43 h.** The reproducibility check gave C6's numbers exactly. Part 4 (exams 107–158) is running.
+
+**First numbers.** Computed from the per-scan printout; ours = mean of 3 seeds. The official tables come from the analysis notebook.
+
+| | Part 3 (53) | Parts 2 + 3 (106) |
+| --- | --- | --- |
+| DP | **0.788** | **0.786** |
+| Ours | 0.768 | 0.755 |
+| MedSAM2 (fair) | 0.741 | 0.727 |
+| nnU-Net alone | 0.658 | 0.606 |
+| MedSAM + nnU-Net box per slice | 0.594 | 0.545 |
+
+**Parts 2 + 3 together (106 Prostate158 exams), paired bootstrap 95% CI:**
+
+| Comparison | Difference | 95% CI | Better / worse on | Wilcoxon p |
+| --- | --- | --- | --- | --- |
+| ours − MedSAM + box | **+0.209** | +0.182 to +0.238 | 104 / 2 | 5e-19 |
+| ours − nnU-Net | +0.149 | +0.122 to +0.178 | 96 / 10 | 4e-17 |
+| ours − MedSAM2 | +0.028 | −0.002 to +0.059 | 50 / 55 | 0.59 |
+| **ours − DP** | **−0.031** | −0.052 to −0.012 | 19 / 42 | 0.003 |
+| DP − MedSAM2 | +0.059 | +0.025 to +0.095 | 59 / 47 | 0.03 |
+
+Exams with Dice < 0.5: ours 7, DP 4, MedSAM2 12, nnU-Net 27, MedSAM + box 37.
+
+**Reading:**
+- Part 3 confirms part 2. The framework is far above MedSAM with nnU-Net's box and above nnU-Net alone; the Gate 3 target is met by a wide margin on both parts.
+- Ours vs MedSAM2: ours higher on average but not certain.
+- **DP is significantly above ours and above MedSAM2** on Prostate158. In part 3 alone, ours − DP is −0.020 (not significant); together −0.031 (significant).
+- Part 4 and the analysis notebook (all methods, the judge-score check in section 5b) will give the final picture.

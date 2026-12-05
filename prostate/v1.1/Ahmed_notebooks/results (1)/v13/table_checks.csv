@@ -1,0 +1,6 @@
+check,value
+"Score orders (oracle choice, exact optimum) like the true Dice: old score",1 / 10
+"Score orders (oracle choice, exact optimum) like the true Dice: new score",1 / 10
+"Score vs true Dice over random paths, median Spearman: old",0.954
+"Score vs true Dice over random paths, median Spearman: new",0.917
+"Predicted Dice of v1.3 (its own score) vs real Dice, mean absolute error",0.101
