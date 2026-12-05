@@ -1043,3 +1043,90 @@ Exams with Dice < 0.5: ours 7, DP 4, MedSAM2 12, nnU-Net 27, MedSAM + box 37.
 - Ours vs MedSAM2: ours higher on average but not certain.
 - **DP is significantly above ours and above MedSAM2** on Prostate158. In part 3 alone, ours − DP is −0.020 (not significant); together −0.031 (significant).
 - Part 4 and the analysis notebook (all methods, the judge-score check in section 5b) will give the final picture.
+
+### 46. E1 part 4 complete: Prostate158 exams 107–158; all of Prostate158 done (5 Dec 2026)
+
+Run: GPU T4. Saved as `prostate/v1.1/results/v11_e1_part4_results.ipynb` (renamed from the Kaggle name `v1-1-taske1-part4.ipynb`). **52 of 52 exams, no errors, 3.45 h.** The reproducibility check gave C6's numbers exactly. **All 4 E1 parts are now done** (74 held-out scans + 158 Prostate158 exams).
+
+**First numbers.** Computed from the per-scan printout; ours = mean of 3 seeds. The official tables come from the analysis notebook.
+
+| | Part 4 (52) | All Prostate158 (158) | Held-out (74, part 1) |
+| --- | --- | --- | --- |
+| DP | **0.780** | **0.784** | 0.700 |
+| Ours | 0.769 | 0.759 | 0.713 |
+| MedSAM2 (fair) | 0.720 | 0.725 | **0.719** |
+| nnU-Net alone | 0.609 | 0.607 | 0.618 |
+| MedSAM + nnU-Net box per slice | 0.552 | 0.548 | 0.555 |
+
+**All 158 Prostate158 exams, paired bootstrap 95% CI:**
+
+| Comparison | Difference | 95% CI | Better / worse on | Wilcoxon p |
+| --- | --- | --- | --- | --- |
+| ours − MedSAM + box | **+0.212** | +0.190 to +0.235 | 154 / 4 | 3e-27 |
+| ours − nnU-Net | +0.152 | +0.130 to +0.176 | 142 / 15 | 5e-24 |
+| ours − MedSAM2 | +0.035 | +0.010 to +0.061 | 76 / 81 | 0.3 |
+| **ours − DP** | **−0.024** | −0.041 to −0.009 | 30 / 60 | 0.001 |
+| DP − MedSAM2 | +0.059 | +0.032 to +0.088 | 88 / 70 | 0.008 |
+
+Exams with Dice < 0.5: ours 9, DP 6, MedSAM2 19, nnU-Net 42, MedSAM + box 56.
+
+**Reading:**
+- Part 4 confirms parts 2 and 3. **Gate 3 is met on both test sets** (first reading): ours − MedSAM + box is +0.158 [+0.116, +0.206] on the held-out scans and +0.212 [+0.190, +0.235] on Prostate158, both far above 0.03 with the CI above 0.
+- Ours vs MedSAM2 on Prostate158: the mean is higher with a bootstrap CI above 0, but the Wilcoxon test is not significant (p = 0.3) and ours is better on only 76 of 158 exams. **The mean gain comes from MedSAM2's failures** (19 exams below 0.5 against 9 for ours), not from being better on a typical exam. Write it as "fewer failures, similar typical quality".
+- **DP is significantly above ours on Prostate158** (−0.024, p = 0.001), and DP is significantly above MedSAM2 (+0.059). On the held-out scans the order is reversed (ours +0.013 over DP, not significant).
+- Next: run `v11_e1_analysis.ipynb` (CPU) with the 4 part outputs for the official tables, Holm correction, all optimisers and ablations, and the judge-score check (section 5b).
+
+### 47. E1 analysis complete: the official results (5 Dec 2026)
+
+Run: CPU, inputs = the 4 E1 part outputs. Saved as `prostate/v1.1/results/v11_e1_analysis_results.ipynb` (renamed from the Kaggle name `analysis-e1.ipynb`). Coverage check passed: 74 of 74 held-out scans, 158 of 158 Prostate158 exams, every part complete, 0 errors.
+
+**Gate 3: met on both test sets → "method + analysis paper".**
+
+| Test set | Ours | MedSAM + nnU-Net box | Difference (95% CI) |
+| --- | --- | --- | --- |
+| Held-out (74) | 0.713 | 0.555 | +0.158 (+0.116 to +0.204) |
+| Prostate158 (158) | 0.759 | 0.548 | +0.212 (+0.190 to +0.235) |
+
+**Main tables (mean 3D Dice; ours − method with 95% CI and Holm p):**
+
+| Method | Held-out | ours − it (Holm p) | Prostate158 | ours − it (Holm p) |
+| --- | --- | --- | --- | --- |
+| perfect choice C2+ | 0.903 | | 0.912 | |
+| perfect choice C2 | 0.794 | | 0.793 | |
+| DP | 0.700 | +0.013 (0.33) | **0.784** | **−0.024 (0.005)** |
+| best box | 0.694 | +0.019 (1.0) | 0.775 | −0.015 (0.42) |
+| MMAS without nudging | 0.700 | **+0.013 (0.008)** | 0.774 | **−0.015 (0.003)** |
+| **ours** | **0.713** | | 0.759 | |
+| Ant System | 0.706 | +0.008 (1.0) | 0.753 | +0.007 (0.11) |
+| GA | 0.692 | +0.021 (1.0) | 0.740 | **+0.020 (<0.001)** |
+| simulated annealing | 0.703 | +0.010 (1.0) | 0.727 | **+0.032 (<0.001)** |
+| MedSAM2 alone (fair) | **0.719** | −0.006 (0.54) | 0.725 | +0.035 (0.42) |
+| PSO | 0.642 | **+0.071 (<0.001)** | 0.662 | **+0.098 (<0.001)** |
+| random search | 0.636 | **+0.078 (<0.001)** | 0.661 | **+0.099 (<0.001)** |
+| nnU-Net alone | 0.618 | **+0.095 (0.007)** | 0.607 | **+0.152 (<0.001)** |
+| MedSAM + nnU-Net box | 0.555 | **+0.158 (<0.001)** | 0.548 | **+0.212 (<0.001)** |
+
+**Ablations (ours − ablation):** without DP seed +0.010 (held-out, n.s.) / **+0.017** (Prostate158, Holm p < 0.001); C2 candidates only +0.044 (n.s. after Holm) / **+0.061**; learned judge C1 v2 +0.043 (n.s.) / **+0.078**. The richer candidates (C2+) and the DP seed help; the learned judge hurts.
+
+**Per hospital (held-out):** ours is best at BIDMC (0.490 vs DP 0.451, MedSAM2 0.422, nnU-Net 0.312); MedSAM2 is best at UCL (0.868 vs 0.779); DP is best at HK.
+
+**Gland position:** the last third is the weakest part for every label-free method. On Prostate158: ours 0.659, DP 0.730, MedSAM2 0.750 (perfect choice 0.858).
+
+**C4 clean-up (secondary):** ours +0.024 on held-out (0.713 → 0.737) and +0.008 on Prostate158.
+
+**Gap decomposition:** candidate recall 0.940 (held-out) and 0.931 (Prostate158). Perfect choice C2+ → ours: selection gap 0.190 / 0.152, candidate gap 0.097 / 0.088. **The selection step (the judge) is the main limit**, as on the development scans.
+
+**Label-free score as a quality flag:** Spearman with true Dice 0.551 / 0.621; AUC for spotting failures (Dice < 0.5) **0.827 / 0.859**.
+
+**Judge score vs real Dice (section 5b):**
+- Prostate158, the 7 optimisers that start from DP or the best box, ordered by judge score: SA 2.251 > GA 2.242 > Ant System 2.239 > ours 2.234 > MMAS without nudging 2.225 > best box 2.218 ≈ DP 2.218. **Ordered by real Dice, it's exactly the reverse** (DP 0.784 > best box 0.775 > MMAS without nudging 0.774 > ours 0.759 > Ant System 0.753 > GA 0.740 > SA 0.727). Over all 9 optimisers the Spearman is only 0.07, because PSO and random search are last on both.
+- On all 43 Prostate158 exams where DP is clearly better (> 0.02 Dice), ours has the higher judge score; on held-out, 9 of 9.
+- Correction to an earlier statement (Phase 2 / C6): **in E1 the colony is not the strongest optimiser of the judge**; SA and GA reach higher judge scores and get lower Dice. The correct statement is that **pushing the judge score higher lowers the real Dice**: the judge is over-optimised.
+
+**Reading for the paper:**
+- RQ1: yes against MedSAM + box and nnU-Net on both sets; vs MedSAM2 no significant difference on either set (Holm p 0.54 / 0.42), with fewer failures for ours on Prostate158 (9 vs 19 below 0.5).
+- RQ2: the colony beats GA, SA, PSO and random search on Prostate158, but not DP; on held-out it's tied with DP. Nudging (ACO_R) helps on held-out (+0.013) and hurts on Prostate158 (−0.015).
+- RQ5: the score is a good failure flag (AUC 0.83–0.86) but a poor objective to push hard.
+- RQ6: the selection gap (0.15–0.19) is about twice the candidate gap (≈ 0.09).
+
+`docs/PAPER_ASSESSMENT.md` updated with these final results and the over-optimisation finding (5 Dec 2026).
