@@ -260,3 +260,36 @@ This is the first precision model that clearly beats MedSAM's own confidence; v1
 - **fx4:** expected to tie exhaustive-extent DV again. Its value is C3, the candidate-set limit and the extra measures.
 - **fx5:** can start now, using fx1's `fx_score_model.joblib` (settings κ = 0, w_shape = 0, λ_tr = 0).
 - **Wording for the paper (development data, exploratory):** "A label-free surrogate-Dice score lifts the exact solver from 0.730 to 0.785 and beats MedSAM2 (0.666); with this score, exact search is sufficient for the per-slice choice."
+
+## Entry F5 · 9 December 2026 · changes to fx4 and fx5 after fx1 (written before either runs)
+
+Neither fx4 nor fx5 has run. These changes follow from fx1 (F4); the F3 rules stand except where changed here. fx2b and fx6 are unchanged.
+
+### fx5: fixed a bias in the judge
+- **Problem:** every MedSAM2 outline entered the score with stability = 0 and predicted IoU = 0. In fx1, MedSAM2 outlines carry MedSAM2's own per-slice stability, and the precision model learned from that.
+- **Fix:** the multi-prompt MedSAM2 run now also computes the per-slice stability, the same way as B3 and fx1: the share of logits > 1 among logits > −1, maximum over both directions. Both confidence features of each outline now use that value.
+- The rules for fx5 are unchanged.
+
+### fx4: three changes
+1. **Score settings chosen leave-one-hospital-out on the development scans.**
+   - **Why:** fx1's choice on weakened RUNMC gave no signal (all 27 settings within 0.003 Dice).
+   - **Rule:** for each hospital, choose κ, w_shape and λ_tr on the other two hospitals. Use the best mean Dice of exhaustive-extent DV on C3, with fx1's tie rule (within 0.005 → simplest). Apply the choice to that hospital's scans.
+   - **Unchanged:** the precision model and the Ĝ scale still come from RUNMC only.
+   - **Reference:** fx1's RUNMC choice is kept as a reference row.
+   - **Also reported:** each hospital's setting and its Dice there.
+2. **Score diagnostic** (labels, reference only).
+   - **What it does:** per scan, DV is re-solved with (true precision, Ĝ), (p̂, true volume) and (true precision, true volume). Ĝ / true volume is also reported.
+   - **Purpose:** to find which guess causes fx1's gate check 1 to fail (6 of 12).
+   - **Not a decision rule.**
+3. **Primary and secondary claims swapped.**
+   - **Why:** fx1 and fx3 both showed the colony ties exact search on per-slice selection.
+   - **Primary gate:** the new score's selection method (exhaustive-extent DV, C3, leave-one-hospital-out settings) against MedSAM2 fair (B3), the MedSAM2 3-key-slice vote, and old-judge DP. Each comparison needs:
+     - mean ≥ +0.01;
+     - a 95 % CI above 0;
+     - better on ≥ 8 of 12 scans.
+   - **Secondary gate:** the hybrid colony against exhaustive-extent DV, same thresholds. It is expected to fail.
+   - **Unchanged:** the score gate (fx1's Rule 2) is computed as before. If it fails, all results are exploratory.
+
+### Checks before handing over (9 December 2026)
+- fx4 and fx5 were run end to end again on synthetic stand-ins.
+- No real data has been seen.

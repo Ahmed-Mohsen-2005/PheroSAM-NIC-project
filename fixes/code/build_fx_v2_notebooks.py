@@ -154,7 +154,8 @@ FX4_TITLE = r"""
 4. **Beam search** (width 600) added as a deterministic baseline.
 5. **Equal tuning:** every stochastic optimiser gets the same 6 configurations, tried on 10 weakened RUNMC scans; the one with the highest mean score F is used.
 6. **More measures:** HD95 (mm), Dice per gland third, scans below 0.5 Dice, MedSAM calls, time.
-7. **Effect-size gate** (fx3's rule "CI > 0" passed with only +0.001): ours must beat exhaustive-extent DV, MedSAM2 fair and MedSAM2 3-key-slice vote by **≥ 0.01** mean Dice, with the CI above 0 and better on **≥ 8 of 12** scans.
+7. **Effect-size gates** (fx3's rule "CI > 0" passed with only +0.001): every gate needs **≥ +0.01** mean Dice, the CI above 0 and better on **≥ 8 of 12** scans.
+8. **After fx1 (entry F5):** the score settings are chosen leave-one-hospital-out on the development scans (fx1's RUNMC choice gave no signal); a diagnostic swaps in the true precision / true volume to show which guess is wrong; the **primary claim** is the new score (exhaustive-extent DV) against MedSAM2 fair, MedSAM2 vote and old DP, and the hybrid colony against exhaustive-extent DV is **secondary** (fx1 and fx3: a tie).
 
 **How to run on Kaggle:** GPU T4, Internet on; inputs `v1-1-taskb1` and `nic-ph2-step1` (as fx1); Save & Run All. Time not measured; estimate 5–8 hours (C3 has more candidates than C2+, plus the tuning). If Kaggle's 12-hour limit is a risk, set `SEEDS_FX = [0, 1, 2]` in section 9 before running and log it. Send back the saved notebook and the folder `fx4_main/`.
 """
@@ -212,6 +213,54 @@ def build_problem(v, M):""")
                   "o = np.zeros((L, 4))\n            if refine: o[path != 0] = np.asarray(x[2:]) * OFF_LIMIT")
         s = patch(s, "f = tr.eval(np.stack(idx), np.stack(off))", "f = tr.eval(np.stack(idx), np.stack(off) if refine else None)")
     cells4.append(code(s))
+    if "SCORE_GATE = bool(" in s:                             # right after the score gate: fx4's settings choice + diagnostic
+        cells4.append(md(r"""
+## 14b · fx4: score settings chosen leave-one-hospital-out, and a diagnostic of the score's error (rules: entry F5)
+
+fx1's choice on weakened RUNMC gave no signal (all 27 settings within 0.003 Dice), so all extras were switched off. Here κ, w_shape and λ_tr are chosen on the **development scans, leave one hospital out**: for each hospital, the setting with the best mean Dice (exhaustive-extent DV, C3) on the **other two** hospitals is used on its scans, with fx1's tie rule (within 0.005 → simplest). The precision model is still trained on RUNMC only. fx1's RUNMC choice is kept as a reference row ("DV, new score, RUNMC settings").
+
+**Diagnostic** (labels, reference only): DV is re-solved with (true precision, Ĝ), (p̂, true volume) and (true precision, true volume). Whichever swap helps most shows which part of the score is wrong. Ĝ / true volume is reported per scan.
+"""))
+        cells4.append(code(r"""
+def pick_setting(df):
+    '''fx1's rule: best mean Dice; among settings within TIE_FX of the best, the simplest.'''
+    tt = df.groupby(["kappa", "w_shape", "l_tr"]).dice.mean().reset_index()
+    near = tt[tt.dice >= tt.dice.max() - TIE_FX].copy()
+    near["terms"] = (near.kappa > 0).astype(int) + (near.w_shape > 0) + (near.l_tr > 0)
+    near["size"] = near.kappa / max(KAPPA_GRID_FX) + near.w_shape / max(WSHAPE_GRID) + near.l_tr / max(LTR_GRID)
+    c = near.sort_values(["terms", "size"]).iloc[0]
+    return dict(kappa=float(c.kappa), w_shape=float(c.w_shape), l_tr=float(c.l_tr))
+
+def score_diag(P):
+    '''Dice of DV when the score's precision and / or volume guess is replaced by the truth (labels; diagnostic only).'''
+    s = P.scorer; keep = (s.p_hat, s.G); G_true = float(P.gt.sum())
+    true_p = {0: 0.0, **{r: true_precision(P, r, t) for t in range(P.L) for r in P.cand_ids[t][1:]}}
+    out = dict(G_hat_over_true=keep[1] / max(G_true, 1.0))
+    for name, (ph, G) in {"p_hat + G_hat": keep, "true p + G_hat": (true_p, keep[1]),
+                          "p_hat + true G": (keep[0], G_true), "true p + true G": (true_p, G_true)}.items():
+        s.p_hat, s.G = dict(ph), G; P.inner_cache = {}; build_dv(P)
+        out[name] = dice3d(P.ids_to_mask(P.resolve(dv_or_zero(P)[None])[0]), P.gt)
+    s.p_hat, s.G = keep; P.inner_cache = {}; build_dv(P)
+    return out
+
+t0 = time.time(); LOHO = []
+for k, P in DEV_P.items():
+    if not P.feasible: continue
+    for kap in KAPPA_GRID_FX:
+        sc = NewScore(FINAL_MODEL, G_SCALE, kap, 0.0, 0.0).attach(P)
+        ids = P.resolve(np.stack([dv_idx(P, e) for e in ee_extents(P)])); pt = sc.parts(ids); dice_of = {}
+        for ws in WSHAPE_GRID:
+            for lt in LTR_GRID:
+                Fv = pt["dhat"] + W_SMOOTH_FX * pt["smooth"] - ws * pt["shape"] - lt * pt["tr"]; b = int(np.argmax(Fv))
+                if b not in dice_of: dice_of[b] = dice3d(P.ids_to_mask(ids[b]), P.gt)
+                LOHO.append(dict(site=k[0], case=k[1], kappa=kap, w_shape=ws, l_tr=lt, dice=dice_of[b]))
+LOHO = pd.DataFrame(LOHO); LOHO.to_csv(OUT / "settings_loho_dev.csv", index=False)
+CHOSEN_LOHO = {h: pick_setting(LOHO[LOHO.site != h]) for h in sorted(LOHO.site.unique())}
+for h, c in CHOSEN_LOHO.items():
+    g = LOHO[LOHO.site == h]; on = lambda c: g[(g.kappa == c["kappa"]) & (g.w_shape == c["w_shape"]) & (g.l_tr == c["l_tr"])].dice.mean()
+    print(f"{h}: chosen on the other hospitals {c} -> Dice on {h} {on(c):.3f} (RUNMC choice {CHOSEN}: {on(CHOSEN):.3f})")
+print(f"Leave-one-hospital-out choice: {(time.time() - t0) / 60:.1f} min")
+"""))
     if "OLD_METHODS = {" not in s:
         continue
     # ---- right after fx1's methods cell: fx4's methods, tuning, run and results ----
@@ -359,7 +408,7 @@ def run_all(P, methods, judge, k, rows, trajs):
                              fitness=r["f"], evals=r["evals"], calls=r["calls"], seconds=time.time() - tm, extents_tried=len(P.inner_cache)))
             trajs.append(dict(site=k[0], case=k[1], judge=judge, method=name, seed=sd, traj=[list(map(float, x)) for x in r["traj"]]))
 
-t0 = time.time(); RUNS_C, REF_C, TRAJ = [], [], []
+t0 = time.time(); RUNS_C, REF_C, TRAJ, DIAG = [], [], [], []
 for k in dev_list:
     ts = time.time(); P, M = DEV_P[k], DEV_M[k]
     v = get_vol(*k); P.decode_fn = emb_decoder(v, v["emb"]); sp = P.spacing
@@ -372,7 +421,10 @@ for k in dev_list:
             "perfect per-slice choice (C2+)": P.ids_to_mask(P.resolve(oracle_idx(P)[None])[0]),
             "candidate-set limit (C2+)": best_path_true(P)}
     run_all(P, OLD_METHODS, "old", k, RUNS_C, TRAJ)
-    final_score().attach(P)                                   # C3, new score
+    final_score().attach(P)                                   # C3, new score, fx1's RUNMC settings (reference)
+    refs["DV, new score, RUNMC settings"] = P.ids_to_mask(P.resolve(dv_or_zero(P)[None])[0])
+    NewScore(FINAL_MODEL, G_SCALE, **CHOSEN_LOHO.get(k[0], CHOSEN)).attach(P)   # settings chosen on the other two hospitals
+    DIAG.append(dict(site=k[0], case=k[1], **score_diag(P)))
     refs["perfect per-slice choice (C3)"] = P.ids_to_mask(P.resolve(oracle_idx(P)[None])[0])
     refs["candidate-set limit (C3)"] = best_path_true(P)
     for lab, m in refs.items(): REF_C.append(dict(site=k[0], case=k[1], label=lab, **measures(m, v["gt"], sp)))
@@ -381,20 +433,23 @@ for k in dev_list:
     if torch.cuda.is_available(): torch.cuda.empty_cache()
     pd.DataFrame(RUNS_C).to_csv(OUT / "methods_per_run.csv", index=False)
     pd.DataFrame(REF_C).to_csv(OUT / "references_per_scan.csv", index=False)
+    pd.DataFrame(DIAG).to_csv(OUT / "score_diagnostic.csv", index=False)
     (OUT / "goodhart_trajectories.json").write_text(json.dumps(TRAJ))
     R = pd.DataFrame([x for x in RUNS_C if (x["site"], x["case"]) == k]); m_ = lambda n: R[R.method == n].dice.mean()
     rd = {x["label"]: x["dice"] for x in REF_C if (x["site"], x["case"]) == k}
     print(f"{k[0]} {k[1]}: {time.time() - ts:.0f} s | ours {m_(OURS):.3f} | EE-DV {m_('exhaustive-extent DV'):.3f} | DP old {m_('DP'):.3f} | "
           f"MedSAM2 fair {rd['MedSAM2 fair (B3)']:.3f} | limit C2+ {rd['candidate-set limit (C2+)']:.3f} -> C3 {rd['candidate-set limit (C3)']:.3f}")
-RUNS_C, REF_C = pd.DataFrame(RUNS_C), pd.DataFrame(REF_C)
+RUNS_C, REF_C, DIAG = pd.DataFrame(RUNS_C), pd.DataFrame(REF_C), pd.DataFrame(DIAG)
 print(f"Part C done in {(time.time() - t0) / 60:.1f} min")
 """))
     cells4.append(md(r"""
 ## 17 · Results (fx4): all measures, statistics, the effect-size gate, Goodhart curves
 
 - Per method: mean Dice, HD95 (mm, median and mean), Dice per gland third, scans below 0.5 Dice, false / missed slices, evaluations, MedSAM calls, seconds, Dice per hospital.
-- Ours minus every method: mean, paired bootstrap 95 % CI, Wilcoxon + Holm, scans better / worse.
-- **Final gate (entry F3):** against exhaustive-extent DV, MedSAM2 fair and MedSAM2 3-key-slice vote, ours needs mean ≥ +0.01, CI above 0 and better on ≥ 8 of 12 scans.
+- Every comparison: mean, paired bootstrap 95 % CI, Wilcoxon + Holm, scans better / worse.
+- **Primary gate (entry F5, after fx1):** the new score's selection method (exhaustive-extent DV, C3, leave-one-hospital-out settings) against MedSAM2 fair, MedSAM2 3-key-slice vote and old-judge DP: each needs mean ≥ +0.01, CI above 0 and better on ≥ 8 of 12 scans.
+- **Secondary gate:** the hybrid colony against exhaustive-extent DV, same thresholds (expected to fail; fx1: −0.003).
+- **Score diagnostic:** mean Dice of DV with the true precision and / or the true volume.
 """))
     cells4.append(code(r"""
 RUNS_C["label"] = RUNS_C.method + " [" + RUNS_C.judge + "]"
@@ -405,11 +460,17 @@ TAB = TAB.sort_values("dice", ascending=False)
 pd.set_option("display.width", 260); print(TAB.round(3).to_string())
 
 wide = scan.pivot_table(index=["site", "case"], columns="label", values="dice")
-OURS_L = f"{OURS} [new]"; CMP = compare(wide, OURS_L)
-print("\nOurs minus each method:"); print(CMP.round(4).to_string(index=False))
-GATE_ROWS = {o: gate(CMP, o, len(wide)) for o in ["exhaustive-extent DV [new]", "MedSAM2 fair (B3)", "MedSAM2, 3 key slices (vote)"]}
+PRIMARY = "exhaustive-extent DV [new]"; CMP_P = compare(wide, PRIMARY)
+print("\nPRIMARY: new score (exhaustive-extent DV) minus each method:"); print(CMP_P.round(4).to_string(index=False))
+GATE_ROWS = {o: gate(CMP_P, o, len(wide)) for o in ["MedSAM2 fair (B3)", "MedSAM2, 3 key slices (vote)", "DP [old]"]}
 FINAL_GATE = all(GATE_ROWS.values())
-print("FINAL GATE:", "PASSED" if FINAL_GATE else "NOT PASSED", "" if SCORE_GATE else "(score gate not passed: exploratory)")
+print("PRIMARY GATE:", "PASSED" if FINAL_GATE else "NOT PASSED", "" if SCORE_GATE else "(score gate not passed: exploratory)")
+OURS_L = f"{OURS} [new]"; CMP = compare(wide, OURS_L)
+print("\nSECONDARY: hybrid colony minus each method:"); print(CMP.round(4).to_string(index=False))
+SECONDARY_GATE = gate(CMP, PRIMARY, len(wide))
+print("\nScore diagnostic, mean Dice of DV (which guess is wrong?):")
+print(DIAG.drop(columns=["site", "case"]).mean().round(3).to_string())
+print(DIAG.round(3).to_string(index=False))
 print(f"Candidate-set limit: C2+ {TAB.loc['candidate-set limit (C2+)', 'dice']:.3f} -> C3 {TAB.loc['candidate-set limit (C3)', 'dice']:.3f} "
       f"(fx3, C2+, true precision: 0.891)")
 
@@ -444,17 +505,23 @@ ax[1].barh(range(len(ms)), TAB.hd95_median, color=cols); ax[1].set_xlabel("media
 for a in ax: a.set_yticks(range(len(ms))); a.set_yticklabels(ms, fontsize=7); a.invert_yaxis()
 fig.tight_layout(); fig.savefig(OUT / "figures" / "methods.png", dpi=110, bbox_inches="tight"); plt.show()
 
-TAB.to_csv(OUT / "fx4_methods.csv"); CMP.to_csv(OUT / "fx4_comparisons.csv", index=False)
+TAB.to_csv(OUT / "fx4_methods.csv"); CMP.to_csv(OUT / "fx4_comparisons_hybrid.csv", index=False); CMP_P.to_csv(OUT / "fx4_comparisons_primary.csv", index=False)
 info = dict(task="fixes fx4: improved main experiment, development scans", b1_output=str(B1), step1_output=str(S1), device=str(DEVICE),
             medsam2_sha256=MEDSAM2_SHA, medsam2_code=MEDSAM2_COMMIT, seeds=SEEDS_FX, budget=BUDGET,
             candidates="C3 (new score), C2+ (old judge)", chosen=CHOSEN, tuned=TUNED, g_scale=G_SCALE, score_gate=SCORE_GATE,
-            final_gate=FINAL_GATE, gate_rows=GATE_ROWS, methods=TAB.reset_index().to_dict("records"), comparisons=CMP.to_dict("records"),
+            final_gate=FINAL_GATE, gate_rows=GATE_ROWS, secondary_gate=SECONDARY_GATE, chosen_loho=CHOSEN_LOHO,
+            diagnostic=DIAG.drop(columns=["site", "case"]).mean().to_dict(), methods=TAB.reset_index().to_dict("records"),
+            comparisons_primary=CMP_P.to_dict("records"), comparisons_hybrid=CMP.to_dict("records"),
             minutes=round((time.time() - T_START) / 60, 1))
 (OUT / "fx4_info.json").write_text(json.dumps(info, indent=1, default=str))
 lines = ["# Fixes fx4: improved main experiment, 12 development scans", "", f"- Score settings (weakened RUNMC): {CHOSEN}",
          f"- Equal tuning: {TUNED}", f"- Score gate: {'PASSED' if SCORE_GATE else 'NOT PASSED'}",
-         f"- Final gate (effect size): {'PASSED' if FINAL_GATE else 'NOT PASSED'} {GATE_ROWS}", "", "## All methods", "",
-         TAB.round(3).to_string(), "", "## Ours minus each method", "", CMP.round(4).to_string(index=False)]
+         f"- Settings chosen leave-one-hospital-out: {CHOSEN_LOHO}",
+         f"- Primary gate (new score vs MedSAM2 fair / vote / old DP): {'PASSED' if FINAL_GATE else 'NOT PASSED'} {GATE_ROWS}",
+         f"- Secondary gate (hybrid vs exhaustive-extent DV): {'PASSED' if SECONDARY_GATE else 'NOT PASSED'}", "", "## All methods", "",
+         TAB.round(3).to_string(), "", "## Primary: new score minus each method", "", CMP_P.round(4).to_string(index=False),
+         "", "## Secondary: hybrid minus each method", "", CMP.round(4).to_string(index=False),
+         "", "## Score diagnostic (mean Dice of DV)", "", DIAG.drop(columns=["site", "case"]).mean().round(3).to_string()]
 (OUT / "summary.md").write_text("\n".join(lines), encoding="utf-8")
 print(f"Done in {info['minutes']} min on {DEVICE}")
 """))
@@ -520,25 +587,28 @@ All prompts go into the same MedSAM2 state (several conditioning slices), then M
 """),
     code(r"""
 def run_medsam2_multi(frames, H, W, prompts):
-    segs = np.zeros((frames.shape[0], H, W), dtype=np.uint8)
+    '''Mask and per-slice stability (as B3 / fx1: share of logits > 1 among logits > -1, max over both directions).'''
+    segs = np.zeros((frames.shape[0], H, W), dtype=np.uint8); stab = np.zeros(frames.shape[0], np.float32)
     ctx = torch.autocast("cuda", dtype=torch.bfloat16) if USE_BF16 else torch.autocast("cuda", enabled=False)
     with torch.inference_mode(), ctx:
         state = predictor.init_state(frames, H, W)
         for reverse in (False, True):
             for z, box in prompts: predictor.add_new_points_or_box(inference_state=state, frame_idx=int(z), obj_id=1, box=box)
             for fi, _, logits in predictor.propagate_in_video(state, reverse=reverse):
+                lg = logits[0, 0].float()
                 segs[fi, (logits[0] > 0.0).cpu().numpy()[0]] = 1
+                stab[fi] = max(stab[fi], float((lg > 1).sum() / (lg > -1).sum().clamp(min=1)))
             predictor.reset_state(state)
-    return segs
+    return segs, stab
 
 def prompt_runner(v):
-    '''Returns run(prompts) -> MedSAM2 mask in our orientation; prompts are (slice, box [x0, y0, x1, y1]) in our orientation.'''
+    '''Returns run(prompts) -> (MedSAM2 mask in our orientation, per-slice stability); prompts are (slice, box [x0, y0, x1, y1]).'''
     frames = frames_of(v["img255"].transpose(0, 2, 1)); H_t, W_t = v["gt"].shape[2], v["gt"].shape[1]
     def run(prompts):
         tp = [(z, np.array([b[1], b[0], b[3], b[2]], np.float32)) for z, b in prompts]      # x <-> y for the transposed scan
-        s = run_medsam2_multi(frames, H_t, W_t, tp)
+        s, st = run_medsam2_multi(frames, H_t, W_t, tp)
         if s.any(): s = getLargestCC(s).astype(np.uint8) * s
-        return s.transpose(0, 2, 1).astype(bool)
+        return s.transpose(0, 2, 1).astype(bool), st
     return run
 """),
     md("## 12 · Prompts, the cached evaluator and the search methods"),
@@ -573,9 +643,10 @@ class PromptProblem:
     def eval(self, s):
         key = tuple(sorted(s))
         if key not in self.cache:
-            P = self.P; mask = self.runner([(self.prompts[i]["z"], self.prompts[i]["box"]) for i in key]); ids = np.zeros(P.L, int)
+            P = self.P; mask, st = self.runner([(self.prompts[i]["z"], self.prompts[i]["box"]) for i in key]); ids = np.zeros(P.L, int)
             for t, d in enumerate(P.d_of):
-                if mask[d].any(): ids[t] = len(P.recs); P.recs.append(MaskRec(mask[d], 0.0, 0.0, P.prob[d]))
+                if mask[d].any():                 # MedSAM2's stability as both confidence features, exactly as fx1 stores MedSAM2 outlines
+                    ids[t] = len(P.recs); P.recs.append(MaskRec(mask[d], st[d], st[d], P.prob[d]))
             self.cache[key] = dict(F=float(P.fitness(ids[None])[0]), ids=ids, dice=dice3d(P.ids_to_mask(ids), P.gt))
         return self.cache[key]
 

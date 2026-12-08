@@ -15,14 +15,14 @@ For each notebook: upload it to Kaggle (File → Import Notebook), set the machi
 - fx2: `fx2_nnunet_plateau/`
 - fx3: `v11_formula_check/`
 
-## Second round: fx4, fx5, fx2b, fx6 (rules: `FIXES_LOG.md`, entry F3)
+## Second round: fx4, fx5, fx2b, fx6 (rules: `FIXES_LOG.md`, entries F3 and F5)
 
 Built from what fx2 and fx3 showed. fx1 is not changed.
 
 | Notebook | Machine | Inputs | What it answers | Time |
 |---|---|---|---|---|
 | `notebooks/fx2b_domain_gap.ipynb` | CPU | `v1-1-taskb1` | How much does nnU-Net drop from RUNMC (out-of-fold) to the new hospitals? | < 1 min |
-| `notebooks/fx4_main_v2.ipynb` | GPU T4, Internet on | `v1-1-taskb1`, `nic-ph2-step1` | fx1 with C3 candidates, the candidate-set limit, fair starts, beam search, equal tuning, HD95 / gland thirds / failures, and an effect-size gate (≥ +0.01, ≥ 8/12 scans) | not measured; estimate 5–8 h |
+| `notebooks/fx4_main_v2.ipynb` | GPU T4, Internet on | `v1-1-taskb1`, `nic-ph2-step1` | Does the new score (with C3 candidates and settings chosen leave-one-hospital-out) beat MedSAM2 and old DP by ≥ +0.01 on ≥ 8/12 scans? Also: which guess (precision or volume) makes the score wrong, the candidate-set limit, fair starts, beam search, equal tuning, HD95 / gland thirds / failures. The colony vs exhaustive-extent DV is secondary (entry F5). | not measured; estimate 5–8 h |
 | `notebooks/fx5_prompt_search.ipynb` | GPU T4, Internet on | `v1-1-taskb1`, `nic-ph2-step1`, **finished fx1 (or fx4) output** | Does an ant colony choose better MedSAM2 prompts (key slices + boxes) than the fair B3 prompt and than random search, with 20 MedSAM2 runs per scan? | estimate 2–4 h |
 | `notebooks/fx6_nnunet_strong.ipynb` | GPU T4, Internet on | `v1-1-taskb1` | Does a stronger nnU-Net (heavy augmentation `2d_DA5`, or `3d_fullres`) close the gap? Set `VARIANT` first; one variant per session. | estimate 5–9 h; untested locally |
 
