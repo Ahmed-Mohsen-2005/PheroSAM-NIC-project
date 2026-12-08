@@ -1130,3 +1130,7 @@ Run: CPU, inputs = the 4 E1 part outputs. Saved as `prostate/v1.1/results/v11_e1
 - RQ6: the selection gap (0.15–0.19) is about twice the candidate gap (≈ 0.09).
 
 `docs/PAPER_ASSESSMENT.md` updated with these final results and the over-optimisation finding (5 Dec 2026).
+
+### 48. Team summary document written (5 Dec 2026)
+
+`docs/PROJECT_SUMMARY_FOR_TEAM.md`: a plain-language summary of the whole project for the team (Phase 1 to E1, Ahmed's surrogate-Dice work v1.2 / v1.3 with what is good and bad in it, everything that failed and why, the final findings, research-question answers, weak points, and draft paper text). No new experiment.
