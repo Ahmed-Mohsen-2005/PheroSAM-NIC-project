@@ -1,0 +1,31 @@
+# Python environment
+venv/
+.venv/
+.python-version
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data (stored on DagsHub; work runs on Kaggle)
+data/
+
+# DVC local setup (not part of this branch)
+.dvc/
+.dvcignore
+
+# Local outputs from running notebooks outside Kaggle
+*.zip
+*.pth
+*.pt
+*.npy
+
+# Tool folders
+.github/modernize/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
