@@ -113,3 +113,11 @@ Earlier (Phase 2) pipeline, single U-Net proposer.
 - v1.2 (18 scans, out of fold): colony 0.724 vs old fitness 0.760; precision model Spearman 0.20.
 - v1.3 (28 scans, out of fold): v1.3 0.717, Dinkelbach 0.718, old fitness 0.759; AUC on vs off prostate 0.721 vs stability 0.710; outside BIDMC 0.818 vs 0.817; BIDMC (6) 0.345 vs 0.548.
 - **True-precision check (28 scans):** colony with nudging 0.851, Dinkelbach (exact) 0.834, per-slice oracle selection 0.831, old fitness 0.759.
+- **Data note:** v1.3's 28 training scans include 10 held-out scans that the v1.2 quick run had scored (`FITNESS_V3_v13_report.md`, row 6). Neither version was adopted, and neither changed the method used in the final test (E1).
+
+## 10. True-precision check in the final pipeline (added 9 Dec 2026). Source: branch `fixes`, `fixes/FIXES_LOG.md` entry F2; run `new_paper/notebooks/fx3_formula_runned.ipynb`, outputs `new_paper/outputs/fx3_outputs/`
+
+Final pipeline: nnU-Net proposer, C2+ candidates, 12 development scans only, seeds 0–2.
+- True precision: colony with nudging 0.892; Dinkelbach (exact) 0.891; MMAS without nudging 0.891; per-slice perfect choice 0.885.
+- Ours − Dinkelbach +0.0009, 95 % CI [+0.00003, +0.0027]; better on 5 scans, worse on 1; Wilcoxon p = 0.094 (Holm 0.19). The gain comes almost entirely from BIDMC Case12 (+0.010).
+- Hand-made fitness on the same scans: ours 0.741, DP 0.729 (reproduces C6). MedSAM2 alone 0.666; nnU-Net 0.600; MedSAM + nnU-Net box 0.542.
