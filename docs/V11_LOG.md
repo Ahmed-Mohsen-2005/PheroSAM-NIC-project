@@ -1144,3 +1144,22 @@ Run: CPU, inputs = the 4 E1 part outputs. Saved as `prostate/v1.1/results/v11_e1
 `docs/paper/`: `main.tex` / `main.pdf` (IEEE conference template, 7 pages), `refs.bib`, `numbers.md` (every number with its source), figures (main results; fitness vs Dice across optimisers) and `README.md` (what is left before submission). Framing: label-free swarm prompt search works under domain shift; the fitness is over-optimised; with a correct fitness the colony beats the exact solver (Ahmed's check, credited). Ten references checked online; the others need a final check.
 
 **Correction found while writing:** on Prostate158, the colony's loss against DP is not caused by extra end slices (the colony has slightly fewer false slices, 2.6 vs 2.8, but more missed slices, 2.4 vs 2.0, and lower Dice in all three thirds). A likely cause is the Agree term: only the stochastic optimisers maximise it, and nnU-Net under-segments at new sites. The paper states both mechanisms as hypotheses. Earlier summaries that blamed end slices alone are too simple.
+
+### 51. Springer redesign review (8 Dec 2026)
+
+`docs/SPRINGER_REDESIGN_REVIEW.md`: a review of the whole project for a later journal version: why DP beats the colony (the per-slice + neighbour score is solved exactly by DP; the score is over-optimised), why the learned surrogate Dice did not beat DP (with the learned precision v1.3 ties Dinkelbach, 0.717 vs 0.718; only with the true precision does the colony win), and a proposed redesign (proposer-independent score checked by a gate first, an ant-colony + DP hybrid over global choices such as gland extent and MedSAM2 keyframes, fresh test data). Proposal only; nothing tested. It also records that v1.3 trained on 10 held-out scans (scored in the v1.2 quick run), which must be disclosed and which can no longer be used in a final test. Updated the same day with the entry-50 correction (Agree term, not only end slices).
+
+### 52. Formula check in the v1.1 pipeline: notebook built (8 Dec 2026)
+
+**What:** `prostate/v1.1/notebooks/v11_formula_check_dev.ipynb`, built by `prostate/v1.1/Ahmed_notebooks/code/build_v11_formula_check_notebook.py` (cells 1–19 copied unchanged from C6 except the output folder; new cells for the score, the run and the results). It repeats Ahmed's v1.3 formula check (true precision of every outline in the surrogate 3D Dice) in the final pipeline: nnU-Net proposer, C2+ candidates, C6 / E1 search code, **12 development scans only** (no held-out scan, no Prostate158 exam). Upper-limit experiment: it uses labels.
+
+**Methods:** under the true score: Dinkelbach (exact over the candidate boxes), ours (MMAS + Dinkelbach seed + nudging), MMAS without nudging, GA, SA, random search (all with nudging; 600 evaluations; 3 seeds), perfect per-slice choice. Under the old score (reproduces C6): DP and ours. References: nnU-Net alone, MedSAM + nnU-Net box per slice, MedSAM2 alone. One change from v1.3: G = all true prostate voxels of the scan, so the score equals the real 3D Dice exactly (checked on every scan; the notebook stops otherwise).
+
+**Rules written before running:**
+- Reproducibility: DP and ours with the old score must match C6 (0.729, 0.741) within 0.005, otherwise a warning is printed.
+- Primary comparison, ours − Dinkelbach under the true score (12 scans, seeds averaged, paired bootstrap 95% CI): CI above 0 → the paper may say "with a correct score, the colony beats the exact method in our final pipeline"; mean above 0 with the CI including 0 → "at least as good; gain not certain on 12 scans"; mean 0 or below → the Phase 2 result does not reproduce in the v1.1 pipeline, and Section 6.2 must say so.
+- Secondary (reported, no rule): ours vs perfect choice, vs MMAS without nudging, vs GA / SA / random search.
+
+**Checked before Kaggle:** every cell run locally end to end on synthetic scans, with stand-ins only for the data, MedSAM and MedSAM2 (exactness gap 0; nudging rounds reached; all tables, the figure and the files written). **Not checked:** the real run (needs the B1 output and `nic-ph2-step1` as inputs, GPU T4, about 45–60 min).
+
+**Next:** run it once on Kaggle and send back the notebook and the `v11_formula_check/` folder.
