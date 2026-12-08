@@ -188,3 +188,75 @@ All three → passed. The score gate (fx1's Rule 2) is computed again; if it fai
 - **fx6:** every cell parses; it cannot run locally.
 
 None of these has run on real data. No result above has been seen.
+
+## Entry F4 · 9 December 2026 · results of fx1 (development data only)
+
+Run: Kaggle notebook `pherosam-3d-fixes-notebook-1` (fx1 unchanged), 167 min on GPU, no errors. All 72 scans had MedSAM2's presence score (`object_score_logits`). Run saved as `new_paper/notebooks/fx1_main_runned.ipynb`.
+
+### Part A and settings
+- **Bank:** 10,685 outlines from 72 scans (30 RUNMC, 30 weakened RUNMC, 12 development). Development scans have 11.3 candidates per slice on average; 11 of 12 meet the B3 rule.
+- **Tuning (Rule 1):** all 27 settings fall within 0.003 Dice of each other on the weakened RUNMC copies (0.9118–0.9148). The simplicity rule therefore chose **κ = 0, w_shape = 0, λ_tr = 0**. The final score is D̂ + 0.1·Smooth. **Reading:** the weakened RUNMC copies are too easy to tell these settings apart.
+
+### Score gate (Rule 2): NOT PASSED, so Part C is exploratory
+| Check | Result | Verdict |
+|---|---|---|
+| 1. F_new(perfect choice) > F_new(old DP path) on ≥ 60 % of scans | 50 % (6 of 12) | FAIL |
+| 2. BIDMC Spearman, new vs old | 0.490 vs −0.301 | PASS |
+| 3. Dice, DV new vs DP old | 0.785 vs 0.730 | PASS |
+
+**Precision model on the development outlines** (good = precision > 0.5):
+
+| Site | AUC, p̂ | AUC, stability |
+|---|---|---|
+| All | 0.841 | 0.720 |
+| BIDMC | 0.810 | 0.680 |
+| BMC | 0.871 | 0.767 |
+| HK | 0.940 | 0.766 |
+
+This is the first precision model that clearly beats MedSAM's own confidence; v1.2 and v1.3 were stuck at about 0.72.
+
+### Part C: mean 3D Dice over 12 scans (5 seeds for stochastic methods)
+| Method | Dice | BIDMC / BMC / HK | False / missed slices |
+|---|---|---|---|
+| perfect per-slice choice | 0.900 | 0.836 / 0.938 / 0.924 | – |
+| DV, new score (= hybrid without nudging = exhaustive-extent DV) | 0.785 | 0.659 / 0.817 / 0.878 | 3.7 / 1.7 |
+| per-slice MMAS (+ nudging), new | 0.784 | 0.657 / 0.817 / 0.878 | 3.7 / 1.7 |
+| **hybrid ACO-DP (ours), new** | **0.782** | 0.658 / 0.810 / 0.878 | 3.9 / 1.6 |
+| CMA-ES, new | 0.766 | 0.642 / 0.803 / 0.851 | 3.5 / 2.0 |
+| old colony (E1), old judge | 0.742 | 0.552 / 0.798 / 0.875 | 5.3 / 1.5 |
+| DP, old judge | 0.730 | 0.514 / 0.800 / 0.876 | 5.3 / 1.3 |
+| SA / GA / PSO / random search, new | 0.720 / 0.709 / 0.677 / 0.649 | – | 8.0–9.0 false |
+| MedSAM2: 3-key-slice vote / cut / fair (B3) | 0.714 / 0.682 / 0.666 | fair: 0.394 / 0.780 / 0.824 | – |
+| nnU-Net alone / MedSAM + nnU-Net box | 0.600 / 0.542 | – | – |
+
+**Ours minus other methods** (paired bootstrap CI, Wilcoxon with Holm correction):
+
+| Ours − … | Gain | 95 % CI | Better / worse scans | Holm p |
+|---|---|---|---|---|
+| exhaustive-extent DV | −0.003 | [−0.006, −0.001] | 4 / 8 | 0.27 |
+| MedSAM2 fair | +0.116 | [+0.019, +0.237] | 10 / 2 | 0.145 |
+| MedSAM2 vote | +0.068 | [+0.003, +0.159] | 9 / 3 | 0.39 |
+| DP, old judge | +0.052 | [+0.002, +0.114] | 9 / 3 | 0.39 |
+| GA, SA, PSO, random search | +0.06 to +0.13 | all above 0 | 12 / 0 each | 0.008 |
+
+- **Final gate (Rule 3): NOT PASSED**, because of exhaustive-extent DV. Exploratory in any case, since the score gate failed.
+- **Over-optimisation** (best Dice seen on the way − final Dice):
+
+  | Method | Drop |
+  |---|---|
+  | DV, hybrid without nudging | 0.000 |
+  | hybrid (ours) | 0.006 |
+  | old colony | 0.010 |
+  | GA | 0.032 |
+
+### Honest reading
+1. **The new score works as a score.** With it, the exact solver gains +0.055 over old DP (+0.145 at BIDMC). It beats MedSAM2 fair by +0.116 (CI above 0, but not significant after Holm correction). It closes about a third of the gap between old DP (0.729) and the true-precision limit (0.891, fx3).
+2. **It is still not correct on half the scans** (gate check 1). BMC Case28 is the clearest loss: DV new 0.782 vs DP old 0.859.
+3. **The colony does not win here**, as predicted in F2. Exhaustive-extent DV covers every extent, and box nudging slightly hurts (0.782 vs 0.785).
+4. **The tuning gave no signal.** Shape prior, trust region and pessimism are off, so their value is untested.
+5. **GA / SA / PSO / random search start far away and draw 8–9 false slices.** fx4's fair starts address this.
+
+### Consequences (no change to the F3 rules)
+- **fx4:** expected to tie exhaustive-extent DV again. Its value is C3, the candidate-set limit and the extra measures.
+- **fx5:** can start now, using fx1's `fx_score_model.joblib` (settings κ = 0, w_shape = 0, λ_tr = 0).
+- **Wording for the paper (development data, exploratory):** "A label-free surrogate-Dice score lifts the exact solver from 0.730 to 0.785 and beats MedSAM2 (0.666); with this score, exact search is sufficient for the per-slice choice."
