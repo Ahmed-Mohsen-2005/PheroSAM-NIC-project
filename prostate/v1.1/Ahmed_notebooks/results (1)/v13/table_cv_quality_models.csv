@@ -1,8 +1,0 @@
-check,value
-AUC on/off the prostate: v1.3 model (out of fold),0.7208358252511133
-AUC on/off the prostate: v1.2 features (out of fold),0.7277878255105129
-AUC on/off the prostate: MedSAM stability alone,0.7101731492556671
-Spearman predicted vs true precision: v1.3 model (out of fold),0.2369806814228514
-Spearman predicted vs true precision: MedSAM stability,0.25631880337535345
-Mean absolute error of predicted precision (v1.3),0.33819628737489366
-Spearman predicted vs true slice area (out of fold),0.7264399044889142

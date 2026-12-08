@@ -1,1 +1,0 @@
-# PheroSAM-NIC-project
