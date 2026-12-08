@@ -1,0 +1,298 @@
+{
+ "task": "formula check (true precision), v1.1 pipeline, development scans",
+ "b1_output": "/kaggle/input/notebooks/omarhazemahmed/v1-1-taskb1/v11_step1",
+ "step1_output": "/kaggle/input/notebooks/omarhazemahmed/nic-ph2-step1/step1",
+ "device": "cuda",
+ "medsam_ckpt": "/kaggle/input/notebooks/omarhazemahmed/nic-ph2-step1/medsam_vit_b.pth",
+ "medsam2_sha256": "c92743b99f00d078bf32a3afcc38aaa9faf1c1692dffe3eaa7a90938c1991060",
+ "medsam2_code": "332f30d420f1d1b08e2a79b3ae6a602458808383",
+ "candidates": "C2+",
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "budget": 600,
+ "scans": [
+  [
+   "BMC",
+   "Case12"
+  ],
+  [
+   "BMC",
+   "Case14"
+  ],
+  [
+   "BMC",
+   "Case21"
+  ],
+  [
+   "BMC",
+   "Case28"
+  ],
+  [
+   "BIDMC",
+   "Case05"
+  ],
+  [
+   "BIDMC",
+   "Case06"
+  ],
+  [
+   "BIDMC",
+   "Case09"
+  ],
+  [
+   "BIDMC",
+   "Case12"
+  ],
+  [
+   "HK",
+   "Case42"
+  ],
+  [
+   "HK",
+   "Case43"
+  ],
+  [
+   "HK",
+   "Case46"
+  ],
+  [
+   "HK",
+   "Case49"
+  ]
+ ],
+ "G": "all true prostate voxels of the scan (F = real 3D Dice)",
+ "none_floor": 0.02,
+ "methods": [
+  {
+   "label": "ours (MMAS + Dinkelbach seed + nudging) [true score]",
+   "dice": 0.8918713793209702,
+   "dice_sd": 0.09738958716588371,
+   "false_slices": 0.0,
+   "missed_slices": 1.0833333333333333,
+   "evals": 600.0,
+   "seconds": 5.130664540661706
+  },
+  {
+   "label": "Dinkelbach (exact, no nudging) [true score]",
+   "dice": 0.8909302877028084,
+   "dice_sd": 0.10021659807440302,
+   "false_slices": 0.0,
+   "missed_slices": 1.0833333333333333,
+   "evals": 1.0,
+   "seconds": 0.01855655511220296
+  },
+  {
+   "label": "MMAS without nudging [true score]",
+   "dice": 0.8909302877028084,
+   "dice_sd": 0.10021659807440302,
+   "false_slices": 0.0,
+   "missed_slices": 1.0833333333333333,
+   "evals": 201.0,
+   "seconds": 0.036542806360456676
+  },
+  {
+   "label": "perfect per-slice choice (C2+)",
+   "dice": 0.8846343561361124,
+   "dice_sd": 0.11419935472699438,
+   "false_slices": NaN,
+   "missed_slices": NaN,
+   "evals": NaN,
+   "seconds": NaN
+  },
+  {
+   "label": "simulated annealing (+ nudging) [true score]",
+   "dice": 0.8172302764081373,
+   "dice_sd": 0.13881833232064375,
+   "false_slices": 7.805555555555556,
+   "missed_slices": 0.22222222222222224,
+   "evals": 600.0,
+   "seconds": 2.762302060921987
+  },
+  {
+   "label": "GA (+ nudging) [true score]",
+   "dice": 0.7978937200987125,
+   "dice_sd": 0.13412041505871206,
+   "false_slices": 7.444444444444444,
+   "missed_slices": 0.4444444444444444,
+   "evals": 600.0,
+   "seconds": 13.838801152176327
+  },
+  {
+   "label": "ours (MMAS + DP seed + nudging) [old score]",
+   "dice": 0.7411196878712416,
+   "dice_sd": 0.19245066449563222,
+   "false_slices": 5.277777777777778,
+   "missed_slices": 1.5,
+   "evals": 600.0,
+   "seconds": 6.002022372351752
+  },
+  {
+   "label": "DP [old score]",
+   "dice": 0.7290268719434225,
+   "dice_sd": 0.2035754948572269,
+   "false_slices": 5.333333333333333,
+   "missed_slices": 1.3333333333333333,
+   "evals": 1.0,
+   "seconds": 0.017480234305063885
+  },
+  {
+   "label": "random search (+ nudging) [true score]",
+   "dice": 0.6968187856346391,
+   "dice_sd": 0.1574626064064197,
+   "false_slices": 8.944444444444445,
+   "missed_slices": 0.6666666666666666,
+   "evals": 600.0,
+   "seconds": 64.9524291422632
+  },
+  {
+   "label": "MedSAM2 alone (fair)",
+   "dice": 0.6658037490202787,
+   "dice_sd": 0.3183833256635256,
+   "false_slices": NaN,
+   "missed_slices": NaN,
+   "evals": NaN,
+   "seconds": NaN
+  },
+  {
+   "label": "nnU-Net alone",
+   "dice": 0.5995937462195079,
+   "dice_sd": 0.3070987540004574,
+   "false_slices": NaN,
+   "missed_slices": NaN,
+   "evals": NaN,
+   "seconds": NaN
+  },
+  {
+   "label": "MedSAM + nnU-Net box per slice",
+   "dice": 0.5424230097917316,
+   "dice_sd": 0.2872433725566464,
+   "false_slices": NaN,
+   "missed_slices": NaN,
+   "evals": NaN,
+   "seconds": NaN
+  }
+ ],
+ "comparisons": [
+  {
+   "other": "DP [old score]",
+   "ours_minus_it": 0.16284450737754758,
+   "ci_low": 0.09181705721849723,
+   "ci_high": 0.24158653695723467,
+   "p": 0.00048828125,
+   "better_on": 12,
+   "worse_on": 0,
+   "p_holm": 0.00537109375
+  },
+  {
+   "other": "GA (+ nudging) [true score]",
+   "ours_minus_it": 0.09397765922225752,
+   "ci_low": 0.0659576154662393,
+   "ci_high": 0.12622801058939886,
+   "p": 0.00048828125,
+   "better_on": 12,
+   "worse_on": 0,
+   "p_holm": 0.00537109375
+  },
+  {
+   "other": "MedSAM2 alone (fair)",
+   "ours_minus_it": 0.22606763030069144,
+   "ci_low": 0.10942270323443383,
+   "ci_high": 0.37340600767282645,
+   "p": 0.00048828125,
+   "better_on": 12,
+   "worse_on": 0,
+   "p_holm": 0.00537109375
+  },
+  {
+   "other": "MedSAM + nnU-Net box per slice",
+   "ours_minus_it": 0.34944836952923836,
+   "ci_low": 0.23504047464121994,
+   "ci_high": 0.47768849289675896,
+   "p": 0.00048828125,
+   "better_on": 12,
+   "worse_on": 0,
+   "p_holm": 0.00537109375
+  },
+  {
+   "other": "nnU-Net alone",
+   "ours_minus_it": 0.29227763310146226,
+   "ci_low": 0.17114868484635362,
+   "ci_high": 0.4330463608700153,
+   "p": 0.00048828125,
+   "better_on": 12,
+   "worse_on": 0,
+   "p_holm": 0.00537109375
+  },
+  {
+   "other": "ours (MMAS + DP seed + nudging) [old score]",
+   "ours_minus_it": 0.1507516914497285,
+   "ci_low": 0.08906802228276875,
+   "ci_high": 0.21996019143595566,
+   "p": 0.00048828125,
+   "better_on": 12,
+   "worse_on": 0,
+   "p_holm": 0.00537109375
+  },
+  {
+   "other": "simulated annealing (+ nudging) [true score]",
+   "ours_minus_it": 0.07464110291283288,
+   "ci_low": 0.04620139366122735,
+   "ci_high": 0.10878720033076822,
+   "p": 0.00048828125,
+   "better_on": 12,
+   "worse_on": 0,
+   "p_holm": 0.00537109375
+  },
+  {
+   "other": "random search (+ nudging) [true score]",
+   "ours_minus_it": 0.19505259368633102,
+   "ci_low": 0.1489399032906032,
+   "ci_high": 0.24740133215084345,
+   "p": 0.00048828125,
+   "better_on": 12,
+   "worse_on": 0,
+   "p_holm": 0.00537109375
+  },
+  {
+   "other": "perfect per-slice choice (C2+)",
+   "ours_minus_it": 0.0072370231848576105,
+   "ci_low": 0.0002038008233133132,
+   "ci_high": 0.017784805341598278,
+   "p": 0.00390625,
+   "better_on": 9,
+   "worse_on": 0,
+   "p_holm": 0.01171875
+  },
+  {
+   "other": "Dinkelbach (exact, no nudging) [true score]",
+   "ours_minus_it": 0.0009410916181617953,
+   "ci_low": 3.351610249670752e-05,
+   "ci_high": 0.0026581228889708177,
+   "p": 0.09375,
+   "better_on": 5,
+   "worse_on": 1,
+   "p_holm": 0.1875
+  },
+  {
+   "other": "MMAS without nudging [true score]",
+   "ours_minus_it": 0.0009410916181617953,
+   "ci_low": 3.351610249670752e-05,
+   "ci_high": 0.0026581228889708077,
+   "p": 0.125,
+   "better_on": 4,
+   "worse_on": 0,
+   "p_holm": 0.1875
+  }
+ ],
+ "verdict": "CI above 0: with a correct score, the colony beats the exact method in the final pipeline.",
+ "reproducibility": {
+  "dp_old": 0.7290268719434225,
+  "ours_old": 0.7411196878712416,
+  "c6_dp": 0.729,
+  "c6_ours": 0.741
+ },
+ "minutes": 58.8
+}

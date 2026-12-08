@@ -1,0 +1,40 @@
+# Formula check (true precision) in the v1.1 pipeline: 12 development scans
+
+- Ours (MMAS + Dinkelbach seed + nudging), true score: 0.892
+- Dinkelbach (exact), true score: 0.891
+- Perfect per-slice choice: 0.885
+- Old score: DP 0.729, ours 0.741 (C6: 0.729, 0.741)
+- Ours − Dinkelbach: +0.001 [+0.000, +0.003], better on 5/12
+- Verdict (rule written before running): CI above 0: with a correct score, the colony beats the exact method in the final pipeline.
+
+## All methods
+
+                                                       dice  dice_sd  false_slices  missed_slices  evals  seconds
+label                                                                                                            
+ours (MMAS + Dinkelbach seed + nudging) [true score]  0.892    0.097         0.000          1.083  600.0    5.131
+Dinkelbach (exact, no nudging) [true score]           0.891    0.100         0.000          1.083    1.0    0.019
+MMAS without nudging [true score]                     0.891    0.100         0.000          1.083  201.0    0.037
+perfect per-slice choice (C2+)                        0.885    0.114           NaN            NaN    NaN      NaN
+simulated annealing (+ nudging) [true score]          0.817    0.139         7.806          0.222  600.0    2.762
+GA (+ nudging) [true score]                           0.798    0.134         7.444          0.444  600.0   13.839
+ours (MMAS + DP seed + nudging) [old score]           0.741    0.192         5.278          1.500  600.0    6.002
+DP [old score]                                        0.729    0.204         5.333          1.333    1.0    0.017
+random search (+ nudging) [true score]                0.697    0.157         8.944          0.667  600.0   64.952
+MedSAM2 alone (fair)                                  0.666    0.318           NaN            NaN    NaN      NaN
+nnU-Net alone                                         0.600    0.307           NaN            NaN    NaN      NaN
+MedSAM + nnU-Net box per slice                        0.542    0.287           NaN            NaN    NaN      NaN
+
+## Ours (true score) minus each method
+
+                                       other  ours_minus_it  ci_low  ci_high      p  better_on  worse_on  p_holm
+                              DP [old score]         0.1628  0.0918   0.2416 0.0005         12         0  0.0054
+                 GA (+ nudging) [true score]         0.0940  0.0660   0.1262 0.0005         12         0  0.0054
+                        MedSAM2 alone (fair)         0.2261  0.1094   0.3734 0.0005         12         0  0.0054
+              MedSAM + nnU-Net box per slice         0.3494  0.2350   0.4777 0.0005         12         0  0.0054
+                               nnU-Net alone         0.2923  0.1711   0.4330 0.0005         12         0  0.0054
+ ours (MMAS + DP seed + nudging) [old score]         0.1508  0.0891   0.2200 0.0005         12         0  0.0054
+simulated annealing (+ nudging) [true score]         0.0746  0.0462   0.1088 0.0005         12         0  0.0054
+      random search (+ nudging) [true score]         0.1951  0.1489   0.2474 0.0005         12         0  0.0054
+              perfect per-slice choice (C2+)         0.0072  0.0002   0.0178 0.0039          9         0  0.0117
+ Dinkelbach (exact, no nudging) [true score]         0.0009  0.0000   0.0027 0.0938          5         1  0.1875
+           MMAS without nudging [true score]         0.0009  0.0000   0.0027 0.1250          4         0  0.1875
