@@ -47,6 +47,7 @@ Statistically: we clearly beat MedSAM + proposer box (+0.16 / +0.21) and nnU-Net
 **(b) The score is a biased proxy, and stronger search exploits the bias (Goodhart's law).**
 - A fake slice past the gland's end gets MedSAM confidence ≈ 0.79, while "no organ" gets ≈ 0.38. So adding a wrong end slice *raises* the average. All three terms (Conf, Smooth, Agree) reward "more slices".
 - Evidence: the perfect path scored *below* DP's path on 74/74 scans (Phase 2); on Prostate158 the 7 optimisers' judge ranking is the exact reverse of their Dice ranking; on all 43 exams where DP is clearly better, the judge prefers ours.
+- **Correction (`V11_LOG.md` entry 50):** on Prostate158 the colony's loss to DP is *not* mainly extra end slices: the colony has slightly fewer false slices (2.6 vs 2.8) but more missed slices (2.4 vs 2.0) and lower Dice in all three gland thirds. A likely second cause is the **Agree** term: only the stochastic optimisers maximise it (DP ignores it), and nnU-Net under-segments at new hospitals, so agreeing with it pulls outlines too small. Both mechanisms are hypotheses; both point to the score, not the search.
 - Consequence: in this setup, a better optimiser is a worse segmenter. No colony design can fix that.
 
 **(c) One proposer is a single point of failure, and the score is circular.**
