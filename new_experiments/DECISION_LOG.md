@@ -84,3 +84,9 @@ All parts use the frozen candidates and fitness; budget 600 fitness evaluations;
 ## 2026-12-08 — E9. Runtime
 
 - Kaggle GPU notebook on the 12 development scans: per-scan time of nnU-Net inference (5 folds + ensemble), small U-Net, MedSAM image encoding of all slices, MedSAM2 propagation, decoding of all candidates, DP, colony. Mean and SD per component. No decisions. Results: `results/E9_runtime.csv`.
+
+## 2026-12-08 — X0 addendum (before running X0)
+
+- **Notebook built and tested offline:** `notebooks/x0_cache_candidates.ipynb` copies 10 cells of the old E1 notebook unchanged; only the scan list, output paths and the X0 functions are new. Offline tests (with a fake MedSAM): definition order, syntax, a dry run on 3 synthetic scans (DP from the cache = live DP in Dice and fitness; rebuilt neighbour boxes = E1's), main loop, summary and resume.
+- **"nnU-Net + largest 3D component"** (E4/E5) is defined as E1's C4 clean-up: `largest_cc` (scipy `ndimage.label`, default face connectivity) applied to nnU-Net alone. It equals the `clean_*` columns of "nnU-Net alone" in the old E1 files; X0 computes it again as a check.
+- **Old E1 per-run files** copied (read-only) to `results/old_e1/part1..4/` (`e1_runs.csv`, `e1_scans.csv`, `e1_info.json`): 232 scans, 17 methods, 0 errors; they reproduce the old analysis means exactly (e.g. DP 0.700 / 0.784, MedSAM2 0.719 / 0.725).
