@@ -98,8 +98,8 @@ These three tell us, in the first week, which paper we are writing.
 
 | ID | Task | What it is used for | Output | Status |
 | --- | --- | --- | --- | --- |
-| **F1** | **Write as we go:** method and setup sections start after Phase B; results sections fill in after each Phase E run | Saves time at the end; Phase 2 report text is reused | Draft sections | ☐ |
-| **F2** | **Paper** (.docx + .pdf from the same file), organised by RQ; figures rebuilt from CSVs; every number checked against a CSV | Course Phase 3 deliverable and conference submission | Paper | ☐ |
+| **F1** | **Write as we go:** method and setup sections start after Phase B; results sections fill in after each Phase E run | Saves time at the end; Phase 2 report text is reused | Draft sections | ◐ plan written 8 Dec (`PAPER_WRITING_PLAN.md`, `V11_LOG.md` entry 49) |
+| **F2** | **Paper** (.docx + .pdf from the same file), organised by RQ; figures rebuilt from CSVs; every number checked against a CSV | Course Phase 3 deliverable and conference submission | Paper | ◐ draft 1 written 8 Dec (`docs/paper/`, `V11_LOG.md` entry 50) |
 | **F3** | **Course report or slides** from the paper's figures | Course Phase 3 deliverable | Report / slides | ☐ |
 | **F4** | **Code package:** public notebooks, README with the run order, fixed splits, seeds, checkpoint hashes; git tag `v1.1` | Course deliverable; reproducibility for reviewers | Repository ready | ☐ |
 | **F5** | **Submission:** conference first; later a journal version with substantial new material (e.g. full AMOS + MRI), declared to the journal | Publication | Submitted paper | ☐ |

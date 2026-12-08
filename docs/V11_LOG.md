@@ -1134,3 +1134,13 @@ Run: CPU, inputs = the 4 E1 part outputs. Saved as `prostate/v1.1/results/v11_e1
 ### 48. Team summary document written (5 Dec 2026)
 
 `docs/PROJECT_SUMMARY_FOR_TEAM.md`: a plain-language summary of the whole project for the team (Phase 1 to E1, Ahmed's surrogate-Dice work v1.2 / v1.3 with what is good and bad in it, everything that failed and why, the final findings, research-question answers, weak points, and draft paper text). No new experiment.
+
+### 49. Paper writing plan (8 Dec 2026)
+
+`docs/PAPER_WRITING_PLAN.md`: step-by-step plan to write the course paper by about 12 Dec: decisions (story, authors, template, who writes what), a numbers sheet with sources, tables and figures first, then method, setup, results, analysis, related work, discussion, introduction and abstract last, then checks and submission. Optional: the correct-fitness (formula) check in the v1.1 setup on the 12 development scans. No new experiment run.
+
+### 50. Paper draft 1 written (8 Dec 2026)
+
+`docs/paper/`: `main.tex` / `main.pdf` (IEEE conference template, 7 pages), `refs.bib`, `numbers.md` (every number with its source), figures (main results; fitness vs Dice across optimisers) and `README.md` (what is left before submission). Framing: label-free swarm prompt search works under domain shift; the fitness is over-optimised; with a correct fitness the colony beats the exact solver (Ahmed's check, credited). Ten references checked online; the others need a final check.
+
+**Correction found while writing:** on Prostate158, the colony's loss against DP is not caused by extra end slices (the colony has slightly fewer false slices, 2.6 vs 2.8, but more missed slices, 2.4 vs 2.0, and lower Dice in all three thirds). A likely cause is the Agree term: only the stochastic optimisers maximise it, and nnU-Net under-segments at new sites. The paper states both mechanisms as hypotheses. Earlier summaries that blamed end slices alone are too simple.
