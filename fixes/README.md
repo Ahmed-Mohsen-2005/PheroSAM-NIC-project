@@ -15,6 +15,23 @@ For each notebook: upload it to Kaggle (File → Import Notebook), set the machi
 - fx2: `fx2_nnunet_plateau/`
 - fx3: `v11_formula_check/`
 
+## Second round: fx4, fx5, fx2b, fx6 (rules: `FIXES_LOG.md`, entry F3)
+
+Built from what fx2 and fx3 showed. fx1 is not changed.
+
+| Notebook | Machine | Inputs | What it answers | Time |
+|---|---|---|---|---|
+| `notebooks/fx2b_domain_gap.ipynb` | CPU | `v1-1-taskb1` | How much does nnU-Net drop from RUNMC (out-of-fold) to the new hospitals? | < 1 min |
+| `notebooks/fx4_main_v2.ipynb` | GPU T4, Internet on | `v1-1-taskb1`, `nic-ph2-step1` | fx1 with C3 candidates, the candidate-set limit, fair starts, beam search, equal tuning, HD95 / gland thirds / failures, and an effect-size gate (≥ +0.01, ≥ 8/12 scans) | not measured; estimate 5–8 h |
+| `notebooks/fx5_prompt_search.ipynb` | GPU T4, Internet on | `v1-1-taskb1`, `nic-ph2-step1`, **finished fx1 (or fx4) output** | Does an ant colony choose better MedSAM2 prompts (key slices + boxes) than the fair B3 prompt and than random search, with 20 MedSAM2 runs per scan? | estimate 2–4 h |
+| `notebooks/fx6_nnunet_strong.ipynb` | GPU T4, Internet on | `v1-1-taskb1` | Does a stronger nnU-Net (heavy augmentation `2d_DA5`, or `3d_fullres`) close the gap? Set `VARIANT` first; one variant per session. | estimate 5–9 h; untested locally |
+
+**Order:** fx2b at any time. fx4 and fx6 can start now. fx5 needs fx1's output (`fx_score_model.joblib`), so it starts after fx1 finishes. If fx4 has also finished by then, attach fx4's output too: fx5 uses fx4's model when both are attached.
+
+Output folders to send back: `fx2b_domain_gap/`, `fx4_main/`, `fx5_prompts/`, `fx6_<variant>/`.
+
+Rebuild these four notebooks with `python fixes/code/build_fx_v2_notebooks.py`. It reads the fx1 notebook file, which it never changes, plus the B1 notebook from `phase-2`.
+
 ## What fx1 contains (map to the review)
 
 | Review item | Where in fx1 |
@@ -42,6 +59,6 @@ fx3 is a copy of `prostate/v1.1/notebooks/v11_formula_check_dev.ipynb` from `pha
 
 These are explained in `FIXES_LOG.md`:
 - the fresh test dataset (needs a team decision first);
-- nnU-Net retrained for 1000 epochs;
+- nnU-Net retrained for 1000 epochs (fx2: plateau at 100, so not needed; fx6 tries stronger variants instead);
 - a 3D foundation-model baseline;
-- irace tuning.
+- irace tuning (fx4 uses equal-effort tuning instead).

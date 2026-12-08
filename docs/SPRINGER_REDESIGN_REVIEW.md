@@ -248,13 +248,13 @@ Possible Springer venues: *Memetic Computing* or *Natural Computing* (if the mat
 
 ## 8. Checklist of concrete changes
 
-- [ ] Freeze the course paper; add the disclosure that v1.3 used 10 held-out scans for training.
-- [ ] Run the true-precision check in the v1.1 pipeline (12 development scans) for the course paper.
-- [ ] Write the score gate (4.1) in `V11_LOG.md` before building the new score.
-- [ ] Add SAM2 object-presence, MedSAM↔MedSAM2 agreement and within-scan rank features; drop U-Net-chosen anchors.
-- [ ] Build the area-profile shape model and gland-length prior from training masks.
-- [ ] Add pessimism (κ) and trust region (λ); choose them from development Goodhart curves.
-- [ ] Implement the ACO-DP matheuristic with extent + keyframe variables and DP/MedSAM2 seeds.
-- [ ] Add CMA-ES, beam search, multi-keyframe MedSAM2, a 3D foundation model, and a fully trained nnU-Net as baselines; ≥ 5 seeds; equal tuning.
+- [x] Freeze the course paper; add the disclosure that v1.3 used 10 held-out scans for training. *(disclosure added to `docs/paper/main.tex` on phase-2, 9 Dec, uncommitted)*
+- [x] Run the true-precision check in the v1.1 pipeline (12 development scans) for the course paper. *(fx3: 0.892 vs Dinkelbach 0.891, a tie; FIXES_LOG F2)*
+- [x] Write the score gate (4.1) before building the new score. *(FIXES_LOG F1, fx1 section 14)*
+- [x] Add SAM2 object-presence, MedSAM↔MedSAM2 agreement and within-scan rank features; drop U-Net-chosen anchors. *(fx1; fx4 adds C3 candidates from the other MedSAM2 runs)*
+- [x] Build the area-profile shape model and gland-length prior from training masks. *(fx1)*
+- [x] Add pessimism (κ) and trust region (λ). *(fx1; chosen on weakened RUNMC instead of development curves, so the development scans stay a test)*
+- [x] Implement the ACO-DP matheuristic with extent variables and DP/MedSAM2 seeds. *(fx1/fx4)* Keyframes as a search variable: **fx5** (prompt colony over key slices and boxes).
+- [~] Add CMA-ES, beam search, multi-keyframe MedSAM2, a 3D foundation model, and a fully trained nnU-Net as baselines; ≥ 5 seeds; equal tuning. *(done: CMA-ES, multi-keyframe MedSAM2, 5 seeds (fx1); beam search, equal tuning (fx4); nnU-Net plateau (fx2) and stronger variants (fx6). Open: a 3D foundation model.)*
 - [ ] Find and verify fresh test sets (prostate MRI + multi-organ CT); prepare without looking at results.
 - [ ] One-shot final test; write the journal paper around the Goodhart curves and the matheuristic.
