@@ -1,5 +1,7 @@
 # Fixes branch: how to run
 
+**Full handoff (the idea, every experiment, results, next steps): [`HANDOFF.md`](HANDOFF.md).**
+
 The redesign from `docs/SPRINGER_REDESIGN_REVIEW.md` lives in three Kaggle notebooks. The rules are written down before running, in `fixes/FIXES_LOG.md`.
 
 | Notebook | Machine | Inputs (Add Input → Notebooks) | What it answers | Time |
