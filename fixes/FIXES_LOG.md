@@ -343,3 +343,107 @@ Run: Kaggle notebook `pherosam-3d-fixes-notebook-5` (fx5 as in F5, with the stab
 ### Consequence
 - fx5 gives **no** evidence for the colony. The colony claim now rests only on fx4's secondary gate (hybrid vs exhaustive-extent DV), which F5 already expects to fail.
 - No change to fx4 follows from fx5.
+
+## Entry F8 · 10 December 2026 · results of fx2b (nnU-Net domain gap, no rule)
+
+Run: `new_paper/notebooks/fx2b-domain-gap-runned.ipynb` (CPU, reads B1's `oof_dice.csv` and `dev_proposer.csv`, trains nothing).
+
+| Where | Scans | Mean Dice | Median | Min | Below 0.5 |
+|---|---|---|---|---|---|
+| RUNMC, out-of-fold, single fold | 30 | 0.916 | 0.926 | 0.822 | 0 |
+| BIDMC, 5-fold ensemble | 4 | 0.346 | 0.325 | 0.000 | 2 |
+| BMC, 5-fold ensemble | 4 | 0.655 | 0.669 | 0.458 | 1 |
+| HK, 5-fold ensemble | 4 | 0.798 | 0.823 | 0.664 | 0 |
+| 12 development, 5-fold ensemble | 12 | 0.600 | 0.699 | 0.000 | 3 |
+| 12 development, single fold (mean of 5) | 12 | 0.595 | 0.671 | 0.024 | 3 |
+
+- **Domain gap (same kind of model):** 0.916 → 0.595, a drop of 0.321. With fx2 (plateau), the wording "domain shift, not under-training" is supported.
+- **Worst scans:**
+  - BIDMC Case09: ensemble 0.008, 22 missed slices.
+  - BIDMC Case12: ensemble 0.000, 22 missed slices, window cover 0.000. nnU-Net's window contains none of the prostate.
+
+## Entry F9 · 10 December 2026 · results of fx4 (development data only)
+
+Run: `new_paper/notebooks/fx4-main-v2-runned.ipynb`, outputs in `new_paper/outputs/fx4_outputs/results/fx4_main/`. 156.2 min on GPU, no errors. Ĝ scale 0.981.
+
+### Gates (F3 + F5)
+- **Score gate: NOT PASSED** (all results exploratory):
+  - check 1: 5 of 12 scans (needs ≥ 60 %), FAIL;
+  - check 2: BIDMC Spearman, new 0.171 vs old −0.301, PASS;
+  - check 3: DV new 0.786 vs DP old 0.730, PASS.
+- **Primary gate** (exhaustive-extent DV, new score, C3, LOHO settings: 0.772): **NOT PASSED**.
+
+  | vs | Gain | 95 % CI | Better / worse | Verdict |
+  |---|---|---|---|---|
+  | MedSAM2 fair | +0.106 | [+0.025, +0.214] | 11 / 1 | pass |
+  | MedSAM2 vote | +0.058 | [+0.010, +0.112] | 9 / 3 | pass |
+  | DP old | +0.042 | [−0.025, +0.117] | 8 / 4 | fail |
+
+- **Secondary gate** (hybrid 0.774 vs EE-DV 0.772): +0.002, better on 3/12 → **NOT PASSED**.
+
+### Main numbers (mean 3D Dice, 12 scans)
+
+| Method | Dice | BIDMC / BMC / HK |
+|---|---|---|
+| candidate-set limit C3 / C2+ | 0.915 / 0.902 | 0.869 / 0.944 / 0.931 (C3) |
+| perfect per-slice choice C2+ / C3 | 0.900 / 0.898 | |
+| beam search (width 600) | 0.799 | 0.688 / 0.826 / 0.884 |
+| DV, RUNMC settings (all zero) | 0.792 | 0.665 / 0.826 / 0.884 |
+| DV, LOHO settings | 0.786 | 0.647 / 0.826 / 0.884 |
+| MMAS (DV seed); GA, SA (DV start) | 0.786 | |
+| PSO (DV start) | 0.785 | |
+| hybrid ACO-DP, without nudging / with nudging | 0.775 / 0.774 | |
+| exhaustive-extent DV (LOHO) | 0.772 | 0.606 / 0.826 / 0.884 |
+| CMA-ES | 0.762 | |
+| old colony / DP (old judge) | 0.749 / 0.730 | |
+| MedSAM2 vote / cut / fair | 0.714 / 0.682 / 0.666 | |
+| random search (+ nudging) | 0.631 | |
+| nnU-Net / MedSAM + nnU-Net box | 0.600 / 0.542 | |
+
+- Mean HD95 (mm): DV 11.5, MedSAM2 fair 18.5, DP old 17.3.
+- **False slices:** DV 3.2, DP old 5.3.
+
+### Score diagnostic (DV, mean Dice)
+
+| p | G | Dice |
+|---|---|---|
+| p̂ | Ĝ | 0.786 |
+| **true p** | **Ĝ** | **0.914** |
+| p̂ | true G | 0.771 |
+| true p | true G | 0.914 |
+
+- Ĝ / true volume is 1.085 on average (BMC Case14: 1.80; BIDMC Case09: 1.66).
+
+### Reading
+1. **The precision guess p̂ causes almost all the loss.** With the true precision, Dice is 0.914, at the candidate-set limit (0.915). The volume guess is not the problem.
+2. **Precision model AUC** (development outlines): 0.857 vs 0.747 for stability; per hospital BIDMC 0.834, BMC 0.890, HK 0.955.
+3. **All differences between methods are at BIDMC.** On the 8 BMC and HK scans, every new-score method gives the same Dice.
+4. **LOHO tuning hurt.** BIDMC got κ = 0.5, w_shape = 0.05 (chosen on BMC + HK), and DV fell from 0.665 to 0.647 there. BMC and HK stayed at all zero. With 4 scans per hospital, the choice is noise.
+5. **Over-optimisation again.** On BIDMC Case09, EE-DV found a higher F than DV (0.357 vs 0.339) but a lower Dice (0.265 vs 0.413), through the shape term.
+6. **Equal tuning gave no signal.** Every configuration reached F ≈ 0.99 on the weakened RUNMC scans, so all defaults stayed. The weakened copies are too easy (as in fx1).
+7. **Fair starts worked.** GA, SA and PSO from the DV path equal DV, with no extra false slices.
+8. **Every nature-inspired method in fx4 except random search uses DV or DP** (as a seed, a start, or the inner solver), so fx4 says nothing about NIC algorithms on their own.
+
+## Entry F10 · 10 December 2026 · results of fx6, variant 2d_DA5 (rule F3)
+
+Run: `new_paper/notebooks/fx6-nnunet-strong-runned(1).ipynb` (after the F6 fix).
+- nnU-Net 2.8.1, `2d`, `nnUNetTrainerDA5_100epochs`, fold "all" on 30 RUNMC scans.
+- Training took 5.71 h on GPU.
+- The data was downloaded from the project's Google Drive link inside the notebook.
+- **Only the 12 development scans** were converted and predicted. The code writes only `dev_list` to `imagesTs`; the held-out list is built for counting only.
+
+| Hospital | fx6 2d_DA5 | B1 single fold | B1 5-fold ensemble |
+|---|---|---|---|
+| BIDMC | 0.367 | 0.361 | 0.346 |
+| BMC | 0.816 | 0.646 | 0.655 |
+| HK | 0.839 | 0.778 | 0.798 |
+| **All 12** | **0.674** | 0.595 | 0.600 |
+
+- **Rule (≥ B1 single fold + 0.05 = 0.645): PASSED.** 0.674 is +0.079 over B1's single fold. "Stronger proposer".
+- **Where it helps:**
+  - BMC Case14: 0.522 → 0.788;
+  - BMC Case28: 0.442 → 0.767;
+  - HK Case43: 0.640 → 0.852.
+- **Where it does not:** BIDMC is unchanged. Case09 scores 0.077 (18 missed slices) and Case12 scores 0.001 (21 missed slices). Heavy augmentation does not fix BIDMC's two failed scans.
+- **False slices:** BMC Case21 has 7 and Case28 has 6. The DA5 model draws past the gland at BMC more often.
+- **Next (a new decision, not yet taken):** using this proposer in a pipeline run must be logged first. The variants `3d_fullres` and `3d_fullres_DA5` have not been run.

@@ -1,5 +1,7 @@
 # PheroSAM-3D: complete handoff of the redesign work (branch `fixes`)
 
+*Update 10 December 2026: fx4 and fx6 have run (FIXES_LOG F9, F10). The newest summary and the NIC-only plan are in `fixes/NIC_REPORT.md`.*
+
 *Written 9 December 2026. It covers everything done after the course paper's final test (E1): the review, the redesign, the six "fx" notebooks, their rules and results, the paper edits, and what comes next. Every number below comes from a file in this repository; the source is named next to it. Nothing here is an estimate unless it says so.*
 
 ---
@@ -444,7 +446,7 @@ The order they were planned in: fx1, fx2, fx3 (first round, rules F1), then fx4,
 - **Primary result:** ours − Dinkelbach = +0.0009, CI [+0.00003, +0.0027]. This passes **formally**, but in practice it is a tie. The gain comes from nudging on one scan (BIDMC Case12, +0.010).
 - **Lesson:** with a correct score, the existing candidates reach 0.89. **The score is the bottleneck.**
 
-### fx4 · the improved main experiment (rules F3 + F5): **RUNNING, no result yet**
+### fx4 · the improved main experiment (rules F3 + F5): **done, results in FIXES_LOG F9 and `NIC_REPORT.md`**
 
 fx1 plus:
 1. **C3 candidates** for the new score (5.1).
@@ -494,7 +496,7 @@ fx1 plus:
   - The colony is below the best tried set on all 12 scans (−0.022), so the score sets the limit.
   - BIDMC Case09 failed (0.002): a single prompt at the 15 % slice missed the gland.
 
-### fx2b · nnU-Net domain gap (rules F3; results not yet in the log)
+### fx2b · nnU-Net domain gap (rules F3; results FIXES_LOG F8)
 
 - **Run:** saved as `new_paper/notebooks/fx2b-domain-gap-runned.ipynb`. CPU, reads B1's tables, trains nothing.
 
@@ -513,7 +515,7 @@ fx1 plus:
   - BIDMC Case12: ensemble 0.000, 22 missed slices, **window cover 0.000**. nnU-Net's window holds none of the prostate, so no selection over its window can succeed.
 - **To do:** log this as a FIXES_LOG entry. It was pushed by a teammate without an entry.
 
-### fx6 · a stronger nnU-Net (rules F3, crash and fix F6): **RUNNING AGAIN, no result yet**
+### fx6 · a stronger nnU-Net (rules F3, crash and fix F6): **done (2d_DA5 0.674, rule passed), FIXES_LOG F10**
 
 - **Setup:**
   - one model on all 30 RUNMC scans, 100 epochs, fold "all";

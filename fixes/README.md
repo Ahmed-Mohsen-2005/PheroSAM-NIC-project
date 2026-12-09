@@ -1,6 +1,6 @@
 # Fixes branch: how to run
 
-**Full handoff (the idea, every experiment, results, next steps): [`HANDOFF.md`](HANDOFF.md).**
+**Full handoff (the idea, every experiment, results, next steps): [`HANDOFF.md`](HANDOFF.md). Latest report and NIC-only plan (10 Dec): [`NIC_REPORT.md`](NIC_REPORT.md).**
 
 The redesign from `docs/SPRINGER_REDESIGN_REVIEW.md` lives in three Kaggle notebooks. The rules are written down before running, in `fixes/FIXES_LOG.md`.
 
