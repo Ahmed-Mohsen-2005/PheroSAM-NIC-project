@@ -310,3 +310,36 @@ Neither fx4 nor fx5 has run. These changes follow from fx1 (F4); the F3 rules st
 - Not tested: a real nnU-Net training run (nnU-Net is not installed locally). The first minutes of the next Kaggle run will show whether training starts.
 
 **Next:** run fx6 again with the same inputs and the same variant.
+
+## Entry F7 · 9 December 2026 · results of fx5 (development data only)
+
+Run: Kaggle notebook `pherosam-3d-fixes-notebook-5` (fx5 as in F5, with the stability fix), 38.5 min on GPU, no errors. Score model: fx1's `fx_score_model.joblib` (κ = 0, w_shape = 0, λ_tr = 0, Ĝ scale 1.041). About 86 MedSAM2 runs per scan, shared through the cache. The output folder `fx5_prompts/` was not inspected here; numbers come from the notebook's printed output.
+
+### Results (12 development scans, mean Dice)
+| Method | Dice | BIDMC | BMC | HK |
+|---|---|---|---|---|
+| best tried set by true Dice (limit, labels) | 0.781 | 0.649 | 0.824 | 0.869 |
+| **prompt colony (ours)** | **0.759** | 0.612 | 0.808 | 0.855 |
+| (1+1)-EA | 0.758 | 0.608 | 0.810 | 0.856 |
+| greedy forward selection | 0.757 | 0.604 | 0.810 | 0.858 |
+| random search | 0.757 | 0.607 | 0.809 | 0.855 |
+| MedSAM2, 3 key slices (vote) | 0.714 | 0.530 | 0.786 | 0.826 |
+| MedSAM2 fair, cut to window | 0.682 | 0.394 | 0.802 | 0.851 |
+| MedSAM2 fair (B3) | 0.666 | 0.394 | 0.780 | 0.824 |
+| nnU-Net alone | 0.600 | 0.346 | 0.655 | 0.798 |
+
+- "MedSAM2, 3 prompts at once (30/50/70 %)" shows 0.781, but over **11 scans only**: the set was invalid on one scan. Paired over those 11, colony − it = +0.047 [−0.006, +0.124], better on 7, worse on 4, Holm p 0.81. The missing scan is probably BIDMC Case09 (the numbers fit), but this was not checked against the per-scan file.
+
+### Rules (F3)
+- **Rule 1 (colony vs MedSAM2 fair):** +0.093 [+0.008, +0.239], better on 9/12 → **PASSED** (Wilcoxon p 0.034; Holm p 0.24 over the 9 comparisons).
+- **Rule 2 (colony vs random search, the colony claim):** +0.001 [−0.002, +0.007], better on 5/12 → **NOT PASSED**.
+
+### Reading
+1. **The search method makes no difference.** All four searches lie within 0.002 Dice. With at most 10 prompts, sets of 1–3 and 20 runs, the space is small enough that random search finds sets as good (by the score) as the colony.
+2. **The score sets the limit, not the search.** The colony is below the best tried set (by true Dice) on all 12 scans, by 0.022 on average (CI [−0.038, −0.011]).
+3. **One failure:** BIDMC Case09, colony 0.002 Dice. The chosen set was one prompt at the 15 % slice (MedSAM box), and the mask missed the prostate. BIDMC is the hospital where nnU-Net fails.
+4. **What can be said (exploratory, development data):** "Label-free prompt search with the surrogate-Dice score lifts MedSAM2 from 0.666 to 0.759 on the development scans; the colony is no better than random search on this small space."
+
+### Consequence
+- fx5 gives **no** evidence for the colony. The colony claim now rests only on fx4's secondary gate (hybrid vs exhaustive-extent DV), which F5 already expects to fail.
+- No change to fx4 follows from fx5.

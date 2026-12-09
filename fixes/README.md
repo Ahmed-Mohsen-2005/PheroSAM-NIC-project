@@ -15,7 +15,7 @@ For each notebook: upload it to Kaggle (File → Import Notebook), set the machi
 - fx2: `fx2_nnunet_plateau/`
 - fx3: `v11_formula_check/`
 
-## Second round: fx4, fx5, fx2b, fx6 (rules: `FIXES_LOG.md`, entries F3 and F5)
+## Second round: fx4, fx5, fx2b, fx6 (rules: `FIXES_LOG.md`, entries F3 and F5; fx6 fix: F6; fx5 results: F7)
 
 Built from what fx2 and fx3 showed. fx1 is not changed.
 
