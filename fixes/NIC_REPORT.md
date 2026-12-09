@@ -192,3 +192,15 @@ Every algorithm must start from random solutions (or from the same simple heuris
 - **Post-hoc check:** when outlines are chosen the way the fitness chooses them (precision × area), V1's gain disappears.
 - **So p̂ stays V0 for now** (FIXES_LOG F12).
 - **Next:** the next GPU notebook must save outline areas, and compare V0 vs V1 by true 3D path Dice, alongside the pure NIC comparison (N1).
+
+## 9. Update, 10 December 2026: the NIC notebooks are built (not run yet)
+
+- **Rules:** F13 (fx8, fx8b) and F14 (fx9), written before any run.
+- **fx8:** N1 (8 algorithms from scratch, same greedy start, equal tuning, budget 1000, 5 seeds, Friedman + critical difference) and N4 (DA5 + fallback window).
+- **fx8b:** N2 ablation, N3 learned vs true-Dice fitness, and V0 vs V1.
+- **fx9:** N6, a larger prompt search.
+- **No DP / DV:** the DV code is removed, and the DP function raises an error if called.
+- **Tested:** only on synthetic stand-ins. Two bugs were found and fixed before any run:
+  - a column-name clash in fx8b;
+  - β = 0 in the "no heuristic" ablation made forbidden options possible (0⁰ = 1).
+- **Next:** run the three on Kaggle, then log the results as F15 onwards.

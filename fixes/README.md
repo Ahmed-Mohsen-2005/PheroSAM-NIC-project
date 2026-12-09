@@ -72,3 +72,16 @@ These are explained in `FIXES_LOG.md`:
 | `notebooks/fx7_precision_model.ipynb` | CPU | the finished fx4 output (or run locally inside the repository) | Can a better precision model p̂ choose better outlines, measured without any search (no DP/DV)? Rules: FIXES_LOG F11; results: F12. | about 1 min (measured locally) |
 
 Rebuild with `python fixes/code/build_fx7_notebook.py`. The run is saved as `new_paper/notebooks/fx7_precision_model_runned.ipynb`, with outputs in `new_paper/outputs/fx7_outputs/fx7_precision/`.
+
+## NIC-only plan: fx8, fx8b, fx9 (GPU; rules FIXES_LOG F13 and F14)
+
+| Notebook | What it answers | Inputs on Kaggle | Time |
+|---|---|---|---|
+| `notebooks/fx8_nic_comparison.ipynb` | **N1:** do 8 nature-inspired optimisers differ, and does the ant colony win, with **no DP or DV**? **N4:** does the DA5 proposer + fallback window give better candidates on BIDMC? | `v1-1-taskb1`, `nic-ph2-step1`, the finished **fx6** notebook | not measured (my estimate 7–9 h; 11 h guard, resumable) |
+| `notebooks/fx8b_nic_ablation.ipynb` | **N2:** which parts of the colony matter? **N3:** which optimiser over-optimises least (learned vs true-Dice fitness)? **V0 vs V1** precision model in 3D. | same as fx8 | not measured (my estimate 6–8 h; same guard) |
+| `notebooks/fx9_prompt_search_large.ipynb` | **N6:** does a prompt colony beat random search on a larger MedSAM2 prompt space (21 prompts, sets of 1–5)? | same as fx8 | not measured (my estimate 3–5 h) |
+
+- **Independent:** the three notebooks don't depend on one another, so they can run at the same time.
+- **Rebuild:** `python fixes/code/build_nic_notebooks.py`.
+- **Tested:** each was tested end to end only on synthetic stand-ins (no real data, MedSAM or MedSAM2), so the real runs are the first real check.
+- **No DP / DV:** in all three, `dp_viterbi_idx` raises an error if anything calls it.

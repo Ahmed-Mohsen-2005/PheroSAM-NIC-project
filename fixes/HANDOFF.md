@@ -2,6 +2,14 @@
 
 *Update 10 December 2026: fx4 and fx6 have run (FIXES_LOG F9, F10). The newest summary and the NIC-only plan are in `fixes/NIC_REPORT.md`.*
 
+*Later on 10 December:*
+- *fx7 (N5, precision model) ran on CPU. V1 passed its rule formally, but a post-hoc check undid the gain, so p̂ stays V0 (F11, F12).*
+- *The NIC-only GPU notebooks are built, with no DP or DV anywhere. They are **not run yet**. Rules are in F13 and F14.*
+  - *fx8: N1 + N4;*
+  - *fx8b: N2 + N3 + V0 vs V1;*
+  - *fx9: N6.*
+- *Builder: `fixes/code/build_nic_notebooks.py`. How to run them: `fixes/README.md`.*
+
 *Written 9 December 2026. It covers everything done after the course paper's final test (E1): the review, the redesign, the six "fx" notebooks, their rules and results, the paper edits, and what comes next. Every number below comes from a file in this repository; the source is named next to it. Nothing here is an estimate unless it says so.*
 
 ---

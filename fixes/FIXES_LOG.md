@@ -533,3 +533,82 @@ Run: locally on CPU (about 1 min), `new_paper/notebooks/fx7_precision_model_runn
 - **Reading:** when the choice is made the way the fitness makes it, **V1's gain disappears**. The F11 pass reflects a weak measure (my design error in F11), not a better fitness.
 - **Decision:** p̂ stays **V0** for now. V1 is not adopted on this evidence. V0 vs V1 are to be compared in 3D (true path Dice) in the next GPU notebook, with its rule written first.
 - **Lesson for later rules:** a fitness check must make choices the way the fitness does, i.e. including outline area and the include/exclude threshold. The bank needs outline areas in pixels for that; fx4's bank has only `area_ref`.
+
+## Entry F13 · 10 December 2026 · rules for fx8 and fx8b (N1–N4 of the NIC-only plan), written before any run
+
+**Goal:** a fair comparison of nature-inspired optimisers on the full problem (one outline or none per slice + continuous box nudges, label-free fitness F), with **no DP, DV or any exact solver anywhere**. Development data only: RUNMC (training, tuning) and the 12 development scans (checks). Held-out scans and Prostate158 are not touched.
+
+### Shared setup (both notebooks)
+- **Proposer (N4):** fx6's DA5 nnU-Net map leads on the development scans (search window, MedSAM2 key slices); B1's maps stay as extra candidate boxes. RUNMC keeps B1's out-of-fold maps (training data unchanged).
+- **Fallback window (N4):** if DA5's prostate (voxels > 0.5) is smaller than **0.25 × the smallest RUNMC gland volume** (computed from RUNMC labels in the notebook), the lead map becomes a **RUNMC location map**: the typical RUNMC box on the typical RUNMC slices (median relative centre and median length, from RUNMC labels). DA5 is then kept as a second map.
+- **Candidates:** C3, as fx4.
+- **Fitness:** fx4's new score F with fx1/fx4's RUNMC settings (κ = 0, w_shape = 0, λ_tr = 0, w_smooth = 0.1). The precision model V0 is retrained in the notebook exactly as fx4, on RUNMC + weakened RUNMC only.
+- **The bank** now also stores each outline's area in pixels (the lesson of F12).
+- **No DP / DV:** `dp_viterbi_idx` is replaced by a function that raises an error, so any hidden use would stop the run.
+- **Same start for every algorithm:** the greedy path (on each slice, the option with the highest heuristic p̂; "no organ" scores max(0.02, 1 − MedSAM2 presence)). It is evaluated first by every algorithm.
+- **Algorithms (8), all from scratch:**
+  1. **ACO (ours)** = MMAS + ACO_R box nudging, slice-by-slice construction, no DP seed;
+  2. ACS;
+  3. GA;
+  4. DE (rand/1/bin);
+  5. PSO;
+  6. SA;
+  7. CMA-ES on a continuous encoding of the whole solution;
+  8. random search.
+- **Equal tuning:** 6 configurations per algorithm (the first is the default), run once (seed 0, no nudging) at the main budget on 10 weakened RUNMC scans (2 per fold), each with its fold's out-of-fold model. The configuration with the highest mean F wins; it must beat the default by more than 0.0001, otherwise the default stays. Tuning is by F, never by Dice.
+
+### fx8 (N1 + N4)
+- **Runs:** 8 algorithms × 5 seeds × 12 scans. Budget **1000 fitness evaluations**. Results at 200 and 600 are read from the best-so-far path of the same runs (anytime view, as in COCO).
+- **N1 rule:** ACO − each other algorithm, at 1000 evaluations, on the per-scan seed means:
+  - ≥ +0.01 mean Dice;
+  - paired bootstrap 95 % CI above 0;
+  - better on ≥ 8 of 12 scans.
+  - **N1 passes only if this holds against all 7.**
+- **Reported with N1, no rule:**
+  - Friedman test, mean ranks, Nemenyi critical difference (α = 0.05);
+  - Holm-corrected Wilcoxon;
+  - results at 200 / 600;
+  - anytime curves (F and Dice);
+  - over-optimisation (best Dice seen − final Dice);
+  - time and MedSAM calls;
+  - segmentation references (nnU-Net DA5, MedSAM + proposer box, MedSAM2 fair, MedSAM2 3-slice vote), the greedy path, and the perfect per-slice choice (labels).
+- **N4 rule:** the perfect per-slice choice (C3) on BIDMC reaches **≥ 0.868** mean Dice (fx4: 0.818, + 0.05). This measures the candidates and the window, independent of the optimiser. The ACO's BIDMC mean is reported next to it.
+- **Time guard:** no new block starts after 11 h. A re-run with the previous output attached resumes and skips finished runs.
+
+### fx8b (N2 + N3 + V0 vs V1)
+- **N2 (ablation):** ACO variants, 5 seeds × 12 scans, budget 1000:
+  - full;
+  - no pheromone (α = 0);
+  - no heuristic (every allowed option gets the same heuristic value, γ = 0; changed on 10 December, before any run, after the synthetic test showed that β = 0 makes forbidden options possible, because 0⁰ = 1);
+  - Ant System update instead of MMAS (no limits);
+  - no ACO_R nudging.
+  - **Rule:** a part is kept only if removing it costs ≥ 0.005 mean Dice or ≥ 1.0 mean Friedman rank (among the 5 variants).
+- **N3 (robustness, reported, no rule):** all 8 algorithms, 3 seeds × 12 scans, budget 600, with:
+  - (a) the learned fitness;
+  - (b) the true-Dice fitness (true precision and true volume, labels; an upper-limit test).
+  - Reported: Dice under each fitness, the gap, the over-optimisation drop, anytime curves.
+- **V0 vs V1 (from F12):** the full ACO with V1 (fx7's within-scan rank features, with ranks taken against the scan's C3 outlines) against V0, same seeds and budget as N2. **V1 is adopted for the final test only if** ACO-V1 − ACO-V0 ≥ +0.01 mean Dice, CI above 0, better on ≥ 8 of 12 scans.
+
+### Stated limits
+- Tuning runs without nudging (cost).
+- The 200 / 600 results are anytime readouts, not separate runs.
+- N4's threshold fraction (0.25) and the location-window rule were chosen by me, not by data.
+- I have seen fx4's development results (F9), so these rules are not blind.
+
+## Entry F14 · 10 December 2026 · rules for fx9 (N6, larger MedSAM2 prompt search), written before any run
+
+- **Setup:** the same as fx8 (DA5 proposer with the fallback window, C3, fitness F with V0, settings all zero), development scans only.
+- **Prompt space per scan:** 7 key slices (10 / 20 / 35 / 50 / 65 / 80 / 90 % of the lead map's prostate slices) × 3 boxes:
+  - the proposer's box;
+  - the box of MedSAM's most stable candidate outline;
+  - the proposer's box grown by 15 %.
+  - That gives up to 21 prompts. A solution is a set of 1–5 prompts on different slices. Its fitness is F of MedSAM2's outline inside the window (as fx5).
+- **Methods:** 5 seeds each, **30 MedSAM2 runs per method and scan**. Every method tries the fair B3 prompt first. Sets are cached, but every request is charged.
+  - **prompt colony (ours):** MMAS on prompts and set size;
+  - GA on sets;
+  - (1+1)-EA;
+  - simulated annealing;
+  - random search.
+  - No method is tuned (equal effort: none).
+- **Rule:** colony − random search ≥ +0.01 mean Dice with the CI above 0.
+- **Reported, no rule:** colony against each other method (Holm-Wilcoxon), Friedman mean ranks, MedSAM2 fair and vote, nnU-Net DA5, and the best tried set by true Dice (labels, a limit).
