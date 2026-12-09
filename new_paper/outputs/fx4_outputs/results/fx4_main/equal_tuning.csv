@@ -1,0 +1,371 @@
+case,method,config,F
+Case03,hybrid ACO-DP (ours),0,0.9966255441675145
+Case03,hybrid ACO-DP (ours),1,0.9966255441675145
+Case03,hybrid ACO-DP (ours),2,0.9966255441675145
+Case03,hybrid ACO-DP (ours),3,0.9966255441675145
+Case03,hybrid ACO-DP (ours),4,0.9966255441675145
+Case03,hybrid ACO-DP (ours),5,0.9966255441675145
+Case03,per-slice MMAS (+ nudging),0,0.9966255441675145
+Case03,per-slice MMAS (+ nudging),1,0.9966255441675145
+Case03,per-slice MMAS (+ nudging),2,0.9966255441675145
+Case03,per-slice MMAS (+ nudging),3,0.9966255441675145
+Case03,per-slice MMAS (+ nudging),4,0.9966255441675145
+Case03,per-slice MMAS (+ nudging),5,0.9966255441675145
+Case03,"GA (+ nudging, DV start)",0,0.9966255441675145
+Case03,"GA (+ nudging, DV start)",1,0.9966255441675145
+Case03,"GA (+ nudging, DV start)",2,0.9966255441675145
+Case03,"GA (+ nudging, DV start)",3,0.9966255441675145
+Case03,"GA (+ nudging, DV start)",4,0.9966255441675145
+Case03,"GA (+ nudging, DV start)",5,0.9966255441675145
+Case03,"simulated annealing (+ nudging, DV start)",0,0.9966255441675145
+Case03,"simulated annealing (+ nudging, DV start)",1,0.9966255441675145
+Case03,"simulated annealing (+ nudging, DV start)",2,0.9966255441675145
+Case03,"simulated annealing (+ nudging, DV start)",3,0.9966255441675145
+Case03,"simulated annealing (+ nudging, DV start)",4,0.9966255441675145
+Case03,"simulated annealing (+ nudging, DV start)",5,0.9966255441675145
+Case03,"PSO (+ nudging, DV start)",0,0.9966255441675145
+Case03,"PSO (+ nudging, DV start)",1,0.9966255441675145
+Case03,"PSO (+ nudging, DV start)",2,0.9966255441675145
+Case03,"PSO (+ nudging, DV start)",3,0.9966255441675145
+Case03,"PSO (+ nudging, DV start)",4,0.9966255441675145
+Case03,"PSO (+ nudging, DV start)",5,0.9966255441675145
+Case03,random search (+ nudging),0,0.9633620204112084
+Case03,CMA-ES (extent + shared nudge),0,0.9966255441675145
+Case03,CMA-ES (extent + shared nudge),1,0.9966255441675145
+Case03,CMA-ES (extent + shared nudge),2,0.9966255441675145
+Case03,CMA-ES (extent + shared nudge),3,0.9966255441675145
+Case03,CMA-ES (extent + shared nudge),4,0.9966255441675145
+Case03,CMA-ES (extent + shared nudge),5,0.9966255441675145
+Case08,hybrid ACO-DP (ours),0,1.0330256065651002
+Case08,hybrid ACO-DP (ours),1,1.0330256065651002
+Case08,hybrid ACO-DP (ours),2,1.0330256065651002
+Case08,hybrid ACO-DP (ours),3,1.0330256065651002
+Case08,hybrid ACO-DP (ours),4,1.0330256065651002
+Case08,hybrid ACO-DP (ours),5,1.0330256065651002
+Case08,per-slice MMAS (+ nudging),0,1.0330256065651002
+Case08,per-slice MMAS (+ nudging),1,1.0330256065651002
+Case08,per-slice MMAS (+ nudging),2,1.0330256065651002
+Case08,per-slice MMAS (+ nudging),3,1.0330256065651002
+Case08,per-slice MMAS (+ nudging),4,1.0330256065651002
+Case08,per-slice MMAS (+ nudging),5,1.0330256065651002
+Case08,"GA (+ nudging, DV start)",0,1.0330256065651002
+Case08,"GA (+ nudging, DV start)",1,1.0330256065651002
+Case08,"GA (+ nudging, DV start)",2,1.0330256065651002
+Case08,"GA (+ nudging, DV start)",3,1.0330256065651002
+Case08,"GA (+ nudging, DV start)",4,1.0330256065651002
+Case08,"GA (+ nudging, DV start)",5,1.0330256065651002
+Case08,"simulated annealing (+ nudging, DV start)",0,1.0330256065651002
+Case08,"simulated annealing (+ nudging, DV start)",1,1.0330256065651002
+Case08,"simulated annealing (+ nudging, DV start)",2,1.0330256065651002
+Case08,"simulated annealing (+ nudging, DV start)",3,1.0330256065651002
+Case08,"simulated annealing (+ nudging, DV start)",4,1.0330256065651002
+Case08,"simulated annealing (+ nudging, DV start)",5,1.0330256065651002
+Case08,"PSO (+ nudging, DV start)",0,1.0330256065651002
+Case08,"PSO (+ nudging, DV start)",1,1.0330256065651002
+Case08,"PSO (+ nudging, DV start)",2,1.0330256065651002
+Case08,"PSO (+ nudging, DV start)",3,1.0330256065651002
+Case08,"PSO (+ nudging, DV start)",4,1.0330256065651002
+Case08,"PSO (+ nudging, DV start)",5,1.0330256065651002
+Case08,random search (+ nudging),0,1.0090574298702466
+Case08,CMA-ES (extent + shared nudge),0,1.0330256065651002
+Case08,CMA-ES (extent + shared nudge),1,1.0330256065651002
+Case08,CMA-ES (extent + shared nudge),2,1.0330256065651002
+Case08,CMA-ES (extent + shared nudge),3,1.0330256065651002
+Case08,CMA-ES (extent + shared nudge),4,1.0330256065651002
+Case08,CMA-ES (extent + shared nudge),5,1.0330256065651002
+Case00,hybrid ACO-DP (ours),0,1.0130580210659417
+Case00,hybrid ACO-DP (ours),1,1.0130580210659417
+Case00,hybrid ACO-DP (ours),2,1.0130580210659417
+Case00,hybrid ACO-DP (ours),3,1.0130580210659417
+Case00,hybrid ACO-DP (ours),4,1.0130580210659417
+Case00,hybrid ACO-DP (ours),5,1.0130580210659417
+Case00,per-slice MMAS (+ nudging),0,1.0130580210659417
+Case00,per-slice MMAS (+ nudging),1,1.0130580210659417
+Case00,per-slice MMAS (+ nudging),2,1.0130580210659417
+Case00,per-slice MMAS (+ nudging),3,1.0130580210659417
+Case00,per-slice MMAS (+ nudging),4,1.0130580210659417
+Case00,per-slice MMAS (+ nudging),5,1.0130580210659417
+Case00,"GA (+ nudging, DV start)",0,1.0130580210659417
+Case00,"GA (+ nudging, DV start)",1,1.0130580210659417
+Case00,"GA (+ nudging, DV start)",2,1.0130580210659417
+Case00,"GA (+ nudging, DV start)",3,1.0130580210659417
+Case00,"GA (+ nudging, DV start)",4,1.0130580210659417
+Case00,"GA (+ nudging, DV start)",5,1.0130580210659417
+Case00,"simulated annealing (+ nudging, DV start)",0,1.0130580210659417
+Case00,"simulated annealing (+ nudging, DV start)",1,1.0130580210659417
+Case00,"simulated annealing (+ nudging, DV start)",2,1.0130580210659417
+Case00,"simulated annealing (+ nudging, DV start)",3,1.0130580210659417
+Case00,"simulated annealing (+ nudging, DV start)",4,1.0130580210659417
+Case00,"simulated annealing (+ nudging, DV start)",5,1.0130580210659417
+Case00,"PSO (+ nudging, DV start)",0,1.0130580210659417
+Case00,"PSO (+ nudging, DV start)",1,1.0130580210659417
+Case00,"PSO (+ nudging, DV start)",2,1.0130580210659417
+Case00,"PSO (+ nudging, DV start)",3,1.0130580210659417
+Case00,"PSO (+ nudging, DV start)",4,1.0130580210659417
+Case00,"PSO (+ nudging, DV start)",5,1.0130580210659417
+Case00,random search (+ nudging),0,0.974128076832934
+Case00,CMA-ES (extent + shared nudge),0,1.0130580210659417
+Case00,CMA-ES (extent + shared nudge),1,1.0130580210659417
+Case00,CMA-ES (extent + shared nudge),2,1.0130580210659417
+Case00,CMA-ES (extent + shared nudge),3,1.0130580210659417
+Case00,CMA-ES (extent + shared nudge),4,1.0130580210659417
+Case00,CMA-ES (extent + shared nudge),5,1.0130580210659417
+Case06,hybrid ACO-DP (ours),0,0.8272170263715529
+Case06,hybrid ACO-DP (ours),1,0.8272170263715529
+Case06,hybrid ACO-DP (ours),2,0.8272170263715529
+Case06,hybrid ACO-DP (ours),3,0.8272170263715529
+Case06,hybrid ACO-DP (ours),4,0.8272170263715529
+Case06,hybrid ACO-DP (ours),5,0.8272170263715529
+Case06,per-slice MMAS (+ nudging),0,0.8272170263715529
+Case06,per-slice MMAS (+ nudging),1,0.8272170263715529
+Case06,per-slice MMAS (+ nudging),2,0.8272170263715529
+Case06,per-slice MMAS (+ nudging),3,0.8272170263715529
+Case06,per-slice MMAS (+ nudging),4,0.8272170263715529
+Case06,per-slice MMAS (+ nudging),5,0.8272170263715529
+Case06,"GA (+ nudging, DV start)",0,0.8272170263715529
+Case06,"GA (+ nudging, DV start)",1,0.8272170263715529
+Case06,"GA (+ nudging, DV start)",2,0.8272170263715529
+Case06,"GA (+ nudging, DV start)",3,0.8272170263715529
+Case06,"GA (+ nudging, DV start)",4,0.8272170263715529
+Case06,"GA (+ nudging, DV start)",5,0.8272170263715529
+Case06,"simulated annealing (+ nudging, DV start)",0,0.8272170263715529
+Case06,"simulated annealing (+ nudging, DV start)",1,0.8272170263715529
+Case06,"simulated annealing (+ nudging, DV start)",2,0.8272170263715529
+Case06,"simulated annealing (+ nudging, DV start)",3,0.8272170263715529
+Case06,"simulated annealing (+ nudging, DV start)",4,0.8272170263715529
+Case06,"simulated annealing (+ nudging, DV start)",5,0.8272170263715529
+Case06,"PSO (+ nudging, DV start)",0,0.8272170263715529
+Case06,"PSO (+ nudging, DV start)",1,0.8272170263715529
+Case06,"PSO (+ nudging, DV start)",2,0.8272170263715529
+Case06,"PSO (+ nudging, DV start)",3,0.8272170263715529
+Case06,"PSO (+ nudging, DV start)",4,0.8272170263715529
+Case06,"PSO (+ nudging, DV start)",5,0.8272170263715529
+Case06,random search (+ nudging),0,0.7624661025477801
+Case06,CMA-ES (extent + shared nudge),0,0.8272170263715529
+Case06,CMA-ES (extent + shared nudge),1,0.8272170263715529
+Case06,CMA-ES (extent + shared nudge),2,0.8272170263715529
+Case06,CMA-ES (extent + shared nudge),3,0.8272170263715529
+Case06,CMA-ES (extent + shared nudge),4,0.8272170263715529
+Case06,CMA-ES (extent + shared nudge),5,0.8272170263715529
+Case10,hybrid ACO-DP (ours),0,0.9744259869023728
+Case10,hybrid ACO-DP (ours),1,0.9744259869023728
+Case10,hybrid ACO-DP (ours),2,0.9744259869023728
+Case10,hybrid ACO-DP (ours),3,0.9744259869023728
+Case10,hybrid ACO-DP (ours),4,0.9744259869023728
+Case10,hybrid ACO-DP (ours),5,0.9744259869023728
+Case10,per-slice MMAS (+ nudging),0,0.9744259869023728
+Case10,per-slice MMAS (+ nudging),1,0.9744259869023728
+Case10,per-slice MMAS (+ nudging),2,0.9744259869023728
+Case10,per-slice MMAS (+ nudging),3,0.9744259869023728
+Case10,per-slice MMAS (+ nudging),4,0.9744259869023728
+Case10,per-slice MMAS (+ nudging),5,0.9744259869023728
+Case10,"GA (+ nudging, DV start)",0,0.9744259869023728
+Case10,"GA (+ nudging, DV start)",1,0.9744259869023728
+Case10,"GA (+ nudging, DV start)",2,0.9744259869023728
+Case10,"GA (+ nudging, DV start)",3,0.9744259869023728
+Case10,"GA (+ nudging, DV start)",4,0.9744259869023728
+Case10,"GA (+ nudging, DV start)",5,0.9744259869023728
+Case10,"simulated annealing (+ nudging, DV start)",0,0.9744259869023728
+Case10,"simulated annealing (+ nudging, DV start)",1,0.9744259869023728
+Case10,"simulated annealing (+ nudging, DV start)",2,0.9744259869023728
+Case10,"simulated annealing (+ nudging, DV start)",3,0.9744259869023728
+Case10,"simulated annealing (+ nudging, DV start)",4,0.9744259869023728
+Case10,"simulated annealing (+ nudging, DV start)",5,0.9744259869023728
+Case10,"PSO (+ nudging, DV start)",0,0.9744259869023728
+Case10,"PSO (+ nudging, DV start)",1,0.9744259869023728
+Case10,"PSO (+ nudging, DV start)",2,0.9744259869023728
+Case10,"PSO (+ nudging, DV start)",3,0.9744259869023728
+Case10,"PSO (+ nudging, DV start)",4,0.9744259869023728
+Case10,"PSO (+ nudging, DV start)",5,0.9744259869023728
+Case10,random search (+ nudging),0,0.9064577564909615
+Case10,CMA-ES (extent + shared nudge),0,0.9744259869023728
+Case10,CMA-ES (extent + shared nudge),1,0.9744259869023728
+Case10,CMA-ES (extent + shared nudge),2,0.9744259869023728
+Case10,CMA-ES (extent + shared nudge),3,0.9744259869023728
+Case10,CMA-ES (extent + shared nudge),4,0.9744259869023728
+Case10,CMA-ES (extent + shared nudge),5,0.9744259869023728
+Case11,hybrid ACO-DP (ours),0,0.9621886751050047
+Case11,hybrid ACO-DP (ours),1,0.9621886751050047
+Case11,hybrid ACO-DP (ours),2,0.9621886751050047
+Case11,hybrid ACO-DP (ours),3,0.9621886751050047
+Case11,hybrid ACO-DP (ours),4,0.9621886751050047
+Case11,hybrid ACO-DP (ours),5,0.9621886751050047
+Case11,per-slice MMAS (+ nudging),0,0.9621886751050047
+Case11,per-slice MMAS (+ nudging),1,0.9621886751050047
+Case11,per-slice MMAS (+ nudging),2,0.9621886751050047
+Case11,per-slice MMAS (+ nudging),3,0.9621886751050047
+Case11,per-slice MMAS (+ nudging),4,0.9621886751050047
+Case11,per-slice MMAS (+ nudging),5,0.9621886751050047
+Case11,"GA (+ nudging, DV start)",0,0.9621886751050047
+Case11,"GA (+ nudging, DV start)",1,0.9621886751050047
+Case11,"GA (+ nudging, DV start)",2,0.9621886751050047
+Case11,"GA (+ nudging, DV start)",3,0.9621886751050047
+Case11,"GA (+ nudging, DV start)",4,0.9621886751050047
+Case11,"GA (+ nudging, DV start)",5,0.9621886751050047
+Case11,"simulated annealing (+ nudging, DV start)",0,0.9621886751050047
+Case11,"simulated annealing (+ nudging, DV start)",1,0.9621886751050047
+Case11,"simulated annealing (+ nudging, DV start)",2,0.9621886751050047
+Case11,"simulated annealing (+ nudging, DV start)",3,0.9621886751050047
+Case11,"simulated annealing (+ nudging, DV start)",4,0.9621886751050047
+Case11,"simulated annealing (+ nudging, DV start)",5,0.9621886751050047
+Case11,"PSO (+ nudging, DV start)",0,0.9621886751050047
+Case11,"PSO (+ nudging, DV start)",1,0.9621886751050047
+Case11,"PSO (+ nudging, DV start)",2,0.9621886751050047
+Case11,"PSO (+ nudging, DV start)",3,0.9621886751050047
+Case11,"PSO (+ nudging, DV start)",4,0.9621886751050047
+Case11,"PSO (+ nudging, DV start)",5,0.9621886751050047
+Case11,random search (+ nudging),0,0.8934490268166153
+Case11,CMA-ES (extent + shared nudge),0,0.9621886751050047
+Case11,CMA-ES (extent + shared nudge),1,0.9621886751050047
+Case11,CMA-ES (extent + shared nudge),2,0.9621886751050047
+Case11,CMA-ES (extent + shared nudge),3,0.9605012080539178
+Case11,CMA-ES (extent + shared nudge),4,0.9621886751050047
+Case11,CMA-ES (extent + shared nudge),5,0.9621886751050047
+Case14,hybrid ACO-DP (ours),0,0.9734406798312415
+Case14,hybrid ACO-DP (ours),1,0.9734406798312415
+Case14,hybrid ACO-DP (ours),2,0.9734406798312415
+Case14,hybrid ACO-DP (ours),3,0.9734406798312415
+Case14,hybrid ACO-DP (ours),4,0.9734406798312415
+Case14,hybrid ACO-DP (ours),5,0.9734406798312415
+Case14,per-slice MMAS (+ nudging),0,0.9734406798312415
+Case14,per-slice MMAS (+ nudging),1,0.9734406798312415
+Case14,per-slice MMAS (+ nudging),2,0.9734406798312415
+Case14,per-slice MMAS (+ nudging),3,0.9734406798312415
+Case14,per-slice MMAS (+ nudging),4,0.9734406798312415
+Case14,per-slice MMAS (+ nudging),5,0.9734406798312415
+Case14,"GA (+ nudging, DV start)",0,0.9734406798312415
+Case14,"GA (+ nudging, DV start)",1,0.9734406798312415
+Case14,"GA (+ nudging, DV start)",2,0.9734406798312415
+Case14,"GA (+ nudging, DV start)",3,0.9734406798312415
+Case14,"GA (+ nudging, DV start)",4,0.9734406798312415
+Case14,"GA (+ nudging, DV start)",5,0.9734406798312415
+Case14,"simulated annealing (+ nudging, DV start)",0,0.9734406798312415
+Case14,"simulated annealing (+ nudging, DV start)",1,0.9734406798312415
+Case14,"simulated annealing (+ nudging, DV start)",2,0.9734406798312415
+Case14,"simulated annealing (+ nudging, DV start)",3,0.9734406798312415
+Case14,"simulated annealing (+ nudging, DV start)",4,0.9734406798312415
+Case14,"simulated annealing (+ nudging, DV start)",5,0.9734406798312415
+Case14,"PSO (+ nudging, DV start)",0,0.9734406798312415
+Case14,"PSO (+ nudging, DV start)",1,0.9734406798312415
+Case14,"PSO (+ nudging, DV start)",2,0.9734406798312415
+Case14,"PSO (+ nudging, DV start)",3,0.9734406798312415
+Case14,"PSO (+ nudging, DV start)",4,0.9734406798312415
+Case14,"PSO (+ nudging, DV start)",5,0.9734406798312415
+Case14,random search (+ nudging),0,0.9097780555415027
+Case14,CMA-ES (extent + shared nudge),0,0.9734406798312415
+Case14,CMA-ES (extent + shared nudge),1,0.9734406798312415
+Case14,CMA-ES (extent + shared nudge),2,0.9734406798312415
+Case14,CMA-ES (extent + shared nudge),3,0.9734406798312415
+Case14,CMA-ES (extent + shared nudge),4,0.9734406798312415
+Case14,CMA-ES (extent + shared nudge),5,0.9734406798312415
+Case16,hybrid ACO-DP (ours),0,1.0744575218058234
+Case16,hybrid ACO-DP (ours),1,1.0744575218058234
+Case16,hybrid ACO-DP (ours),2,1.0744575218058234
+Case16,hybrid ACO-DP (ours),3,1.0744575218058234
+Case16,hybrid ACO-DP (ours),4,1.0744575218058234
+Case16,hybrid ACO-DP (ours),5,1.0744575218058234
+Case16,per-slice MMAS (+ nudging),0,1.0744575218058234
+Case16,per-slice MMAS (+ nudging),1,1.0744575218058234
+Case16,per-slice MMAS (+ nudging),2,1.0744575218058234
+Case16,per-slice MMAS (+ nudging),3,1.0744575218058234
+Case16,per-slice MMAS (+ nudging),4,1.0744575218058234
+Case16,per-slice MMAS (+ nudging),5,1.0744575218058234
+Case16,"GA (+ nudging, DV start)",0,1.0744575218058234
+Case16,"GA (+ nudging, DV start)",1,1.0744575218058234
+Case16,"GA (+ nudging, DV start)",2,1.0744575218058234
+Case16,"GA (+ nudging, DV start)",3,1.0744575218058234
+Case16,"GA (+ nudging, DV start)",4,1.0744575218058234
+Case16,"GA (+ nudging, DV start)",5,1.0744575218058234
+Case16,"simulated annealing (+ nudging, DV start)",0,1.0744575218058234
+Case16,"simulated annealing (+ nudging, DV start)",1,1.0744575218058234
+Case16,"simulated annealing (+ nudging, DV start)",2,1.0744575218058234
+Case16,"simulated annealing (+ nudging, DV start)",3,1.0744575218058234
+Case16,"simulated annealing (+ nudging, DV start)",4,1.0744575218058234
+Case16,"simulated annealing (+ nudging, DV start)",5,1.0744575218058234
+Case16,"PSO (+ nudging, DV start)",0,1.0744575218058234
+Case16,"PSO (+ nudging, DV start)",1,1.0744575218058234
+Case16,"PSO (+ nudging, DV start)",2,1.0744575218058234
+Case16,"PSO (+ nudging, DV start)",3,1.0744575218058234
+Case16,"PSO (+ nudging, DV start)",4,1.0744575218058234
+Case16,"PSO (+ nudging, DV start)",5,1.0744575218058234
+Case16,random search (+ nudging),0,1.008875509887757
+Case16,CMA-ES (extent + shared nudge),0,1.0744575218058234
+Case16,CMA-ES (extent + shared nudge),1,1.0744575218058234
+Case16,CMA-ES (extent + shared nudge),2,1.0744575218058234
+Case16,CMA-ES (extent + shared nudge),3,1.0744575218058234
+Case16,CMA-ES (extent + shared nudge),4,1.0744575218058234
+Case16,CMA-ES (extent + shared nudge),5,1.0744575218058234
+Case01,hybrid ACO-DP (ours),0,1.0152540225953348
+Case01,hybrid ACO-DP (ours),1,1.0152540225953348
+Case01,hybrid ACO-DP (ours),2,1.0152540225953348
+Case01,hybrid ACO-DP (ours),3,1.0152540225953348
+Case01,hybrid ACO-DP (ours),4,1.0152540225953348
+Case01,hybrid ACO-DP (ours),5,1.0152540225953348
+Case01,per-slice MMAS (+ nudging),0,1.0152540225953348
+Case01,per-slice MMAS (+ nudging),1,1.0152540225953348
+Case01,per-slice MMAS (+ nudging),2,1.0152540225953348
+Case01,per-slice MMAS (+ nudging),3,1.0152540225953348
+Case01,per-slice MMAS (+ nudging),4,1.0152540225953348
+Case01,per-slice MMAS (+ nudging),5,1.0152540225953348
+Case01,"GA (+ nudging, DV start)",0,1.0152540225953348
+Case01,"GA (+ nudging, DV start)",1,1.0152540225953348
+Case01,"GA (+ nudging, DV start)",2,1.0152540225953348
+Case01,"GA (+ nudging, DV start)",3,1.0152540225953348
+Case01,"GA (+ nudging, DV start)",4,1.0152540225953348
+Case01,"GA (+ nudging, DV start)",5,1.0152540225953348
+Case01,"simulated annealing (+ nudging, DV start)",0,1.0152540225953348
+Case01,"simulated annealing (+ nudging, DV start)",1,1.0152540225953348
+Case01,"simulated annealing (+ nudging, DV start)",2,1.0152540225953348
+Case01,"simulated annealing (+ nudging, DV start)",3,1.0152540225953348
+Case01,"simulated annealing (+ nudging, DV start)",4,1.0152540225953348
+Case01,"simulated annealing (+ nudging, DV start)",5,1.0152540225953348
+Case01,"PSO (+ nudging, DV start)",0,1.0152540225953348
+Case01,"PSO (+ nudging, DV start)",1,1.0152540225953348
+Case01,"PSO (+ nudging, DV start)",2,1.0152540225953348
+Case01,"PSO (+ nudging, DV start)",3,1.0152540225953348
+Case01,"PSO (+ nudging, DV start)",4,1.0152540225953348
+Case01,"PSO (+ nudging, DV start)",5,1.0152540225953348
+Case01,random search (+ nudging),0,0.9675870023269431
+Case01,CMA-ES (extent + shared nudge),0,1.0152540225953348
+Case01,CMA-ES (extent + shared nudge),1,1.0152540225953348
+Case01,CMA-ES (extent + shared nudge),2,1.0152540225953348
+Case01,CMA-ES (extent + shared nudge),3,1.0152540225953348
+Case01,CMA-ES (extent + shared nudge),4,1.0152540225953348
+Case01,CMA-ES (extent + shared nudge),5,1.0152540225953348
+Case02,hybrid ACO-DP (ours),0,1.030625294967694
+Case02,hybrid ACO-DP (ours),1,1.030625294967694
+Case02,hybrid ACO-DP (ours),2,1.030625294967694
+Case02,hybrid ACO-DP (ours),3,1.030625294967694
+Case02,hybrid ACO-DP (ours),4,1.030625294967694
+Case02,hybrid ACO-DP (ours),5,1.030625294967694
+Case02,per-slice MMAS (+ nudging),0,1.030625294967694
+Case02,per-slice MMAS (+ nudging),1,1.030625294967694
+Case02,per-slice MMAS (+ nudging),2,1.030625294967694
+Case02,per-slice MMAS (+ nudging),3,1.030625294967694
+Case02,per-slice MMAS (+ nudging),4,1.030625294967694
+Case02,per-slice MMAS (+ nudging),5,1.030625294967694
+Case02,"GA (+ nudging, DV start)",0,1.030625294967694
+Case02,"GA (+ nudging, DV start)",1,1.030625294967694
+Case02,"GA (+ nudging, DV start)",2,1.030625294967694
+Case02,"GA (+ nudging, DV start)",3,1.030625294967694
+Case02,"GA (+ nudging, DV start)",4,1.030625294967694
+Case02,"GA (+ nudging, DV start)",5,1.030625294967694
+Case02,"simulated annealing (+ nudging, DV start)",0,1.030625294967694
+Case02,"simulated annealing (+ nudging, DV start)",1,1.030625294967694
+Case02,"simulated annealing (+ nudging, DV start)",2,1.030625294967694
+Case02,"simulated annealing (+ nudging, DV start)",3,1.030625294967694
+Case02,"simulated annealing (+ nudging, DV start)",4,1.030625294967694
+Case02,"simulated annealing (+ nudging, DV start)",5,1.030625294967694
+Case02,"PSO (+ nudging, DV start)",0,1.030625294967694
+Case02,"PSO (+ nudging, DV start)",1,1.030625294967694
+Case02,"PSO (+ nudging, DV start)",2,1.030625294967694
+Case02,"PSO (+ nudging, DV start)",3,1.030625294967694
+Case02,"PSO (+ nudging, DV start)",4,1.030625294967694
+Case02,"PSO (+ nudging, DV start)",5,1.030625294967694
+Case02,random search (+ nudging),0,0.9665783207258719
+Case02,CMA-ES (extent + shared nudge),0,1.030625294967694
+Case02,CMA-ES (extent + shared nudge),1,1.030625294967694
+Case02,CMA-ES (extent + shared nudge),2,1.030625294967694
+Case02,CMA-ES (extent + shared nudge),3,1.030625294967694
+Case02,CMA-ES (extent + shared nudge),4,1.030625294967694
+Case02,CMA-ES (extent + shared nudge),5,1.030625294967694
