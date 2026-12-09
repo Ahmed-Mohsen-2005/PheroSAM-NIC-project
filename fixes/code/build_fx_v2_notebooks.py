@@ -881,13 +881,17 @@ def run(cmd, log_name):
 
 # A 100-epoch version of nnU-Net's heavy-augmentation trainer (nnUNetTrainerDA5 trains 1000 epochs by default).
 # nnU-Net finds trainers by name inside its own package folder, so the small class is written there.
+# The __init__ must list nnU-Net's argument names: nnU-Net saves them by name (a *args/**kwargs version fails
+# with KeyError: 'args'). Same form as nnU-Net 2.8.1's own nnUNetTrainerDA5_10epochs.
 if "DA5" in TRAINER:
     from nnunetv2.training.nnUNetTrainer.variants.data_augmentation.nnUNetTrainerDA5 import nnUNetTrainerDA5   # stops here if missing
     (Path(nnunetv2.__file__).parent / "training/nnUNetTrainer/variants/data_augmentation/nnUNetTrainerDA5_100epochs.py").write_text(
+        "import torch\n"
         "from nnunetv2.training.nnUNetTrainer.variants.data_augmentation.nnUNetTrainerDA5 import nnUNetTrainerDA5\n\n"
         "class nnUNetTrainerDA5_100epochs(nnUNetTrainerDA5):\n"
-        "    def __init__(self, *args, **kwargs):\n"
-        "        super().__init__(*args, **kwargs)\n"
+        "    def __init__(self, plans: dict, configuration: str, fold: int, dataset_json: dict,\n"
+        "                 device: torch.device = torch.device('cuda')):\n"
+        "        super().__init__(plans, configuration, fold, dataset_json, device)\n"
         "        self.num_epochs = 100\n")
 
 t0 = time.time()

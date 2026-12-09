@@ -293,3 +293,20 @@ Neither fx4 nor fx5 has run. These changes follow from fx1 (F4); the F3 rules st
 ### Checks before handing over (9 December 2026)
 - fx4 and fx5 were run end to end again on synthetic stand-ins.
 - No real data has been seen.
+
+## Entry F6 · 9 December 2026 · fx6 crash at the start of training, and the fix
+
+**What happened:** fx6 (`VARIANT = "2d_DA5"`, Kaggle notebook `fx6-nnunet-strong-runned`) stopped at `nnUNetv2_train 501 2d all -tr nnUNetTrainerDA5_100epochs` with `KeyError: 'args'`. The inputs were fine: data loading and preprocessing finished. No result was produced.
+
+**Cause:** fx6 writes its own 100-epoch trainer, and that trainer's `__init__` took `*args, **kwargs`. nnU-Net 2.8.1 saves the trainer's arguments by name (`nnUNetTrainer.py`, lines 115–117: it reads the argument names from the child class's `__init__`, then looks each one up). It looked up `args`, which does not exist, and crashed. Only the DA5 variants use this class; `3d_fullres` uses nnU-Net's own `nnUNetTrainer_100epochs`.
+
+**Fix:** the class now lists nnU-Net's argument names (`plans, configuration, fold, dataset_json, device`), copied from nnU-Net 2.8.1's own `nnUNetTrainerDA5_10epochs`. 100 epochs, DA5 augmentation and the F3 rules are unchanged.
+
+**Files:** `fixes/code/build_fx_v2_notebooks.py`, `fixes/notebooks/fx6_nnunet_strong.ipynb` (rebuilt; fx4, fx5 and fx2b came out identical).
+
+### Checks before handing over
+- Checked against the nnU-Net 2.8.1 source (the version fx6 installs).
+- Local test with a copy of nnU-Net's argument-saving loop: the old class fails with `KeyError: 'args'`, as on Kaggle; the new class works (100 epochs, all 5 arguments saved).
+- Not tested: a real nnU-Net training run (nnU-Net is not installed locally). The first minutes of the next Kaggle run will show whether training starts.
+
+**Next:** run fx6 again with the same inputs and the same variant.
