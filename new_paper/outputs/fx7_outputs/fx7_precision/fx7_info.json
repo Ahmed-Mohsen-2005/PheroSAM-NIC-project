@@ -1,0 +1,18 @@
+{
+ "task": "fixes fx7 / N5: precision model, development scans",
+ "bank": "D:\\Zewail\\Fourth year\\First term\\Natural aspired computation\\Project\\PheroSAM-NIC-project\\new_paper\\outputs\\fx4_outputs\\results\\fx4_main\\bank_outlines.csv",
+ "n_train": 10892,
+ "n_dev": 5395,
+ "variants": {
+  "V0": "fx4's model (14 features)",
+  "V1": "+ within-scan ranks",
+  "V2": "+ within-slice gaps",
+  "V3": "V0 + isotonic calibration",
+  "V4": "two parts: P(prostate) x precision",
+  "V5": "V0, weakened RUNMC x 3",
+  "V6": "V1 + V2 + V4, calibrated"
+ },
+ "chosen": "V1",
+ "verdict": "PASSED: V1 (+ within-scan ranks)",
+ "minutes": 1.9
+}

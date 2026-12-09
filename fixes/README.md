@@ -64,3 +64,11 @@ These are explained in `FIXES_LOG.md`:
 - nnU-Net retrained for 1000 epochs (fx2: plateau at 100, so not needed; fx6 tries stronger variants instead);
 - a 3D foundation-model baseline;
 - irace tuning (fx4 uses equal-effort tuning instead).
+
+## NIC-only plan: fx7 (N5, precision model)
+
+| Notebook | Machine | Inputs | What it answers | Time |
+|---|---|---|---|---|
+| `notebooks/fx7_precision_model.ipynb` | CPU | the finished fx4 output (or run locally inside the repository) | Can a better precision model p̂ choose better outlines, measured without any search (no DP/DV)? Rules: FIXES_LOG F11; results: F12. | about 1 min (measured locally) |
+
+Rebuild with `python fixes/code/build_fx7_notebook.py`. The run is saved as `new_paper/notebooks/fx7_precision_model_runned.ipynb`, with outputs in `new_paper/outputs/fx7_outputs/fx7_precision/`.

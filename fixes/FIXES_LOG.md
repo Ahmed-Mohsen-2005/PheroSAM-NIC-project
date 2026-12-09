@@ -447,3 +447,89 @@ Run: `new_paper/notebooks/fx6-nnunet-strong-runned(1).ipynb` (after the F6 fix).
 - **Where it does not:** BIDMC is unchanged. Case09 scores 0.077 (18 missed slices) and Case12 scores 0.001 (21 missed slices). Heavy augmentation does not fix BIDMC's two failed scans.
 - **False slices:** BMC Case21 has 7 and Case28 has 6. The DA5 model draws past the gland at BMC more often.
 - **Next (a new decision, not yet taken):** using this proposer in a pipeline run must be logged first. The variants `3d_fullres` and `3d_fullres_DA5` have not been run.
+
+## Entry F11 · 10 December 2026 · rules for N5 / fx7: a better precision model p̂ (written before running)
+
+**Why:** fx4's diagnostic (F9) shows that the precision guess p̂ causes almost all the loss. DV gets 0.786 with p̂ and 0.914 with the true precision. N5 is the first step of the NIC-only plan (`fixes/NIC_REPORT.md`), because every optimiser depends on the fitness.
+
+**Data (no new MedSAM / MedSAM2 run, CPU only):**
+- fx4's saved bank `new_paper/outputs/fx4_outputs/results/fx4_main/bank_outlines.csv`:
+  - 16,287 candidate outlines (C3) with fx4's 14 label-free features, true precision and slice Dice;
+  - roles: RUNMC 5,786; weakened RUNMC 5,106; development 5,395.
+- **Training:** RUNMC + weakened RUNMC rows only.
+- **Evaluation:** the 12 development scans (352 slices with candidates, 213 with prostate).
+- No held-out or Prostate158 scan is used.
+- Notebook: `fixes/notebooks/fx7_precision_model.ipynb` (CPU). It can run on Kaggle with fx4's output attached, or locally from the repository.
+
+**Optimiser-free measures** (no DP, DV or any search is used, so they suit the NIC-only paper):
+- **Slice regret** (primary 1; lower is better): on each prostate slice, best slice Dice among the candidates − slice Dice of the candidate with the highest p̂. Mean over the scan's prostate slices, then over the 12 scans.
+- **Slice AUC** (primary 2): how well the slice's highest p̂ separates prostate slices from non-prostate slices. Pooled over the 12 scans. It targets false and missed end slices.
+- **Reported, no rule:**
+  - outline AUC (precision > 0.5);
+  - Spearman (p̂, precision);
+  - mean |p̂ − precision| (calibration);
+  - mean p̂ on non-prostate slices;
+  - all per hospital.
+
+**Variants** (all use fx4's settings: 5 bagged `HistGradientBoostingRegressor`, bootstrap over scans, κ = 0):
+
+| Id | Change against V0 | Idea |
+|---|---|---|
+| V0 | none: fx4's 14 features, regression on precision | baseline (must reproduce fx4's development outline AUC 0.857 within 0.01) |
+| V1 | + 6 within-scan rank features (percentile inside the scan of stab, iou_pred, m2_iou_fair, m2_iou_mean, nb_iou, area_ref) | hospital-level shifts cancel |
+| V2 | + 4 within-slice features (stab, m2_iou_fair, m2_iou_mean, nb_iou minus the slice's maximum) | helps the choice inside a slice |
+| V3 | V0 + isotonic calibration, fitted on out-of-fold RUNMC predictions (B1's 5 folds) | fixes systematic over- or under-estimation |
+| V4 | two parts: p̂ = P(slice has prostate) × E[precision \| prostate], with an HGB classifier and an HGB regressor | targets fake end slices |
+| V5 | V0, with weakened RUNMC rows weighted × 3 | more weight on proposer failure |
+| V6 | V1 + V2 + V4, then V3's calibration | all together |
+
+**Rule (each variant against V0, 12 development scans). A variant passes if all three hold:**
+1. Mean slice regret falls by ≥ 10 % of V0's.
+2. The paired bootstrap 95 % CI of the per-scan regret difference is below 0.
+3. Slice AUC does not drop by more than 0.01.
+
+- **Wilcoxon p-values** over the variants are Holm-corrected and reported.
+- **Choice:** among the passing variants, the lowest mean regret. Within 0.002 → the simplest (order V3, V5, V1, V2, V4, V6).
+- **If none passes:** N5 is **not passed**. p̂ stays V0, and the next step is harder training data (new weakened copies, which needs a GPU run).
+- **Honest limits:**
+  - The 3D Dice of a whole path cannot be computed from the bank (outline areas are not saved). The chosen p̂ is tested in 3D in the next GPU notebook (N1), with the pure NIC optimisers.
+  - Choosing the best of 6 variants on the same 12 scans is optimistic. The fresh test set is the real check.
+  - These rules were written after seeing fx4's summary numbers, but before any variant was trained.
+
+## Entry F12 · 10 December 2026 · results of fx7 / N5 (precision model, development data only)
+
+Run: locally on CPU (about 1 min), `new_paper/notebooks/fx7_precision_model_runned.ipynb`, outputs in `new_paper/outputs/fx7_outputs/fx7_precision/`. Trained on 10,892 RUNMC + weakened RUNMC outlines; checked on 5,395 development outlines.
+- **Checks:**
+  - V0 reproduces fx4's development outline AUC (0.863 vs 0.857, within 0.01);
+  - the synthetic test ran end to end before the real run.
+
+| Variant | Slice regret (lower is better) | Slice AUC | Outline AUC | Spearman |
+|---|---|---|---|---|
+| V0 fx4's model | 0.349 | 0.861 | 0.863 | 0.552 |
+| **V1 + within-scan ranks** | **0.283** | 0.868 | 0.864 | 0.546 |
+| V2 + within-slice gaps | 0.348 | 0.862 | 0.866 | 0.557 |
+| V3 + isotonic calibration | 0.351 | 0.860 | 0.863 | 0.552 |
+| V4 two parts | 0.375 | 0.869 | 0.860 | 0.562 |
+| V5 weakened × 3 | 0.352 | 0.861 | 0.862 | 0.549 |
+| V6 all, calibrated | 0.359 | 0.877 | 0.865 | 0.569 |
+
+- **F11 rule: PASSED, formally, by V1.**
+  - Regret −0.066 (−19 %), CI [−0.108, −0.028].
+  - Better on 11 of 12 scans.
+  - Holm p 0.029.
+  - Slice AUC +0.007.
+  - Most of the gain is at BMC (0.381 → 0.245) and HK (0.274 → 0.219); BIDMC barely moves (0.391 → 0.385).
+- **No other variant passed.** V2, V3 and V5 change almost nothing. V4 and V6 raise the slice AUC (0.869 / 0.877) but increase the regret.
+
+### Post-hoc check (written after seeing the result, exploratory only)
+- **Problem with the F11 measure:** the rule's regret picks the outline with the highest p̂ alone. The real fitness chooses inside a slice by (2p̂ − λ) × area, which favours larger outlines. With the highest p̂ alone, the chosen slice Dice is only 0.54–0.60, against a best of 0.887.
+- **Area-weighted check:** the same regret, with the choice by (2p̂ − λ) × `area_ref` (area up to a constant per scan):
+
+  | λ | Regret V0 | Regret V1 | V1 − V0 | Better / worse |
+  |---|---|---|---|---|
+  | 0.6 | 0.178 | 0.181 | +0.003 | 6 / 6 |
+  | 0.8 | 0.195 | 0.200 | +0.005 | 3 / 9 |
+
+- **Reading:** when the choice is made the way the fitness makes it, **V1's gain disappears**. The F11 pass reflects a weak measure (my design error in F11), not a better fitness.
+- **Decision:** p̂ stays **V0** for now. V1 is not adopted on this evidence. V0 vs V1 are to be compared in 3D (true path Dice) in the next GPU notebook, with its rule written first.
+- **Lesson for later rules:** a fitness check must make choices the way the fitness does, i.e. including outline area and the include/exclude threshold. The bank needs outline areas in pixels for that; fx4's bank has only `area_ref`.

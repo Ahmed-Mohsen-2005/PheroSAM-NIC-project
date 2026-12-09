@@ -183,3 +183,12 @@ Every algorithm must start from random solutions (or from the same simple heuris
 - fx6 `3d_fullres` variants: not run.
 - No fresh test set has been chosen.
 - The output folders of fx1, fx2b and fx5 are not in the repository (fx4's is).
+
+---
+
+## 8. Update, 10 December 2026: N5 (fx7) has run
+
+- **Rule F11:** V1 (within-scan rank features) passed formally. Regret −19 %, better on 11 of 12 scans.
+- **Post-hoc check:** when outlines are chosen the way the fitness chooses them (precision × area), V1's gain disappears.
+- **So p̂ stays V0 for now** (FIXES_LOG F12).
+- **Next:** the next GPU notebook must save outline areas, and compare V0 vs V1 by true 3D path Dice, alongside the pure NIC comparison (N1).
