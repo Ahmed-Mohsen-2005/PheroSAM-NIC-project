@@ -612,3 +612,22 @@ Run: locally on CPU (about 1 min), `new_paper/notebooks/fx7_precision_model_runn
   - No method is tuned (equal effort: none).
 - **Rule:** colony − random search ≥ +0.01 mean Dice with the CI above 0.
 - **Reported, no rule:** colony against each other method (Holm-Wilcoxon), Friedman mean ranks, MedSAM2 fair and vote, nnU-Net DA5, and the best tried set by true Dice (labels, a limit).
+
+### F13 / F14 amendment, 11 December 2026: fx8's first Kaggle run stalled (engineering fix, no rule change)
+
+- **What happened:**
+  - The first fx8 run on Kaggle (T4 × 2) finished 6 development scans by about 12,300 s (1,215–2,763 s per scan).
+  - It then printed nothing more until at least 37,300 s (10.4 h). That's more than 10× a normal scan, and the 7th scan (BMC Case21) is an ordinary one (fx4: 28 slices, 796 s).
+  - The Output tab stays empty while a run is still going, so it isn't known yet whether any files were kept.
+- **Likely cause (my code, not confirmed on Kaggle):**
+  - Every nudged box adds a new MedSAM outline to the scan's problem, together with its IoU and p̂ entries.
+  - Nothing was freed, so every finished scan kept all of its outlines (DE, PSO, CMA-ES and random search nudge every slice in every evaluation).
+  - The memory grows with every scan.
+- **Fix (fx8, fx8b, fx9):**
+  - After every single run, the problem goes back to its C3 outlines (`trim`).
+  - One log line per algorithm (with RAM and hours).
+  - The 11 h guard is checked before every seed instead of before every algorithm.
+- **No rule, setting or result definition changes.** MedSAM returns the same outline for the same box, so trimming changes only time and memory. Runs no longer share outlines from earlier seeds, which makes them more independent.
+- **What to do with the stalled run:**
+  - If its output survives, its 6 scans can be resumed from (same seeds, same code path).
+  - If not, fx8 starts again.

@@ -101,6 +101,29 @@ def interleave(keys):
     for k in keys: by.setdefault(k[0], []).append(k)
     return [g[i] for i in range(max(map(len, by.values()))) for g in by.values() if i < len(g)]
 
+def trim(P, n):
+    '''Forget the outlines made after the first n (nudged boxes of finished runs), so memory stays flat.
+    fx8's first Kaggle run kept them all and slowed to a crawl after 6 scans (FIXES_LOG F13, amendment of 11 Dec).
+    Results do not change: the same box gives the same outline again if a later run asks for it.'''
+    if len(P.recs) <= n: return
+    del P.recs[n:]
+    for t in range(P.L): P.keys[t] = {k: r for k, r in P.keys[t].items() if r < n}
+    P.iou_cache = {k: v for k, v in P.iou_cache.items() if k[1] < n}          # keys are (small id, large id)
+    sc = getattr(P, "scorer", None)
+    if sc is not None and hasattr(sc, "p_hat"): sc.p_hat = {r: v for r, v in sc.p_hat.items() if r < n}
+    gc.collect()
+
+def ram_gb():
+    try:
+        import psutil; return psutil.Process().memory_info().rss / 1e9
+    except Exception:
+        return float("nan")
+
+def time_left():
+    '''False after MAX_HOURS: checked before every single run, so the notebook always ends before Kaggle's 12 h limit.'''
+    return (time.time() - T_START) / 3600 < MAX_HOURS
+
+import gc
 print("NIC-only settings ready | budget", BUDGET_N1, "| seeds", SEEDS_N1)
 """
 
@@ -318,7 +341,7 @@ if not HAVE_CMA:
 
 def run_one(P, name, sd, budget, refine=True, cfg=None, fn=None):
     '''One run: final measures, F, evaluations, MedSAM calls, time, best Dice seen on the way, and anytime readouts.'''
-    tm = time.time(); fn = fn or NIC[name]
+    tm = time.time(); fn = fn or NIC[name]; n0 = len(P.recs)
     with use_globals(TUNED.get(name, {}) if cfg is None else cfg): r = fn(P, np.random.default_rng(sd), budget, refine=refine)
     traj = r["traj"]
     row = dict(**measures(P.ids_to_mask(r["ids"]), P.gt, P.spacing), fitness=r["f"], evals=r["evals"], calls=r["calls"],
@@ -326,6 +349,7 @@ def run_one(P, name, sd, budget, refine=True, cfg=None, fn=None):
     for c in CHECKPOINTS:
         sel = [x for x in traj if x[0] <= c] if c <= budget else []
         row[f"F@{c}"], row[f"dice@{c}"] = (sel[-1][1], sel[-1][2]) if sel else (np.nan, np.nan)
+    trim(P, n0)                                                   # memory back to the C3 outlines
     return row
 
 def previous_rows(fname):
@@ -334,8 +358,6 @@ def previous_rows(fname):
     if not hits: return []
     print("Resuming from", hits[0]); return pd.read_csv(hits[0]).to_dict("records")
 
-def time_left():
-    return (time.time() - T_START) / 3600 < MAX_HOURS
 print(len(NIC), "nature-inspired algorithms:", list(NIC))
 """
 
@@ -455,11 +477,15 @@ for k in interleave(dev_list):
             "perfect per-slice choice (C3, labels)": P.ids_to_mask(P.resolve(oracle_idx(P)[None])[0])}
     for lab, m in refs.items(): REFS.append(dict(site=k[0], case=k[1], label=lab, lead=v["lead"], **measures(m, v["gt"], P.spacing)))
     for name in NIC:
-        if not time_left(): STOPPED = True; break
+        ta, new = time.time(), []
         for sd in SEEDS_N1:
             if (k[0], k[1], name, sd) in DONE: continue
-            RUNS.append(dict(site=k[0], case=k[1], method=name, seed=sd, budget=BUDGET_N1, **run_one(P, name, sd, BUDGET_N1)))
-        pd.DataFrame(RUNS).to_csv(OUT / "methods_per_run.csv", index=False)
+            if not time_left(): STOPPED = True; break
+            new.append(dict(site=k[0], case=k[1], method=name, seed=sd, budget=BUDGET_N1, **run_one(P, name, sd, BUDGET_N1)))
+        RUNS += new; pd.DataFrame(RUNS).to_csv(OUT / "methods_per_run.csv", index=False)
+        if new: print(f"   {k[0]} {k[1]} | {name}: {len(new)} runs, mean Dice {np.mean([x['dice'] for x in new]):.3f}, "
+                      f"{time.time() - ta:.0f} s | RAM {ram_gb():.1f} GB | {(time.time() - T_START) / 3600:.2f} h", flush=True)
+        if STOPPED: break
     pd.DataFrame(REFS).to_csv(OUT / "references_per_scan.csv", index=False)
     v.pop("emb", None); P.decode_fn = None; del v
     if torch.cuda.is_available(): torch.cuda.empty_cache()
@@ -629,15 +655,20 @@ for k in interleave(dev_list):
     blocks = [("N2", "learned (V0)", n) for n in N2_VARIANTS] + [("V1", "learned (V1)", "ACO full")] + \
              [("N3", fit, n) for fit in ("learned (V0)", "true Dice (labels)") for n in NIC]
     for part, fit, name in blocks:
-        if not time_left(): STOPPED = True; break
+        ta, n_before = time.time(), len(ROWS_B)
         SCORES[fit]().attach(P)
-        if part in ("N2", "V1"):
-            cfg, kw = N2_VARIANTS[name]
-            for sd in SEEDS_N1:
+        for sd in (SEEDS_N1 if part in ("N2", "V1") else SEEDS_N3):
+            if not time_left(): STOPPED = True; break
+            if part in ("N2", "V1"):
+                cfg, kw = N2_VARIANTS[name]
                 add(part, fit, k, name, sd, BUDGET_N1, cfg={**TUNED[ACO], **cfg}, fn=lambda P, rng, b, refine=True, kw=kw: aco_variant(P, rng, b, **{"refine": refine, **kw}))
-        else:
-            for sd in SEEDS_N3: add(part, fit, k, name, sd, BUDGET_N3)
+            else:
+                add(part, fit, k, name, sd, BUDGET_N3)
         pd.DataFrame(ROWS_B).to_csv(OUT / "runs_fx8b.csv", index=False)
+        new = ROWS_B[n_before:]
+        if new: print(f"   {k[0]} {k[1]} | {part} / {fit} / {name}: {len(new)} runs, mean Dice {np.mean([x['dice'] for x in new]):.3f}, "
+                      f"{time.time() - ta:.0f} s | RAM {ram_gb():.1f} GB | {(time.time() - T_START) / 3600:.2f} h", flush=True)
+        if STOPPED: break
     pd.DataFrame(REFS).to_csv(OUT / "references_per_scan.csv", index=False)
     v.pop("emb", None); P.decode_fn = None; del v
     if torch.cuda.is_available(): torch.cuda.empty_cache()
@@ -856,7 +887,7 @@ print(len(PROMPT_METHODS), "prompt-search methods, budget", BUDGET9, "MedSAM2 ru
 """
 
 RUN9 = r"""
-t0 = time.time(); ROWS9, REF9 = [], []
+t0 = time.time(); ROWS9, REF9 = [], []; STOPPED9 = False
 for k in interleave(dev_list):
     ts = time.time(); P, M = DEV_P[k], DEV_M[k]
     v = get_vol(*k); P.decode_fn = emb_decoder(v, v["emb"]); final_score().attach(P); sp = P.spacing
@@ -864,17 +895,22 @@ for k in interleave(dev_list):
     fm = M["fair"]["segs"].astype(bool) if (M is not None and M["b3"]) else np.zeros(v["gt"].shape, bool)
     refs = {"nnU-Net DA5 alone": v["da5"] > 0.5, "MedSAM2 fair (B3)": fm,
             "MedSAM2, 3 key slices (vote)": (np.sum([r["segs"] > 0 for r in M["runs"]], 0) >= 2) if M is not None else np.zeros(v["gt"].shape, bool)}
-    n_runs = 0
+    n_runs, n0 = 0, len(P.recs)
     if prompts:
         PP = PromptProblem(P, prompts, prompt_runner(v))
         for name, fn in PROMPT_METHODS.items():
+            ta = time.time()
             for sd in SEEDS9:
+                if not time_left(): STOPPED9 = True; break
                 tm = time.time(); B = fn(PP, np.random.default_rng(sd), fair); best = PP.eval(B.best)
                 ROWS9.append(dict(site=k[0], case=k[1], method=name, seed=sd, **measures(P.ids_to_mask(best["ids"]), P.gt, sp), F=best["F"],
                                   set=str([(prompts[i]["frac"], prompts[i]["src"]) for i in B.best]), size=len(B.best),
                                   dice_max_seen=max(x[2] for x in B.traj), runs_used=BUDGET9 - B.left, seconds=time.time() - tm))
+            print(f"   {k[0]} {k[1]} | {name}: {time.time() - ta:.0f} s, {len(PP.cache)} MedSAM2 runs so far | RAM {ram_gb():.1f} GB", flush=True)
+            if STOPPED9: break
         refs["best tried set by true Dice (limit)"] = P.ids_to_mask(max(PP.cache.values(), key=lambda r: r["dice"])["ids"])
         n_runs = len(PP.cache); del PP
+    trim(P, n0)
     for lab, m in refs.items(): REF9.append(dict(site=k[0], case=k[1], label=lab, **measures(m, v["gt"], sp)))
     v.pop("emb", None); P.decode_fn = None; del v
     if torch.cuda.is_available(): torch.cuda.empty_cache()
@@ -882,6 +918,7 @@ for k in interleave(dev_list):
     R = pd.DataFrame([x for x in ROWS9 if (x["site"], x["case"]) == k]); rd = {x["label"]: x["dice"] for x in REF9 if (x["site"], x["case"]) == k}
     print(f"{k[0]} {k[1]}: {time.time() - ts:.0f} s, {n_runs} MedSAM2 runs | " +
           (" | ".join(f"{m} {g.dice.mean():.3f}" for m, g in R.groupby("method")) if len(R) else "no prompts") + f" | MedSAM2 fair {rd['MedSAM2 fair (B3)']:.3f}")
+    if STOPPED9: print(f"STOPPED by the {MAX_HOURS} h guard"); break
 ROWS9, REF9 = pd.DataFrame(ROWS9), pd.DataFrame(REF9)
 print(f"Done in {(time.time() - t0) / 60:.1f} min")
 """
