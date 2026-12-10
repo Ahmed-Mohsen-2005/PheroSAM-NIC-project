@@ -134,7 +134,112 @@ Once we have a score, a **search method** finds the answer with the highest scor
 
 ---
 
-## 7. Things found when checking the real outputs
+## 7. Did our ant colony beat the other nature-inspired algorithms?
+
+### Short answer
+
+**Not in a fair test yet.** It looked like a win in fx1, but only because the ants had a better starting point.
+
+### The starting point is the key
+
+Every search method needs a **first answer** to start from. In our notebooks, some methods started from **DV's answer** (already very good), and others started from a weak or random answer.
+
+### fx1: the ants "won", but they started ahead
+
+| Method | Started from | Dice |
+|---|---|---|
+| Our hybrid colony | DV's answer | 0.782 |
+| Per-slice MMAS (another ant colony) | DV's answer | 0.784 |
+| CMA-ES | DV's answer | 0.766 |
+| Simulated annealing | a weak answer | 0.720 |
+| GA | a weak answer | 0.709 |
+| PSO | random | 0.677 |
+| Random search | random | 0.649 |
+
+The two ant colonies tied with each other and beat SA, GA, PSO and random search on all 12 scans. But they started from DV's answer and the others did not. It is like a race where two runners start 90 metres ahead.
+
+### fx4: same starting point for everyone, and everyone tied
+
+| Method | Started from | Dice |
+|---|---|---|
+| GA, SA, per-slice MMAS | DV's answer | 0.786 |
+| PSO | DV's answer | 0.785 |
+| Our hybrid colony | DV's answer | 0.774 |
+| CMA-ES | DV's answer | 0.762 |
+
+Once GA, SA and PSO got the same start, they caught up completely. Our hybrid colony was even slightly lower. So the fx1 "win" came from the head start, not from the ants searching better.
+
+### fx5: no DV for anyone, and everyone tied again
+
+In the MedSAM2 prompt search, nobody used DV. The colony (0.759), (1+1)-EA (0.758), greedy (0.757) and random search (0.757) all tied. The search space was too small for any method to stand out.
+
+### What we can and cannot say
+
+- **Can say:** "Starting from a good answer matters a lot. Without it, GA, SA, PSO and random search add 8–9 fake slices."
+- **Cannot say yet:** "Ants are better than GA, SA, PSO or CMA-ES."
+- **To find out:** a fair race, where every method starts from the same place with no DV, with the same score and the same number of tries. This is experiment **N1** in `NIC_REPORT.md`.
+
+---
+
+## 8. DV alone: why it gets the same result as all the NIC algorithms
+
+### The numbers (fx4)
+
+| Method | Dice | Tries | Time per scan |
+|---|---|---|---|
+| **DV alone** | **0.786** | **1** | **0.2 seconds** |
+| GA, SA, PSO, per-slice MMAS | 0.785–0.786 | 600 | 6–23 seconds |
+| Our hybrid colony | 0.774 | 600 | 5.5 seconds |
+| DP alone (old score) | 0.730 | 1 | 0.2 seconds |
+
+DV alone, with one try, did as well as every nature-inspired algorithm with 600 tries.
+
+### DP and DV: what is the difference?
+
+Both are the same kind of exact method. The only difference is the **score** they use:
+- **DP** uses the **old score** → 0.730
+- **DV** uses the **new score** → 0.786
+
+So the +0.056 gain comes from the new score, not from a better search.
+
+### How DV finds the best answer
+
+DV works like a **GPS finding the best route**:
+1. It goes slice by slice.
+2. For each option on a slice, it remembers only the **best way to get there** from the slices before.
+3. At the last slice, it traces back the best route.
+
+This always finds the best answer, because the score is made of small pieces (one per slice, plus one per pair of neighbouring slices).
+
+### Why the NIC algorithms end with the same answer
+
+1. They **start** from DV's answer.
+2. They try changes (swap an outline, move a box) and score each one.
+3. At the end, each returns **the best-scoring answer it ever saw**.
+
+DV's answer is already at the top, so almost every change scores lower. When they stop, the best answer they ever saw is still DV's:
+
+```
+try 1:    DV's answer           score 0.84   <- best so far
+try 2:    swap slice 7          score 0.81   worse, keep DV's
+try 3:    move box on slice 3   score 0.83   worse, keep DV's
+...
+try 600:  another change        score 0.80   worse, keep DV's
+
+result:   DV's answer
+```
+
+### And when an algorithm did find a higher score?
+
+Sometimes our hybrid colony found an answer with a **higher score** than DV's. But because the score is not perfect, the outline was actually **worse** (BIDMC Case09: Dice fell from 0.413 to 0.313). Beating DV's score only showed where the score makes mistakes.
+
+### In one sentence
+
+DV already lands on the best score, so algorithms that start there have nowhere better to go, and that is why every NIC method tied with it.
+
+---
+
+## 9. Things found when checking the real outputs
 
 These come from re-reading the notebooks' printed results and saved files.
 
@@ -147,7 +252,7 @@ These come from re-reading the notebooks' printed results and saved files.
 
 ---
 
-## 8. Can we publish at Springer?
+## 10. Can we publish at Springer?
 
 ### Short answer
 
@@ -194,9 +299,9 @@ Do not remove DP/DV from the paper to make the colony look better. Reviewers in 
 
 ---
 
-## 9. What is missing
+## 11. What is missing
 
-### 9.1 A fresh test set, run once (most important)
+### 11.1 A fresh test set, run once (most important)
 
 **What:** scans nobody has used before: not us, and not MedSAM's or MedSAM2's training. Freeze the method, then run it **once** and report whatever comes out.
 
@@ -210,7 +315,7 @@ Do not remove DP/DV from the paper to make the colony look better. Reviewers in 
 
 **A faster option:** the fixes rules say the **74 held-out scans were never read by any fix notebook**. Remove the 10 that an earlier version trained on, leaving **64**. They are not perfectly clean (the team saw the old method's results on them, and MedSAM trained on the same public sources), so they would be a **secondary test, disclosed honestly**. Still, 64 scans run once is much stronger than 12 development scans.
 
-### 9.2 A better p_hat (the biggest gain)
+### 11.2 A better p_hat (the biggest gain)
 
 **What:** p_hat guesses how much of each outline is really prostate.
 
@@ -230,7 +335,7 @@ Do not remove DP/DV from the paper to make the colony look better. Reviewers in 
 
 **Careful:** don't tune p_hat by looking at the 12 development scans again. Choose on RUNMC, or leave one hospital out.
 
-### 9.3 A 3D foundation-model baseline
+### 11.3 A 3D foundation-model baseline
 
 **What:** models such as **SAM-Med3D** or **SegVol** work on the whole 3D scan at once, instead of one slice at a time like MedSAM.
 
@@ -249,7 +354,7 @@ Do not remove DP/DV from the paper to make the colony look better. Reviewers in 
 
 ---
 
-## 10. Recommended next steps
+## 12. Recommended next steps
 
 1. **Decide the framing:** the paper is about the **score** and **over-optimisation**, with a fair comparison of search methods. The ant colony is one of the methods, not the winner.
 2. **If time is short:** freeze fx4's method, write the rules in FIXES_LOG, and run it once on the 64 untouched held-out scans. Then submit with the honest framing.
