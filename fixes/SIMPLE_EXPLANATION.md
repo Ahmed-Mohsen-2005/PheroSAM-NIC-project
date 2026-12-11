@@ -1,6 +1,6 @@
 # PheroSAM-3D: the fixes and the road to a Springer paper, in simple words
 
-*10 December 2026. Sources: the `fixes` branch only (`fixes/FIXES_LOG.md` F1–F14, `fixes/HANDOFF.md`, `fixes/NIC_REPORT.md`, the run notebooks and outputs in `new_paper/`). Every number comes from those files. All results are on the 12 development scans.*
+*11 December 2026. Sources: the `fixes` branch only (`fixes/FIXES_LOG.md` F1–F15, `fixes/HANDOFF.md`, `fixes/NIC_REPORT.md`, the run notebooks and outputs in `new_paper/`). Every number comes from those files. All results are on the 12 development scans.*
 
 ---
 
@@ -16,7 +16,8 @@
 2. **Review.** The real problem was the score, not the search. And the ant colony had no real job, because this problem has an exact solution.
 3. **Fixes fx1–fx6 (done).** A new score works (0.73 → 0.79). Our system beats MedSAM clearly, and simple MedSAM2 (not firmly). The weak part of the score is p_hat. The ant colony always tied.
 4. **fx7 (done).** We tried to improve p_hat. It did not really help, so p_hat stays as it was.
-5. **Now: fx8 and fx9 (built, not run yet).** The first **fair race** between nature-inspired algorithms, with no DP or DV helping anyone. They answer the question the paper still cannot answer: *is the ant colony really better than the other nature-inspired algorithms?*
+5. **fx9 (done).** A bigger MedSAM2 prompt search reaches **0.831**, our best label-free result so far. But the ant colony is again **no better than random search**.
+6. **fx8 (half done).** The fair race with no DP or DV. After 6 of 12 scans, **simulated annealing is ahead of our ant colony** (0.837 vs 0.799). The other 6 scans still need to run.
 
 **After that:** decide the paper's story from the results → one final test on unseen scans → write the paper.
 
@@ -118,6 +119,8 @@ Once we have a score, a **search method** finds the answer with the highest scor
 | **fx2b** | How much does nnU-Net drop at new hospitals? | From 0.916 to 0.595. |
 | **fx6** | Does a stronger nnU-Net help? | Yes: 0.674 vs 0.595. BIDMC is still not fixed. |
 | **fx7** | Can we improve p_hat cheaply? | One version looked better at first, but the gain disappeared under a fair check. **p_hat stays as it was.** |
+| **fx9** | Bigger MedSAM2 prompt search, ants vs others | Best result so far: **0.831** (MedSAM2 0.798). Ants tie with random search (0.831 vs 0.827). |
+| **fx8** | Fair race, no DP/DV (half done) | 6 of 12 scans: **SA 0.837**, ants 0.799. Needs the other 6 scans. |
 
 ---
 
@@ -286,6 +289,76 @@ Without DV's help, the NIC algorithms will probably score **below** 0.786. That 
 
 ---
 
+## 11b. Results of fx9 and fx8 (11 December)
+
+### fx9: finished
+
+| Method (12 scans) | Dice | BIDMC (the hard hospital) |
+|---|---|---|
+| best set it tried, judged with the true answer (a limit) | 0.862 | 0.905 |
+| **ant colony (ours)** | **0.831** | 0.840 |
+| random search | 0.827 | 0.830 |
+| (1+1)-EA | 0.827 | 0.828 |
+| simulated annealing | 0.814 | 0.789 |
+| GA | 0.807 | 0.768 |
+| MedSAM2 (fair, one prompt) | 0.798 | 0.786 |
+| nnU-Net alone | 0.674 | 0.367 |
+
+**In simple words:**
+- **The rule failed.** Ants needed to beat random search by 0.01. They won by only 0.004, the same story as fx5.
+- **Good news: BIDMC is fixed.** In fx5, BIDMC got 0.612; now it gets 0.840. This comes from the stronger nnU-Net (fx6) and the backup search area for scans where nnU-Net finds almost nothing.
+- **We beat MedSAM2 by +0.033**, on 9 of 12 scans. This isn't firm proof yet (significant before the multiple-test correction, not after). Most of the gain comes from 2 scans.
+- **The score is still the limit:** the search tried sets worth 0.862, but the score picked 0.831.
+
+### fx8: only half finished
+
+The first run got stuck after 6 of 12 scans (a memory problem, now fixed by Ahmed). On those 6 scans:
+
+| Algorithm (no DP/DV) | Dice | Best on |
+|---|---|---|
+| **simulated annealing** | **0.837** | 5 of 6 scans |
+| ACS (another ant colony) | 0.805 | 0 |
+| GA | 0.800 | 0 |
+| **our ant colony** | 0.799 | 1 |
+| DE | 0.777 | 0 |
+| PSO | 0.775 | 0 |
+| CMA-ES | 0.746 | 0 |
+| random search | 0.687 | 0 |
+| perfect choice (with the true answer) | 0.938 | – |
+
+**In simple words:**
+- Without DV's help, **simulated annealing beats our ant colony** by about 0.04.
+- To pass, our colony must beat **all 7** others. That's very unlikely now, but the other 6 scans must still run before we can say it officially.
+- SA alone (0.837) gets about what DV got on the same 6 scans in fx4 (0.836).
+
+### How to finish fx8 on Kaggle
+
+| Setting | Value |
+|---|---|
+| Notebook | `fixes/notebooks/fx8_nic_comparison.ipynb` (the **new** version, with Ahmed's fix) |
+| Accelerator | GPU T4 |
+| Internet | On |
+| Input 1 | `v1-1-taskb1` (old nnU-Net, B1) |
+| Input 2 | `nic-ph2-step1` (MedSAM checkpoint and saved scan data) |
+| Input 3 | `fx6-nnunet-strong-runned` (the stronger nnU-Net's maps) |
+| Input 4 | **the stuck fx8 run** (so it skips the 6 finished scans) |
+| Time | about 4–5 h for the remaining 6 scans; about 8–10 h if it starts from zero |
+
+- Before running, open the stuck run's **Output** and check that `fx8_nic/methods_per_run.csv` is there. If it isn't, run without input 4 (it starts from zero).
+- In the log, the line "Resuming from ..." means it found the old results.
+- Watch the RAM number printed after each algorithm. If it keeps growing scan after scan, stop the run.
+
+### What this means for the paper
+
+Three tests (fx5, fx9, and half of fx8) all say the same thing: **the ant colony is not better than simpler search.**
+- The paper's strong points are:
+  - **the label-free score**;
+  - **the full system** (stronger nnU-Net + backup window + prompt search: 0.666 → 0.831 on MedSAM2);
+  - **an honest, fair race** showing that the score, not the search, sets the limit.
+- The paper should **not** claim "ants are the best".
+
+---
+
 ## 12. Should we fix p_hat?
 
 **Yes eventually, but not first.**
@@ -346,9 +419,9 @@ Without DV's help, the NIC algorithms will probably score **below** 0.786. That 
 
 ## 15. Next steps, in order
 
-1. **Run fx8 and fx9** on Kaggle (check them against the real inputs first).
-2. **Read the results and decide the paper's story** (section 11).
-3. **Run fx8b** only if the colony wins in fx8.
+1. ~~Run fx9~~ (done). **Finish fx8** (section 11b).
+2. **Read the results and decide the paper's story** (sections 11 and 11b). So far: "fair benchmark; the score matters more than the search".
+3. **Run fx8b** only if the colony wins in fx8 (unlikely now).
 4. **One time-limited attempt at a better p_hat.**
 5. **Add the 3D baseline.**
 6. **Freeze everything, write the rules, run the final test once** (fresh data, or the 64 held-out scans).

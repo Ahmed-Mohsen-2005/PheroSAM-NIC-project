@@ -631,3 +631,73 @@ Run: locally on CPU (about 1 min), `new_paper/notebooks/fx7_precision_model_runn
 - **What to do with the stalled run:**
   - If its output survives, its 6 scans can be resumed from (same seeds, same code path).
   - If not, fx8 starts again.
+
+## Entry F15 · 11 December 2026 · results of fx9 (N6) and the partial first run of fx8 (N1)
+
+### fx9 (rule F14), finished
+Run: `new_paper/notebooks/fx9-prompt-search-large-runned.ipynb`, Kaggle T4 × 2, 147.6 min, no errors. The code is the version before the 11 December memory fix; that fix changes only memory and logging, so the result stands. Numbers come from the notebook's printed output.
+
+- **Proposer (N4 setup):** DA5 leads on 10 scans. On BIDMC Case09 (DA5 prostate 2.5 mL) and Case12 (0.0 mL), the RUNMC location window takes over, as F13 says.
+- **Precision model V0:** retrained as fx4; development outline AUC 0.900 (fx4: 0.857; the candidates now come from DA5's window).
+
+| Method (12 development scans) | Dice | BIDMC | BMC | HK |
+|---|---|---|---|---|
+| best tried set by true Dice (limit, labels) | 0.862 | 0.905 | 0.808 | 0.874 |
+| **prompt colony (ours)** | **0.831** | 0.840 | 0.799 | 0.853 |
+| random search | 0.827 | 0.830 | 0.800 | 0.851 |
+| (1+1)-EA | 0.827 | 0.828 | 0.799 | 0.853 |
+| simulated annealing | 0.814 | 0.789 | 0.799 | 0.853 |
+| GA | 0.807 | 0.768 | 0.799 | 0.854 |
+| MedSAM2, 3 key slices (vote) | 0.802 | 0.793 | 0.791 | 0.822 |
+| MedSAM2 fair (B3) | 0.798 | 0.786 | 0.791 | 0.817 |
+| nnU-Net DA5 alone | 0.674 | 0.367 | 0.816 | 0.839 |
+
+- **Rule (colony − random search ≥ +0.01, CI above 0):** +0.004 [+0.000, +0.008], better on 6, worse on 5 → **NOT PASSED**.
+- **Reported, no rule:**
+  - Colony − MedSAM2 fair: +0.033 [+0.005, +0.070], better on 9/12, Wilcoxon p 0.012, Holm p 0.085.
+    - Most of it comes from two scans: BIDMC Case12 (0.828 vs 0.618) and HK Case43 (0.828 vs 0.715).
+  - Colony − MedSAM2 vote: +0.029 [−0.001, +0.069], 7/5, Holm p 0.93.
+  - Colony − GA: +0.024; − SA: +0.017; − (1+1)-EA: +0.004. None is significant after Holm.
+  - Friedman p 0.60. Mean ranks: colony 2.46, random search 2.79, (1+1)-EA 3.17, GA 3.17, SA 3.42.
+  - Colony − best tried set by true Dice: −0.032 [−0.046, −0.018], worse on 12/12. Over-optimisation is small (0.004).
+  - GA and SA fail on BIDMC Case12 (0.592, 0.644); the colony (0.828) and (1+1)-EA (0.826) do not.
+
+**Reading:**
+1. **As in fx5, the search method makes little difference.** The colony is first in mean rank, but only 0.004 above random search.
+2. **The proposer change (N4) is what helped.** Compared with fx5:
+   - colony 0.759 → 0.831, BIDMC 0.612 → 0.840;
+   - MedSAM2 fair 0.666 → 0.798 (its key slices now come from DA5 or the location window).
+   - So our lead over MedSAM2 fair shrank from +0.093 to +0.033.
+   - fx5 and fx9 also differ in prompt space (10 → 21 prompts, sets up to 5) and budget (20 → 30 runs). The two changes are not separated.
+3. **The score is still the limit:** the search tried sets worth 0.862 Dice, and the score picked 0.831.
+4. **What can be said (exploratory, development data):** "Label-free MedSAM2 prompt search reaches 0.831 mean Dice on the development scans, +0.033 over MedSAM2 with the fair prompt (not significant after Holm). The colony is not better than random search."
+
+### fx8 (rule F13), first run, NOT finished
+Run: `new_paper/notebooks/fx8-nic-comparison-runned.ipynb`, Kaggle T4 × 2, code before the memory fix (no `trim`).
+- **Tuning:** finished, 2.0 min.
+- **Development scans:** finished 6 of 12 (BMC Case12, BIDMC Case05, HK Case42, BMC Case14, BIDMC Case06, HK Case43). It then stalled on the 7th (BMC Case21), as the F13/F14 amendment describes. The results cell did not run, so **N1 and N4 have no verdict yet**.
+
+Seed means over the 6 finished scans (Dice, 5 seeds, budget 1000, no DP/DV):
+
+| Algorithm | Mean (6 scans) | Best on |
+|---|---|---|
+| SA | **0.837** | 5 |
+| ACS (+ ACO_R) | 0.805 | 0 |
+| GA | 0.800 | 0 |
+| ACO: MMAS + ACO_R (ours) | 0.799 | 1 |
+| DE | 0.777 | 0 |
+| PSO | 0.775 | 0 |
+| CMA-ES | 0.746 | 0 |
+| random search | 0.687 | 0 |
+| perfect per-slice choice (C3, labels) | 0.938 | – |
+
+- For orientation only: on the same 6 scans, fx4's DV got 0.836 and fx4's hybrid 0.834, with B1 as proposer, so this is not the same setup.
+- **N4 so far:** the perfect choice on BIDMC Case05 / Case06 is 0.935 / 0.923. BIDMC Case09 and Case12, the hard ones, are among the missing 6.
+- **Outlook (not a verdict):** N1 needs ACO to beat all 7 algorithms by ≥ +0.01. With SA ahead by 0.038 on 5 of 6 scans, N1 is very unlikely to pass.
+
+### Next
+- **Resume fx8** with the fixed notebook (`fixes/notebooks/fx8_nic_comparison.ipynb`), with the stalled run's output attached.
+  - The old loop wrote `fx8_nic/methods_per_run.csv` after every algorithm, so the 6 finished scans are skipped.
+  - Same seeds and code path. The trim fix does not change results.
+- If that file is missing, run fx8 from scratch.
+- fx8b (N2 / N3 / V0 vs V1) is only needed if the colony does well in fx8. The outlook above says it will not.
