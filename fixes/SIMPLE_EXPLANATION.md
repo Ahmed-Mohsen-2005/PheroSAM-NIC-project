@@ -1,6 +1,6 @@
 # PheroSAM-3D: the fixes and the road to a Springer paper, in simple words
 
-*11 December 2026. Sources: the `fixes` branch only (`fixes/FIXES_LOG.md` F1–F15, `fixes/HANDOFF.md`, `fixes/NIC_REPORT.md`, the run notebooks and outputs in `new_paper/`). Every number comes from those files. All results are on the 12 development scans.*
+*11 December 2026. Sources: the `fixes` branch only (`fixes/FIXES_LOG.md` F1–F17, `fixes/HANDOFF.md`, `fixes/NIC_REPORT.md`, the run notebooks and outputs in `new_paper/`). Every number comes from those files. All results are on the 12 development scans.*
 
 ---
 
@@ -17,7 +17,8 @@
 3. **Fixes fx1–fx6 (done).** A new score works (0.73 → 0.79). Our system beats MedSAM clearly, and simple MedSAM2 (not firmly). The weak part of the score is p_hat. The ant colony always tied.
 4. **fx7 (done).** We tried to improve p_hat. It did not really help, so p_hat stays as it was.
 5. **fx9 (done).** A bigger MedSAM2 prompt search reaches **0.831**, our best label-free result so far. But the ant colony is again **no better than random search**.
-6. **fx8 (half done).** The fair race with no DP or DV. After 6 of 12 scans, **simulated annealing is ahead of our ant colony** (0.837 vs 0.799). The other 6 scans still need to run.
+6. **fx8 (done).** The fair race with no DP or DV. **Simulated annealing beats our ant colony** (0.796 vs 0.772). The colony ties ACS and GA and beats PSO, DE, CMA-ES and random search.
+7. **fx8b (done, Ahmed).** What matters in the colony is p_hat, not the pheromone. Box nudging hurts. The improved p_hat (V1) passed in 3D.
 
 **After that:** decide the paper's story from the results → one final test on unseen scans → write the paper.
 
@@ -120,7 +121,8 @@ Once we have a score, a **search method** finds the answer with the highest scor
 | **fx6** | Does a stronger nnU-Net help? | Yes: 0.674 vs 0.595. BIDMC is still not fixed. |
 | **fx7** | Can we improve p_hat cheaply? | One version looked better at first, but the gain disappeared under a fair check. **p_hat stays as it was.** |
 | **fx9** | Bigger MedSAM2 prompt search, ants vs others | Best result so far: **0.831** (MedSAM2 0.798). Ants tie with random search (0.831 vs 0.827). |
-| **fx8** | Fair race, no DP/DV (half done) | 6 of 12 scans: **SA 0.837**, ants 0.799. Needs the other 6 scans. |
+| **fx8** | Fair race, no DP/DV | **SA 0.796** wins; ants 0.772 tie ACS/GA, beat PSO/DE/CMA-ES/random. |
+| **fx8b** | Which parts of the colony matter? | Only p_hat. Pheromone adds nothing; box nudging hurts. V1 p_hat adopted. |
 
 ---
 
@@ -310,52 +312,58 @@ Without DV's help, the NIC algorithms will probably score **below** 0.786. That 
 - **We beat MedSAM2 by +0.033**, on 9 of 12 scans. This isn't firm proof yet (significant before the multiple-test correction, not after). Most of the gain comes from 2 scans.
 - **The score is still the limit:** the search tried sets worth 0.862, but the score picked 0.831.
 
-### fx8: only half finished
+### fx8: finished (the fair race, no DP/DV)
 
-The first run got stuck after 6 of 12 scans (a memory problem, now fixed by Ahmed). On those 6 scans:
+It continued from the stuck run, and the memory fix worked (RAM stayed flat).
 
-| Algorithm (no DP/DV) | Dice | Best on |
+| Algorithm (12 scans) | Dice | Our colony vs it |
 |---|---|---|
-| **simulated annealing** | **0.837** | 5 of 6 scans |
-| ACS (another ant colony) | 0.805 | 0 |
-| GA | 0.800 | 0 |
-| **our ant colony** | 0.799 | 1 |
-| DE | 0.777 | 0 |
-| PSO | 0.775 | 0 |
-| CMA-ES | 0.746 | 0 |
-| random search | 0.687 | 0 |
-| perfect choice (with the true answer) | 0.938 | – |
+| perfect choice (with the true answer) | 0.919 | – |
+| MedSAM2 (fair, one prompt) | 0.798 | – |
+| **simulated annealing** | **0.796** | **colony loses** (−0.023, on 9 of 12 scans) |
+| ACS (another ant colony) | 0.775 | tie |
+| **our ant colony** | 0.772 | – |
+| GA | 0.769 | tie |
+| PSO | 0.734 | colony wins (12 of 12) |
+| DE | 0.733 | colony wins (11 of 12) |
+| CMA-ES | 0.721 | colony wins (12 of 12) |
+| random search | 0.651 | colony wins (12 of 12) |
 
 **In simple words:**
-- Without DV's help, **simulated annealing beats our ant colony** by about 0.04.
-- To pass, our colony must beat **all 7** others. That's very unlikely now, but the other 6 scans must still run before we can say it officially.
-- SA alone (0.837) gets about what DV got on the same 6 scans in fx4 (0.836).
+- **The rule failed.** Our colony had to beat all 7 others. It beat 4 (PSO, DE, CMA-ES, random search), tied with 2 (ACS, GA), and **lost to simulated annealing**.
+- **Two groups:**
+  - **Top group:** SA, the two ant colonies and GA. These pick one outline per slice directly.
+  - **Bottom group:** PSO, DE, CMA-ES and random search. These turn the choice into numbers and lose. They are also 4–9× slower.
+- **Ants are fastest at the start.** After 200 tries, the two colonies are best (ACS 0.782, ours 0.765, SA 0.720). By 600 tries SA catches up and passes them.
+- **The second rule (N4) passed:** with the stronger nnU-Net, the perfect choice on BIDMC is 0.879 (it was 0.818). So the candidates are good now; choosing among them is the problem.
+- **Choosing outlines doesn't beat MedSAM2 here.** The best (SA, 0.796) is level with MedSAM2 fair (0.798). The prompt search from fx9 is better (0.831), mostly because of one scan, BIDMC Case12 (0.38 here vs 0.83 in fx9).
 
-### How to finish fx8 on Kaggle
+### fx8b (Ahmed, F16): what parts of the colony matter?
 
-| Setting | Value |
-|---|---|
-| Notebook | `fixes/notebooks/fx8_nic_comparison.ipynb` (the **new** version, with Ahmed's fix) |
-| Accelerator | GPU T4 |
-| Internet | On |
-| Input 1 | `v1-1-taskb1` (old nnU-Net, B1) |
-| Input 2 | `nic-ph2-step1` (MedSAM checkpoint and saved scan data) |
-| Input 3 | `fx6-nnunet-strong-runned` (the stronger nnU-Net's maps) |
-| Input 4 | **the stuck fx8 run** (so it skips the 6 finished scans) |
-| Time | about 4–5 h for the remaining 6 scans; about 8–10 h if it starts from zero |
+| Remove this part | Dice | Matters? |
+|---|---|---|
+| nothing (full colony) | 0.772 | – |
+| pheromone (the "memory" of ants) | 0.769 | **no** |
+| MMAS limits | 0.769 | **no** |
+| heuristic (p_hat guiding the ants) | 0.730 | **yes, a lot** |
+| box nudging | **0.792** | removing it **helps** |
 
-- Before running, open the stuck run's **Output** and check that `fx8_nic/methods_per_run.csv` is there. If it isn't, run without input 4 (it starts from zero).
-- In the log, the line "Resuming from ..." means it found the old results.
-- Watch the RAM number printed after each algorithm. If it keeps growing scan after scan, stop the run.
+- What makes the colony work is **p_hat**, not the pheromone.
+- **Box nudging hurts.** It makes the score look better, not the real result.
+- **The perfect score test:** with the true answer as the score, every method gains about 0.05–0.12. **The score is the limit, not the search.**
+- **The improved p_hat (V1) passed its test in 3D** (+0.014, on 9 of 12 scans), so it is used for the final test. It passed only narrowly.
 
 ### What this means for the paper
 
-Three tests (fx5, fx9, and half of fx8) all say the same thing: **the ant colony is not better than simpler search.**
-- The paper's strong points are:
-  - **the label-free score**;
-  - **the full system** (stronger nnU-Net + backup window + prompt search: 0.666 → 0.831 on MedSAM2);
-  - **an honest, fair race** showing that the score, not the search, sets the limit.
-- The paper should **not** claim "ants are the best".
+All the tests now agree (fx3, fx4, fx5, fx8, fx8b, fx9):
+1. **The ant colony is not the best nature-inspired method.** It ties with ACS and GA, loses to SA, and beats PSO, DE, CMA-ES and random search.
+2. **The score, not the search, sets the limit.** Perfect choice 0.919 vs best search 0.796.
+3. **The best system** is the MedSAM2 prompt search with our label-free score (fx9: **0.831**, MedSAM2 alone 0.798).
+
+**The honest paper story:**
+> "A fair benchmark of nature-inspired algorithms for choosing foundation-model segmentations without labels. Methods that choose directly (SA, ACO, GA) beat methods that encode the choice as numbers (PSO, DE, CMA-ES). But the learned score, not the optimiser, is the bottleneck."
+
+This is a real, publishable finding. The paper must **not** claim "ants are the best".
 
 ---
 
@@ -419,13 +427,12 @@ Three tests (fx5, fx9, and half of fx8) all say the same thing: **the ant colony
 
 ## 15. Next steps, in order
 
-1. ~~Run fx9~~ (done). **Finish fx8** (section 11b).
-2. **Read the results and decide the paper's story** (sections 11 and 11b). So far: "fair benchmark; the score matters more than the search".
-3. **Run fx8b** only if the colony wins in fx8 (unlikely now).
-4. **One time-limited attempt at a better p_hat.**
-5. **Add the 3D baseline.**
-6. **Freeze everything, write the rules, run the final test once** (fresh data, or the 64 held-out scans).
-7. **Write the paper.**
+1. ~~Run fx8, fx8b and fx9~~ (all done, section 11b).
+2. **Decide the paper's story** (section 11b): "fair NIC benchmark; the score matters more than the search; best system = prompt search".
+3. ~~A better p_hat~~ (done: V1 passed in fx8b).
+4. **Add the 3D baseline** (if time allows).
+5. **Freeze everything, write the rules, run the final test once** (fresh data, or the 64 held-out scans).
+6. **Write the paper.**
 
 ---
 

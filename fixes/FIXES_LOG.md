@@ -765,3 +765,69 @@ Budget 600, 3 seeds × 12 scans. Reported, no rule.
   - The population/trajectory methods that use the heuristic or a good start (SA, ACS, ACO, GA) form the top group.
   - The continuous-encoding methods (PSO, CMA-ES, DE) are clearly worse on this discrete problem.
 - **Not decided here:** whether the final method drops nudging. That needs a written rule before the final test. These are development-scan results, and the ablation rule only says which parts to keep.
+
+## Entry F17 · 11 December 2026 · results of fx8 (N1 + N4), complete run (rules F13)
+
+**Run:**
+- `new_paper/notebooks/nic-fx8-rerun.ipynb`, the fixed notebook (commit 635752e), Kaggle T4.
+- It resumed from the stalled first run (F15): "Resuming from …/fx8-nic-comparison-runned/fx8_nic/methods_per_run.csv".
+  - The 6 finished scans, and the ACO, ACS, GA and DE runs on BMC Case21, came from the first run.
+  - The rest ran in 236 min, with RAM flat at 4.0–4.5 GB.
+- 480 of 480 runs (8 algorithms × 5 seeds × 12 scans), budget 1000.
+- Outputs are in `new_paper/outputs/fx8_rerun/results/fx8_nic/`.
+- I recomputed the means and the SA − ACO difference from `methods_per_run.csv`; they match `summary.md`.
+
+### Results (12 development scans, seed means)
+| Method | Dice | BIDMC | BMC | HK |
+|---|---|---|---|---|
+| perfect per-slice choice (C3, labels) | 0.919 | 0.879 | 0.946 | 0.933 |
+| MedSAM2, 3 key slices (vote) | 0.802 | 0.793 | 0.791 | 0.822 |
+| MedSAM2 fair (B3) | 0.798 | 0.786 | 0.791 | 0.817 |
+| **SA** | **0.796** | 0.688 | 0.825 | 0.874 |
+| ACS (+ ACO_R) | 0.775 | 0.671 | 0.808 | 0.845 |
+| **ACO: MMAS + ACO_R (ours)** | 0.772 | 0.674 | 0.802 | 0.841 |
+| GA | 0.769 | 0.664 | 0.794 | 0.849 |
+| PSO | 0.734 | 0.621 | 0.762 | 0.818 |
+| DE | 0.733 | 0.607 | 0.763 | 0.830 |
+| CMA-ES | 0.721 | 0.611 | 0.744 | 0.808 |
+| nnU-Net DA5 alone | 0.674 | 0.367 | 0.816 | 0.839 |
+| random search | 0.651 | 0.551 | 0.633 | 0.770 |
+| greedy path (no search) | 0.537 | 0.416 | 0.514 | 0.681 |
+
+### Rules
+- **N1 (ACO − each, ≥ +0.01, CI above 0, ≥ 8/12, against all 7): NOT PASSED.**
+
+  | ACO − | Difference | CI | Better / worse | Holm p | Passed |
+  |---|---|---|---|---|---|
+  | PSO | +0.039 | [+0.024, +0.057] | 12/0 | 0.003 | yes |
+  | DE | +0.039 | [+0.021, +0.061] | 11/1 | 0.004 | yes |
+  | CMA-ES | +0.051 | [+0.039, +0.065] | 12/0 | 0.003 | yes |
+  | random search | +0.121 | [+0.081, +0.166] | 12/0 | 0.003 | yes |
+  | GA | +0.003 | [−0.010, +0.019] | 5/7 | 1.00 | no |
+  | ACS | −0.003 | [−0.010, +0.005] | 5/7 | 0.68 | no |
+  | SA | **−0.023** | [−0.039, −0.010] | 3/9 | 0.028 | no (SA is better) |
+
+- **N4 (perfect choice on BIDMC ≥ 0.868): PASSED (0.879; fx4 0.818).** The candidates on BIDMC are now good enough. ACO's BIDMC mean is 0.674.
+
+### Reported, no rule
+- **Friedman** (CD 3.03):
+  - at 1000: SA 1.42, ACS 2.83, ACO 3.00, GA 3.08, PSO 5.67, DE 5.75, CMA-ES 6.58, random search 7.67 (p = 4.4e-12);
+  - at 200: ACS 1.50, ACO 1.75, SA 3.42, GA 4.33, …
+  - So the two colonies lead early (Dice at 200: ACS 0.782, ACO 0.765, SA 0.720). SA overtakes them by 600 (0.781).
+- **ACO over-optimises:** Dice 0.774 at 600 → 0.772 at 1000. Over-optimisation 0.021 is the largest of all algorithms (SA 0.011).
+- **Time:** ACO, ACS and SA use about 13–15 s per run; PSO, DE and CMA-ES use 56–114 s, because their continuous encodings nudge every slice.
+- **BIDMC Case12** (location window): every algorithm gets 0.32–0.42, perfect choice 0.752. fx9's prompt colony reached 0.828 on this scan, MedSAM2 fair 0.618.
+- **No algorithm beats MedSAM2 fair here:**
+  - SA 0.796 vs 0.798. On BIDMC Case05 / Case06, MedSAM2 fair (0.859 / 0.858) is above every algorithm.
+  - Leaving out Case12: SA 0.833, ACO 0.808.
+
+### Reading (together with F15 and F16)
+1. **The ant colony is not the best NIC method.**
+   - SA is significantly better at the full budget.
+   - ACS and GA tie with ACO.
+   - ACO is clearly better than PSO, DE, CMA-ES and random search, the continuous-encoding methods, which also cost 4–9× more time.
+2. **Early-budget advantage:** the colonies are best at 200 evaluations (rank 1.5–1.75), but not significantly better than SA or GA at CD 3.03.
+3. **Same conclusion as fx3, fx4, fx5, fx8b-N3 and fx9:** the learned fitness, not the optimiser, sets the limit.
+   - Perfect choice 0.919 vs best search 0.796.
+   - With the true-Dice fitness, every method gains about 0.05–0.12 (F16).
+4. **Best label-free system on the development scans:** fx9's MedSAM2 prompt search (0.831). The outline-selection system (best: SA 0.796) does not beat MedSAM2 fair (0.798).
