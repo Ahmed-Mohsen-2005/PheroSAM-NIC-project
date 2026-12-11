@@ -701,3 +701,67 @@ Seed means over the 6 finished scans (Dice, 5 seeds, budget 1000, no DP/DV):
   - Same seeds and code path. The trim fix does not change results.
 - If that file is missing, run fx8 from scratch.
 - fx8b (N2 / N3 / V0 vs V1) is only needed if the colony does well in fx8. The outlook above says it will not.
+
+## Entry F16 · 11 December 2026 · results of fx8b (N2 ablation, N3 robustness, V0 vs V1), rules F13
+
+**Run:**
+- Kaggle T4 × 2, finished in 377 min with no errors and no stop by the time guard.
+- The code is identical to `fixes/notebooks/fx8b_nic_ablation.ipynb` (commit 635752e, with the memory fix).
+- RAM stayed at 3.8–4.1 GB for the whole run, so the memory fix works.
+- Saved as `new_paper/notebooks/fx8b-nic-ablation-runned.ipynb`.
+- **Setup checks:**
+  - Part A: 72 scans in 8.1 min.
+  - Precision model V0: development outline AUC 0.900 (fx4: 0.857).
+  - V1: AUC 0.901.
+  - Lead map: DA5 on 10 development scans, the location window on BIDMC Case09 (2.5 mL) and Case12 (0.0 mL).
+
+### N2: ablation of the ant colony
+Budget 1000, 5 seeds × 12 scans. Friedman p = 1.2e-6, critical difference 1.76.
+
+| Variant | Mean Dice | Mean rank | Dice cost | Rank cost | Part kept by the rule |
+|---|---|---|---|---|---|
+| ACO full | 0.772 | 2.75 | – | – | – |
+| no pheromone (α = 0) | 0.769 | 3.17 | 0.003 | 0.42 | **no** |
+| no heuristic (flat p̂, γ = 0) | 0.730 | 4.75 | 0.043 | 2.00 | **yes** |
+| Ant System update (no MMAS limits) | 0.769 | 3.25 | 0.004 | 0.50 | **no** |
+| no ACO_R nudging | **0.792** | **1.08** | −0.019 | −1.67 | **no** (removing it helps) |
+
+- **By the rule, only the heuristic (p̂) is a part worth keeping.**
+- Pheromone and the MMAS limits make no measurable difference.
+- Box nudging **lowers** Dice by 0.019 with the learned fitness. This is over-optimisation: the nudges raise F, not the true Dice.
+
+### N3: robustness to the fitness
+Budget 600, 3 seeds × 12 scans. Reported, no rule.
+
+| Algorithm | Learned fitness (V0) | True-Dice fitness (labels) | Gap | Over-opt (learned) |
+|---|---|---|---|---|
+| SA | **0.784** | **0.896** | 0.112 | 0.009 |
+| ACO: MMAS + ACO_R (ours) | 0.778 | 0.881 | 0.104 | **0.022** (largest) |
+| ACS (+ ACO_R) | 0.777 | 0.895 | 0.118 | 0.016 |
+| GA | 0.754 | 0.831 | 0.078 | 0.011 |
+| CMA-ES | 0.719 | 0.768 | 0.049 | 0.010 |
+| PSO | 0.718 | 0.787 | 0.069 | 0.008 |
+| DE | 0.700 | 0.763 | 0.063 | 0.015 |
+| random search | 0.640 | 0.686 | 0.046 | 0.008 |
+
+- **Mean Friedman ranks, critical difference 3.03:**
+  - learned fitness (p = 7.5e-12): SA 1.92, ACS 2.33, ACO 2.42, GA 3.75, PSO 5.58, CMA-ES 5.83, DE 6.50, random search 7.67;
+  - true-Dice fitness (p = 3.3e-14): ACS 1.50, SA 1.92, ACO 2.58, GA 4.08, …
+- **SA, ACS and ACO are tied at the top** (rank differences well below the critical difference). All three are clearly better than PSO, CMA-ES, DE and random search.
+- **The ant colony is not the best single method, and it over-optimises the most.**
+- With the true-Dice fitness every method gains about 0.05–0.12 Dice (the ant colony 0.10). As in fx3 / fx4, **the learned fitness, not the optimiser, is the main limit.**
+
+### V0 vs V1 (full ACO, same seeds and budget as N2)
+- V1 − V0 = **+0.014** [0.001, 0.036], p = 0.043, better on 9 of 12 scans.
+- **Rule passed: V1 is adopted for the final test.**
+- **Caveat:** the lower end of the CI is only 0.001 above zero, so this is a narrow pass. It is the proper test that F12 asked for (true 3D Dice), not fx7's flawed per-slice measure.
+
+### What this means (my reading, not a rule)
+- **The method:**
+  - A plain ant colony with the p̂ heuristic and **no box nudging** is the best colony variant here.
+  - The pheromone adds little on these 12 scans.
+  - An honest NIC paper has to say so.
+- **The comparison:**
+  - The population/trajectory methods that use the heuristic or a good start (SA, ACS, ACO, GA) form the top group.
+  - The continuous-encoding methods (PSO, CMA-ES, DE) are clearly worse on this discrete problem.
+- **Not decided here:** whether the final method drops nudging. That needs a written rule before the final test. These are development-scan results, and the ablation rule only says which parts to keep.
