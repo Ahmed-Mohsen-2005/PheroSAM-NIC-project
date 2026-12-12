@@ -85,3 +85,13 @@ Rebuild with `python fixes/code/build_fx7_notebook.py`. The run is saved as `new
 - **Rebuild:** `python fixes/code/build_nic_notebooks.py`.
 - **Tested:** each was tested end to end only on synthetic stand-ins (no real data, MedSAM or MedSAM2), so the real runs are the first real check.
 - **No DP / DV:** in all three, `dp_viterbi_idx` raises an error if anything calls it.
+
+## fx11: the exact method (DV) vs nature-inspired search, without nudging (GPU only for Part A; rules FIXES_LOG F19)
+
+| Notebook | What it answers | Inputs on Kaggle | Time |
+|---|---|---|---|
+| `notebooks/fx11_reference_dv_nic.ipynb` | **E1:** does any search beat DV on the per-slice choice? **E2:** how fast does each method's Dice fall as the score gets worse (controlled noise on the true score)? **E3:** does a consensus output help (exact forward–backward vs the colony's elite vote)? **E4:** does a cautious score (κ) help? | `v1-1-taskb1`, `nic-ph2-step1`, the finished **fx6** notebook | not measured (my estimate < 1.5 h; only Part A uses the GPU) |
+
+- **Tested:** end to end on synthetic stand-ins (no real data).
+- **Checked:** the forward–backward marginals match brute-force enumeration on small random chains (error < 1e-14).
+- **Settings:** every choice (κ, τ, tuning) is made on the weakened RUNMC scans; the 12 development scans are only used for reporting.

@@ -915,3 +915,55 @@ Budget 600, 3 seeds × 12 scans. Reported, no rule.
   - the test-set code was run on a case list built like the real one: it gives 74 held-out, 10 excluded, 64 test (BMC 24, I2CVB 17, UCL 11, BIDMC 6, HK 6), and shards of 22 / 21 / 21 covering every scan once;
   - `fx10_report` was run end to end on fake shard files made from fx8's output.
 - **Not tested:** nothing touched real test data or a GPU. fx10_0 stops at once if v1.3's scan order is not reproduced, or if fx6's saved model is missing.
+## Entry F19 · 12 December 2026 · rules for fx11 (reference setup: exact DV vs NIC without nudging, score-error study, consensus, cautious score), written before any run
+
+**Why fx11:**
+- fx8 / fx8b ran the NIC algorithms without DV, so we don't know how they compare with the exact method in the same setup.
+- fx8b showed box nudging hurts (−0.019), so fx11 drops it.
+- The question for the journal paper: on the per-slice choice, can any search beat DV, and how does each one react to errors in the score?
+- fx11 also tests two cheap ideas against over-optimisation (consensus output, cautious score).
+- **Expectation, stated before the run:** DV ≥ every NIC algorithm on F, and no NIC algorithm beats DV on Dice except by luck. If so, the per-slice choice is DV's job, and the NIC must work on the black-box parts (fx12: ants over MedSAM2 prompts + DV inside).
+
+**Setup (fixed, same as fx8b unless stated):**
+- DA5 proposer with the RUNMC location window (F13), C3 candidates.
+- **No box nudging** anywhere (`refine=False`), so after Part A everything is CPU work.
+- **Fitness: V1** (adopted in F16), κ = w_shape = λ_tr = 0, smoothness 0.1.
+- DV = fx4's Dinkelbach + Viterbi.
+- **NIC algorithms:** ACO (MMAS, no DP seed), ACS, GA, SA, random search.
+  - PSO, DE and CMA-ES are left out: they were clearly worst in fx8, and their position-in-list encoding is disputed.
+  - All start from the greedy path. Equal tuning as fx8 (6 configurations, weakened RUNMC, F only), now without nudging in both tuning and runs, and with the out-of-fold **V1** models.
+- **Budget:** 1000 evaluations, 5 seeds; readouts at 200 / 600 / 1000.
+
+**Selection data:** every choice (τ, κ, tuning) is made on the **30 weakened RUNMC scans**, with out-of-fold V1 models and RUNMC labels. The 12 development scans are used only to report and to apply the rules below. Held-out scans and Prostate158 are not touched.
+
+### E1: DV vs NIC (12 development scans; reported, no rule)
+- Dice, HD95 and F for:
+  - DV, the 5 algorithms, the greedy path;
+  - the perfect per-slice choice;
+  - DV with the true score (true precision, true volume);
+  - MedSAM2 fair / vote, DA5 alone.
+- NIC − DV comparisons (bootstrap CI, Wilcoxon + Holm).
+- **DV optimality check:** the share of NIC runs whose F is higher than DV's F (by more than 1e-6). DV is exact for D̂ alone; with the smoothness term the Dinkelbach steps are a fixed-point scheme, so this is measured, not assumed.
+
+### E2: score-error study (12 development scans; reported, no rule)
+- **Fitness:** the true score with noise. Each outline's precision is p + σ·ε, clipped to [0, 1], with ε ~ N(0, 1) **fixed per outline** (like a learned model's error, not new noise at every evaluation). Volume = true volume.
+- **Levels:** σ ∈ {0, 0.05, 0.1, 0.2, 0.3}, 3 noise seeds (the algorithm seed equals the noise seed).
+- **Methods:** DV and the 5 algorithms. True Dice at 200 / 600 / 1000 evaluations.
+- **Reference marker:** V1's real error on the development outlines (std of p̂ − p, and their correlation).
+- **What it shows:** how each method's Dice falls as the score gets worse, i.e. who over-optimises.
+
+### E3: consensus output
+- **DV-FB (exact consensus):** forward–backward on DV's final linearised chain at temperature τ. Each slice's expected mask is the sum of the outlines weighted by their marginal probability; voxels ≥ 0.5 are kept.
+- **Elite consensus for each NIC algorithm:** the 50 best distinct solutions it evaluated, weighted by exp((F − F_max)/τ), voxel vote ≥ 0.5.
+- **τ choice:** τ ∈ {0.002, 0.005, 0.01, 0.02, 0.05}, chosen on weakened RUNMC by mean true Dice (DV-FB with κ = 0; for each algorithm, its seed-0 run). Ties within 0.002 go to the smallest τ.
+- **Rule E3:** DV-FB is adopted for fx12 if DV-FB − DV ≥ +0.01 mean Dice, CI above 0, better on ≥ 8 of 12.
+- **Reported:** each algorithm's consensus − its own best solution, and the best colony consensus − DV-FB (the fair comparison for "does the colony's population help beyond the exact method").
+
+### E4: cautious score
+- **κ choice:** κ ∈ {0, 0.25, 0.5, 1.0} (p̂ = mean − κ × spread of V1's 5 bagged models), chosen on weakened RUNMC by DV's true Dice. Ties within 0.002 go to the smallest κ.
+- **Rule E4:** if κ* > 0, it is adopted if DV(κ*) − DV(κ = 0) ≥ +0.01 mean Dice on the development scans, CI above 0, better on ≥ 8 of 12. If κ* = 0, there is nothing to adopt.
+
+### Stated limits
+- The development scans have been used many times since F9; these results are exploratory.
+- E2's noise is independent between outlines. A real model's errors are correlated (e.g. a whole hospital is over-estimated), so E2 is a controlled study, not a copy of V1's errors.
+- The weakened RUNMC copies are synthetic damage; choices made on them may not carry over.

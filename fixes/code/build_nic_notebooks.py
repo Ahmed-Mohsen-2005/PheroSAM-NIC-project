@@ -4,6 +4,7 @@ Builds the NIC-only GPU notebooks (rules: fixes/FIXES_LOG.md, entries F13 and F1
   fixes/notebooks/fx8_nic_comparison.ipynb      N1 (8 nature-inspired optimisers, no DP/DV) + N4 (DA5 proposer + fallback window)
   fixes/notebooks/fx8b_nic_ablation.ipynb       N2 (ant-colony ablation) + N3 (learned vs true fitness) + V0 vs V1 precision model
   fixes/notebooks/fx9_prompt_search_large.ipynb N6 (larger MedSAM2 prompt search)
+  fixes/notebooks/fx11_reference_dv_nic.ipynb   F19: exact DV vs NIC without nudging, score-error study, consensus, cautious score
 
 Every notebook reuses fx4's cells (setup, MedSAM2 runs, problem builder, bank, new score) with small patches, and
 removes every DP / DV path: the DV code is cut out and `dp_viterbi_idx` raises an error if anything calls it.
@@ -949,11 +950,13 @@ print(f"Done in {info['minutes']} min")
 """
 
 
-def shared_setup(title, out_name):
-    """Setup, fx4 settings, DA5 + fallback, MedSAM2 runs, Part A (bank with areas), Part B (score without DV, model)."""
+def shared_setup(title, out_name, nic_set=None, score=None, score_title=None):
+    """Setup, fx4 settings, DA5 + fallback, MedSAM2 runs, Part A (bank with areas), Part B (score without DV, model).
+    fx11 passes the DV-enabled versions of the settings and score cells."""
+    nic_set, score = nic_set or NIC_SET, score or SCORE
     return [md(title)] + setup_cells(out_name) + [
         md("## 9 · Settings: fx4's (unchanged) and the NIC-only ones (FIXES_LOG F13 / F14, written before running)"),
-        code(SETTINGS_FX4), code(NIC_SET),
+        code(SETTINGS_FX4), code(nic_set),
         md(r"""
 ## 10 · N4: the DA5 proposer and the fallback window
 
@@ -962,8 +965,8 @@ The development scans use fx6's DA5 nnU-Net map as the lead map: it sets the sea
         code(DA5_CELL),
         md("## 11 · MedSAM2 from 3 key slices (fx4, unchanged)"), code(MEDSAM2_RUNS),
         md("## 12 · Part A: problems, label-free features, the bank (fx4; the bank now stores outline areas)"), code(PART_A),
-        md("## 13 · Part B: the new score F and the shape prior (fx4, with the DV solver removed), and the precision model V0"),
-        code(SCORE), code(MODEL_CELL)]
+        md(score_title or "## 13 · Part B: the new score F and the shape prior (fx4, with the DV solver removed), and the precision model V0"),
+        code(score), code(MODEL_CELL)]
 
 
 nic_cells = [md(r"""
@@ -997,3 +1000,299 @@ if __name__ == "__main__":                    # fx10's builder imports the piece
         md("## 16 · Run over the 12 development scans"), code(RUN9),
         md("## 17 · Results and the N6 rule"), code(RESULTS9)],
         "fx9_prompt_search_large.ipynb")
+
+
+
+# =================================================================================================
+# fx11: reference setup (exact DV vs NIC without nudging, score-error study, consensus, cautious score), rules F19
+# =================================================================================================
+NIC_SET11 = patch(NIC_SET, 'def dp_viterbi_idx(P):\n    raise RuntimeError("NIC-only notebook: DP / DV must not be used")       # any hidden DP use stops the run\n'
+                           'def dp_viterbi(P, rng=None, budget=None):\n    raise RuntimeError("NIC-only notebook: DP / DV must not be used")\n', "")
+SCORE_DV = cell_with(FX4, "class NewScore:")              # fx4's score cell, with DV (Dinkelbach + Viterbi) kept
+TUNING11 = patch(TUNING, "NewScore(m_f, g_f, **SETTINGS_F).attach(P)", "v1_score(0.0, *FOLD_V1[FOLD_OF[case]]).attach(P)")
+
+FX11_TITLE = r"""
+# PheroSAM-3D fixes, notebook 11: the exact method (DV) against nature-inspired search, without box nudging (12 development scans)
+
+**Rules:** `fixes/FIXES_LOG.md`, entry F19, written before running.
+
+**Why:** on the per-slice choice (one outline or none per slice, from a fixed list), DV is an exact solver, so a search can only beat it by luck. This notebook measures that directly, in the setup the paper will use (DA5 proposer with the fallback window, C3 candidates, precision model **V1**, **no box nudging**, which fx8b showed hurts). It also tests two cheap ideas against over-optimisation.
+
+- **E1:** DV vs ACO, ACS, GA, SA and random search (budget 1000, 5 seeds), and how often a search finds a higher score than DV.
+- **E2:** a controlled score-error study: the true score plus fixed noise of size σ (0 to 0.3). How fast does each method's Dice fall?
+- **E3:** consensus output: exact forward–backward marginals on DV's chain (DV-FB), and each algorithm's vote over its 50 best solutions.
+- **E4:** a cautious score (p̂ minus κ × the spread of the 5 bagged models).
+
+Every choice (τ, κ, tuning) is made on the 30 weakened RUNMC scans with out-of-fold models. The development scans are only used for reporting and the F19 rules.
+
+**How to run on Kaggle:**
+- GPU T4, Internet on.
+- Inputs: `v1-1-taskb1`, `nic-ph2-step1` and the finished **fx6** notebook (as fx8).
+- Save & Run All.
+- **Time:** not measured. Only Part A needs the GPU (about 8 min in fx8b); everything after it is fast CPU work. My estimate is under 1.5 h.
+- Send back the saved notebook and the folder `fx11_ref/`.
+"""
+
+FX11_SET = r"""
+# ---- fx11 settings (FIXES_LOG F19, written before running) ----
+ALGOS11 = [ACO, "ACS (+ ACO_R)", "GA", "SA", "random search"]       # PSO, DE, CMA-ES left out (F19)
+NIC = {k: v for k, v in NIC.items() if k in ALGOS11}
+SIGMAS, NOISE_SEEDS = [0.0, 0.05, 0.1, 0.2, 0.3], [0, 1, 2]           # E2: noise sizes and seeds
+TAUS, KAPPAS = [0.002, 0.005, 0.01, 0.02, 0.05], [0.0, 0.25, 0.5, 1.0] # E3 temperatures, E4 caution levels
+ELITE_K, TIE11 = 50, 0.002                                            # elite set size; ties go to the smallest value
+from scipy.special import logsumexp
+
+# V1 models trained without each RUNMC fold (for choices on the weakened RUNMC scans)
+FOLD_V1 = {f: (BagV1(BANK_V1[(BANK_V1.role != "dev") & (BANK_V1.fold != f)]), FOLD_MODELS[f][1]) for f in FOLD_MODELS}
+def v1_score(kappa=0.0, model=None, g=None):
+    '''The fitness used in fx11: the new score with V1's p_hat (kappa > 0: cautious, mean - kappa x spread).'''
+    return NewScoreV1(MODEL_V1 if model is None else model, G_SCALE if g is None else g, **dict(SETTINGS_F, kappa=kappa))
+
+class NoisyTrue(TrueScore):
+    '''E2: true precision + sigma x eps, eps ~ N(0, 1) fixed per outline (seeded by outline id), clipped to [0, 1]; true volume.'''
+    def __init__(self, sigma, seed):
+        super().__init__(); self.sigma, self.seed = sigma, seed
+    def predict(self, pairs):
+        for t, r in pairs:
+            r = int(r)
+            if r not in self.p_hat:
+                e = np.random.default_rng([self.seed, r]).normal() if self.sigma > 0 else 0.0
+                self.p_hat[r] = float(np.clip(true_precision(self.P, r, t) + self.sigma * e, 0.0, 1.0))
+
+def dv_mask(P):
+    '''DV's answer under the attached score: (mask, F).'''
+    path = dv_idx(P); path = np.zeros(P.L, int) if path is None else path
+    ids = P.resolve(path[None])[0]
+    return P.ids_to_mask(ids), float(P.fitness(ids[None])[0])
+
+def dv_linear(P):
+    '''DV path and its final linearised slice scores U (same formula as dv_idx, at the converged Dinkelbach values).'''
+    dv, L, nmax = P.dv, P.L, P.nmax; E = nmax; tt = np.arange(L)
+    path = dv_idx(P); path = np.zeros(L, int) if path is None else path
+    a, p = dv["area"][tt, path], dv["prec"][tt, path]
+    Dk = a.sum() + P.scorer.G; lam = 2 * (p * a).sum() / Dk
+    U = np.full((L, nmax + 1), -np.inf); U[:, 0] = 0.0; U[:, E] = 0.0
+    U[:, 1:nmax] = np.where(dv["ok"], (2 * dv["prec"] - lam) * dv["area"] / Dk, -np.inf)[:, 1:]
+    return path, U
+
+def fb_marginals(P, U, tau):
+    '''Forward-backward on DV's chain at temperature tau: probability of every state (before / outline j / after) per slice.'''
+    T = P.dv["T"]; L, S = U.shape; E = S - 1
+    with np.errstate(all="ignore"):
+        a = np.full(S, -np.inf); a[0] = 0.0; alphas = []
+        for t in range(L):
+            a = logsumexp(a[:, None] + T[t] / tau, axis=0) + U[t] / tau; alphas.append(a)
+        logZ = logsumexp(a + T[L][:, E] / tau)
+        b = T[L][:, E] / tau; marg = np.zeros((L, S))
+        for t in range(L - 1, -1, -1):
+            marg[t] = np.exp(alphas[t] + b - logZ)
+            if t > 0: b = logsumexp(T[t] / tau + (U[t] / tau + b)[None, :], axis=1)
+    return np.nan_to_num(marg)
+
+def soft_mask(P, weights):
+    '''weights[t] = {outline id: weight}; keeps the voxels whose total weight is >= 0.5.'''
+    vol = np.zeros(P.gt.shape, np.float32)
+    for t, w in enumerate(weights):
+        d = P.d_of[t]
+        for r, x in w.items():
+            if r and x > 1e-6:
+                rec = P.recs[r]; h, w_ = rec.arr.shape
+                vol[d, rec.y0:rec.y0 + h, rec.x0:rec.x0 + w_] += x * rec.arr
+    return vol >= 0.5
+
+def dv_fb_mask(P, tau):
+    _, U = dv_linear(P); marg = fb_marginals(P, U, tau)
+    return soft_mask(P, [{P.cand_ids[t][j]: marg[t, j] for j in range(1, min(P.n[t], P.nmax))} for t in range(P.L)])
+
+def elite_mask(P, elite, tau):
+    '''Vote of the best distinct solutions, weighted by exp((F - F_max) / tau).'''
+    if not elite: return np.zeros(P.gt.shape, bool)
+    f = np.array([x for _, x in elite]); w = np.exp((f - f.max()) / tau); w /= w.sum()
+    weights = [dict() for _ in range(P.L)]
+    for (ids, _), x in zip(elite, w):
+        for t, r in enumerate(ids):
+            if r: weights[t][r] = weights[t].get(r, 0.0) + x
+    return soft_mask(P, weights)
+
+def run_rec(P, name, sd, budget):
+    '''run_one without nudging, also keeping the ELITE_K best distinct solutions the algorithm evaluated.'''
+    seen, fit = {}, P.fitness
+    def rec(ids):
+        f = fit(ids)
+        for row, x in zip(np.atleast_2d(ids), f):
+            k = tuple(int(v) for v in row)
+            if x > seen.get(k, -np.inf): seen[k] = float(x)
+        return f
+    P.fitness = rec
+    try: row = run_one(P, name, sd, budget, refine=False)
+    finally: P.fitness = fit
+    return row, sorted(seen.items(), key=lambda kv: -kv[1])[:ELITE_K]
+
+def pick(sel, what):
+    '''Best value by mean true Dice on the weakened RUNMC scans; ties within TIE11 go to the smallest value.'''
+    m = sel[sel.what == what].groupby("value").dice.mean()
+    return float(min(v for v, x in m.items() if x >= m.max() - TIE11)), m
+print("fx11 ready |", len(NIC), "algorithms:", list(NIC), "| sigmas", SIGMAS, "| taus", TAUS, "| kappas", KAPPAS)
+"""
+
+RUN11_SELECT = r"""
+t0 = time.time(); SEL = []
+sel_cases = [c for c in sorted(WEAK_P) if WEAK_P[c].feasible]
+for case in sel_cases:
+    P = WEAK_P[case]; m_f, g_f = FOLD_V1[FOLD_OF[case]]
+    for kap in KAPPAS:                                                  # E4: kappa, by DV's true Dice
+        v1_score(kap, m_f, g_f).attach(P)
+        SEL.append(dict(case=case, what="kappa", value=kap, dice=dice3d(dv_mask(P)[0], P.gt)))
+    v1_score(0.0, m_f, g_f).attach(P)
+    for tau in TAUS:                                                    # E3: tau for DV-FB
+        SEL.append(dict(case=case, what="tau DV-FB", value=tau, dice=dice3d(dv_fb_mask(P, tau), P.gt)))
+    for name in NIC:                                                    # E3: tau for each algorithm's elite vote (seed 0)
+        _, el = run_rec(P, name, 0, BUDGET_N1)
+        for tau in TAUS: SEL.append(dict(case=case, what=f"tau {name}", value=tau, dice=dice3d(elite_mask(P, el, tau), P.gt)))
+SEL = pd.DataFrame(SEL); SEL.to_csv(OUT / "selection_weak_runmc.csv", index=False)
+KAPPA_STAR, mk = pick(SEL, "kappa"); TAU_DV, mt = pick(SEL, "tau DV-FB"); TAU_EL = {n: pick(SEL, f"tau {n}")[0] for n in NIC}
+print(f"Choices on {len(sel_cases)} weakened RUNMC scans ({(time.time() - t0) / 60:.1f} min):")
+print("  kappa (DV Dice):", mk.round(4).to_dict(), "-> kappa* =", KAPPA_STAR)
+print("  tau for DV-FB:", mt.round(4).to_dict(), "-> tau =", TAU_DV)
+for n in NIC: print(f"  tau for {n}'s elite vote:", pick(SEL, f"tau {n}")[1].round(4).to_dict(), "->", TAU_EL[n])
+"""
+
+RUN11_DEV = r"""
+t0 = time.time(); ROWS11, REFS11 = [], []; STOPPED = False
+DVFB = f"DV-FB consensus (tau {TAU_DV})"; DVK = f"DV, cautious score (kappa {KAPPA_STAR})"
+for k in interleave(dev_list):
+    ts = time.time(); P, M = DEV_P[k], DEV_M[k]; v = get_vol(*k, with_emb=False); sp = P.spacing
+    def add_ref(lab, m, F=np.nan): REFS11.append(dict(site=k[0], case=k[1], label=lab, F=F, **measures(m, P.gt, sp)))
+    TrueScore().attach(P); add_ref("DV, true score (labels)", *dv_mask(P))
+    add_ref("perfect per-slice choice (C3, labels)", P.ids_to_mask(P.resolve(oracle_idx(P)[None])[0]))
+    if KAPPA_STAR > 0: v1_score(KAPPA_STAR).attach(P); add_ref(DVK, *dv_mask(P))
+    v1_score(0.0).attach(P)
+    m_dv, F_DV = dv_mask(P); add_ref("DV (exact)", m_dv, F_DV)
+    add_ref(DVFB, dv_fb_mask(P, TAU_DV))
+    add_ref("greedy path (no search)", P.ids_to_mask(P.resolve(greedy_idx(P)[None])[0]))
+    zero = np.zeros(P.gt.shape, bool)
+    add_ref("MedSAM2 fair (B3)", M["fair"]["segs"].astype(bool) if (M is not None and M["b3"]) else zero)
+    add_ref("MedSAM2, 3 key slices (vote)", (np.sum([r["segs"] > 0 for r in M["runs"]], 0) >= 2) if M is not None else zero)
+    add_ref("nnU-Net DA5 alone", v["da5"] > 0.5)
+    for name in NIC:
+        ta, new = time.time(), []
+        for sd in SEEDS_N1:
+            if not time_left(): STOPPED = True; break
+            row, el = run_rec(P, name, sd, BUDGET_N1)
+            cons = measures(elite_mask(P, el, TAU_EL[name]), P.gt, sp)
+            new.append(dict(site=k[0], case=k[1], method=name, seed=sd, F_dv=F_DV, beats_dv_F=bool(row["fitness"] > F_DV + 1e-6),
+                            **row, **{f"cons_{c}": x for c, x in cons.items()}))
+        ROWS11 += new
+        if new: print(f"   {k[0]} {k[1]} | {name}: Dice {np.mean([x['dice'] for x in new]):.3f}, consensus {np.mean([x['cons_dice'] for x in new]):.3f}, "
+                      f"F {np.mean([x['fitness'] for x in new]):.4f} (DV {F_DV:.4f}), {time.time() - ta:.0f} s", flush=True)
+        if STOPPED: break
+    pd.DataFrame(ROWS11).to_csv(OUT / "methods_per_run.csv", index=False); pd.DataFrame(REFS11).to_csv(OUT / "references_per_scan.csv", index=False)
+    rd = {x["label"]: x["dice"] for x in REFS11 if (x["site"], x["case"]) == k}
+    print(f"{k[0]} {k[1]}: {time.time() - ts:.0f} s | DV {rd['DV (exact)']:.3f} | DV-FB {rd[DVFB]:.3f} | DV true score {rd['DV, true score (labels)']:.3f} "
+          f"| perfect choice {rd['perfect per-slice choice (C3, labels)']:.3f} | RAM {ram_gb():.1f} GB")
+    del v
+    if STOPPED: print(f"STOPPED by the {MAX_HOURS} h guard"); break
+ROWS11, REFS11 = pd.DataFrame(ROWS11), pd.DataFrame(REFS11)
+print(f"E1 / E3 / E4 runs done in {(time.time() - t0) / 60:.1f} min")
+"""
+
+RUN11_NOISE = r"""
+t0 = time.time(); ROWS_E2 = []
+for k in interleave(dev_list):
+    ts = time.time(); P = DEV_P[k]
+    for sig in SIGMAS:
+        for ns in NOISE_SEEDS:
+            if not time_left(): break
+            NoisyTrue(sig, ns).attach(P); base = dict(site=k[0], case=k[1], sigma=sig, noise_seed=ns)
+            d = dice3d(dv_mask(P)[0], P.gt)
+            ROWS_E2.append(dict(base, method="DV (exact)", dice=d, **{f"dice@{c}": d for c in CHECKPOINTS}))
+            for name in NIC:
+                r = run_one(P, name, ns, BUDGET_N1, refine=False)
+                ROWS_E2.append(dict(base, method=name, dice=r["dice"], **{f"dice@{c}": r[f"dice@{c}"] for c in CHECKPOINTS}))
+    pd.DataFrame(ROWS_E2).to_csv(OUT / "noise_study_per_run.csv", index=False)
+    print(f"{k[0]} {k[1]}: {time.time() - ts:.0f} s", flush=True)
+ROWS_E2 = pd.DataFrame(ROWS_E2)
+dv1 = BANK_V1[BANK_V1.role == "dev"]; mu1 = MODEL_V1.predict(dv1)[0]
+V1_SIGMA, V1_CORR = float(np.std(mu1 - dv1.prec)), float(np.corrcoef(mu1, dv1.prec)[0, 1])
+print(f"E2 done in {(time.time() - t0) / 60:.1f} min | V1's real error on the development outlines: std {V1_SIGMA:.3f}, correlation with the truth {V1_CORR:.3f}")
+"""
+
+RESULTS11 = STATS + r"""
+pd.set_option("display.width", 260)
+ALG = list(NIC); n_exp = len(ALG) * len(SEEDS_N1) * len(dev_list); COMPLETE = len(ROWS11) == n_exp
+if not COMPLETE: print(f"WARNING: {len(ROWS11)} of {n_exp} runs: the rules below are not final")
+seed_mean = ROWS11.groupby(["method", "site", "case"])[MEAS].mean().reset_index().rename(columns={"method": "label"})
+cons = ROWS11.groupby(["method", "site", "case"])[[f"cons_{c}" for c in MEAS]].mean().reset_index()
+cons = cons.rename(columns={f"cons_{c}": c for c in MEAS}).assign(label=lambda d: d.method + " consensus").drop(columns="method")
+scan = pd.concat([seed_mean, cons, REFS11[["label", "site", "case"] + MEAS]], ignore_index=True)
+TAB = method_table(scan).sort_values("dice", ascending=False); print(TAB.round(3).to_string())
+wide = scan.pivot_table(index=["site", "case"], columns="label", values="dice")
+
+# ---- E1: DV vs NIC ----
+CMP_E1 = compare(wide[["DV (exact)"] + ALG], "DV (exact)")
+print("\nE1: DV minus each algorithm (positive = DV better):"); print(CMP_E1.round(4).to_string(index=False))
+FCHK = ROWS11.assign(gap=ROWS11.fitness - ROWS11.F_dv).groupby("method").agg(share_runs_F_above_DV=("beats_dv_F", "mean"),
+                                                                              mean_F_minus_DV=("gap", "mean"))
+print("\nDV optimality check (share of runs with a higher F than DV, and mean F - F_DV):"); print(FCHK.round(5).to_string())
+p1, r1, cd1 = friedman(wide, ["DV (exact)"] + ALG)
+print(f"Friedman (DV + algorithms): p = {p1:.4g}, CD {cd1:.2f} | " + ", ".join(f"{m} {r:.2f}" for m, r in r1.items()))
+
+# ---- E3: consensus ----
+CMP_E3 = compare(wide[[DVFB, "DV (exact)"]], DVFB); print("\nE3: DV-FB consensus minus DV:"); print(CMP_E3.round(4).to_string(index=False))
+E3_PASSED = gate(CMP_E3, "DV (exact)", len(wide)); print("E3 (DV-FB adopted for fx12):", "PASSED" if E3_PASSED else "NOT PASSED")
+CONS = pd.concat([compare(wide[[f"{n} consensus", n]], f"{n} consensus").assign(method=n) for n in ALG])
+print("\nEach algorithm's consensus minus its own best solution:"); print(CONS.round(4).to_string(index=False))
+best_col = max([f"{n} consensus" for n in (ACO, "ACS (+ ACO_R)")], key=lambda c: wide[c].mean())
+CMP_COL = compare(wide[[best_col, DVFB, "DV (exact)"]], best_col)
+print(f"\nBest colony consensus ({best_col}) minus DV-FB and DV:"); print(CMP_COL.round(4).to_string(index=False))
+
+# ---- E4: cautious score ----
+E4_PASSED = False
+if KAPPA_STAR > 0:
+    CMP_E4 = compare(wide[[DVK, "DV (exact)"]], DVK); print("\nE4: cautious DV minus DV:"); print(CMP_E4.round(4).to_string(index=False))
+    E4_PASSED = gate(CMP_E4, "DV (exact)", len(wide))
+print("E4:", f"kappa* = {KAPPA_STAR} ->", "ADOPTED" if E4_PASSED else "not adopted")
+
+# ---- E2: score-error study ----
+E2 = ROWS_E2.groupby(["sigma", "method", "site", "case"])[[f"dice@{b}" for b in READ_AT]].mean().groupby(["sigma", "method"]).mean()
+E2_TAB = E2[f"dice@{BUDGET_N1}"].unstack("method"); print(f"\nE2: mean Dice at {BUDGET_N1} evaluations by noise size sigma:"); print(E2_TAB.round(3).to_string())
+E2_200 = E2[f"dice@{READ_AT[0]}"].unstack("method"); print(f"\nE2 at {READ_AT[0]} evaluations:"); print(E2_200.round(3).to_string())
+fig, ax = plt.subplots(1, 2, figsize=(13, 4.5))
+for j, tab in enumerate([E2_200, E2_TAB]):
+    for m in tab.columns:
+        ax[j].plot(tab.index, tab[m], marker="o", label=m, **(dict(lw=2.5, color="k") if m == "DV (exact)" else dict(lw=1.2)))
+    ax[j].axvline(V1_SIGMA, ls="--", color="grey"); ax[j].text(V1_SIGMA, ax[j].get_ylim()[0], " V1's error", fontsize=8)
+    ax[j].set_xlabel("noise sigma on each outline's precision"); ax[j].set_ylabel("true 3D Dice")
+    ax[j].set_title(f"{[READ_AT[0], BUDGET_N1][j]} evaluations (DV: exact, no budget)")
+ax[1].legend(fontsize=7); fig.tight_layout(); fig.savefig(OUT / "figures" / "score_error_study.png", dpi=110, bbox_inches="tight"); plt.show()
+
+TAB.to_csv(OUT / "fx11_methods.csv"); CMP_E1.to_csv(OUT / "fx11_e1_dv_vs_nic.csv", index=False); E2.to_csv(OUT / "fx11_e2_noise.csv")
+info = dict(task="fixes fx11: DV vs NIC without nudging, score-error study, consensus, cautious score (rules F19)", complete=COMPLETE,
+            tuned=TUNED, kappa_star=KAPPA_STAR, tau_dv=TAU_DV, tau_elite=TAU_EL, e3_passed=E3_PASSED, e4_passed=E4_PASSED,
+            v1_sigma=V1_SIGMA, v1_corr=V1_CORR, dv_check=FCHK.reset_index().to_dict("records"), e1=CMP_E1.to_dict("records"),
+            friedman=dict(p=p1, cd=cd1, ranks=r1.to_dict()), methods=TAB.reset_index().to_dict("records"),
+            e2=E2.reset_index().to_dict("records"), minutes=round((time.time() - T_START) / 60, 1))
+(OUT / "fx11_info.json").write_text(json.dumps(info, indent=1, default=str))
+lines = ["# Fixes fx11: DV vs NIC without nudging (rules: FIXES_LOG F19)", "", f"- Runs complete: {COMPLETE}",
+         f"- Choices on weakened RUNMC: kappa* {KAPPA_STAR}, tau DV-FB {TAU_DV}, tau elite {TAU_EL}",
+         f"- **E3 (DV-FB): {'PASSED' if E3_PASSED else 'NOT PASSED'}** | **E4 (cautious score): {'ADOPTED' if E4_PASSED else 'not adopted'}**",
+         f"- V1's error on development outlines: std {V1_SIGMA:.3f}, correlation {V1_CORR:.3f}", "",
+         "## Methods", "", TAB.round(3).to_string(), "", "## E1: DV minus each algorithm", "", CMP_E1.round(4).to_string(index=False), "",
+         "## DV optimality check", "", FCHK.round(5).to_string(), "", "## E2: Dice by noise size", "", E2_TAB.round(3).to_string()]
+(OUT / "summary.md").write_text("\n".join(lines), encoding="utf-8")
+print(f"Done in {info['minutes']} min on {DEVICE}")
+"""
+
+if __name__ == "__main__":                    # only when this builder is run directly (fx10's builder imports it)
+    fx11_setup = shared_setup(FX11_TITLE, "fx11_ref", nic_set=NIC_SET11, score=SCORE_DV,
+                              score_title="## 13 · Part B: the new score F, the shape prior and **DV** (fx4, unchanged), and the precision model V0")
+    save(fx11_setup + [
+        md("## 14 · The V1 precision model (adopted in F16) and the true-Dice score"), code(V1_CELL),
+        md("## 15 · The search algorithms (no nudging is used in fx11)"), code(METHODS),
+        md("## 16 · fx11 settings: V1 fold models, noisy true score, DV consensus (forward–backward), elite vote"), code(FX11_SET),
+        md("## 17 · Equal tuning on weakened RUNMC (6 configurations each, by F with out-of-fold V1 models, no nudging)"), code(TUNING11),
+        md("## 18 · Choices on the weakened RUNMC scans: κ (E4) and the consensus temperatures τ (E3)"), code(RUN11_SELECT),
+        md("## 19 · E1, E3, E4 on the 12 development scans"), code(RUN11_DEV),
+        md("## 20 · E2: the score-error study"), code(RUN11_NOISE),
+        md("## 21 · Results and the F19 rules"), code(RESULTS11)],
+        "fx11_reference_dv_nic.ipynb")
