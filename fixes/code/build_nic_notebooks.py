@@ -979,20 +979,21 @@ All of them search the same space: on each slice, one candidate outline or "no o
 """), code(METHODS),
     md("## 15 · Equal tuning on weakened RUNMC (6 configurations each, by F, no DV start)"), code(TUNING)]
 
-save(shared_setup(FX8_TITLE, "fx8_nic") + nic_cells + [
-    md("## 16 · N1: 8 algorithms × 5 seeds × 12 development scans, budget 1000, with references"), code(RUN_N1),
-    md("## 17 · Results: N1 rule, Friedman ranks and critical-difference diagram, anytime view, N4 rule"), code(RESULTS_N1)],
-    "fx8_nic_comparison.ipynb")
+if __name__ == "__main__":                    # fx10's builder imports the pieces above without rewriting fx8 / fx8b / fx9
+    save(shared_setup(FX8_TITLE, "fx8_nic") + nic_cells + [
+        md("## 16 · N1: 8 algorithms × 5 seeds × 12 development scans, budget 1000, with references"), code(RUN_N1),
+        md("## 17 · Results: N1 rule, Friedman ranks and critical-difference diagram, anytime view, N4 rule"), code(RESULTS_N1)],
+        "fx8_nic_comparison.ipynb")
 
-save(shared_setup(FX8B_TITLE, "fx8b_nic") + nic_cells + [
-    md("## 16 · The V1 precision model and the true-Dice fitness"), code(V1_CELL),
-    md("## 17 · Runs: N2 ablation, V0 vs V1, N3 learned vs true fitness"), code(RUN_B),
-    md("## 18 · Results: N2 rule, N3 table and curves, V1 rule"), code(RESULTS_B)],
-    "fx8b_nic_ablation.ipynb")
+    save(shared_setup(FX8B_TITLE, "fx8b_nic") + nic_cells + [
+        md("## 16 · The V1 precision model and the true-Dice fitness"), code(V1_CELL),
+        md("## 17 · Runs: N2 ablation, V0 vs V1, N3 learned vs true fitness"), code(RUN_B),
+        md("## 18 · Results: N2 rule, N3 table and curves, V1 rule"), code(RESULTS_B)],
+        "fx8b_nic_ablation.ipynb")
 
-save(shared_setup(FX9_TITLE, "fx9_prompts") + [
-    md("## 14 · MedSAM2 with several prompts at once (fx5, unchanged)"), code(RUN_MEDSAM2_MULTI),
-    md("## 15 · Prompts, the cached evaluator and the five methods"), code(PROMPTS9),
-    md("## 16 · Run over the 12 development scans"), code(RUN9),
-    md("## 17 · Results and the N6 rule"), code(RESULTS9)],
-    "fx9_prompt_search_large.ipynb")
+    save(shared_setup(FX9_TITLE, "fx9_prompts") + [
+        md("## 14 · MedSAM2 with several prompts at once (fx5, unchanged)"), code(RUN_MEDSAM2_MULTI),
+        md("## 15 · Prompts, the cached evaluator and the five methods"), code(PROMPTS9),
+        md("## 16 · Run over the 12 development scans"), code(RUN9),
+        md("## 17 · Results and the N6 rule"), code(RESULTS9)],
+        "fx9_prompt_search_large.ipynb")

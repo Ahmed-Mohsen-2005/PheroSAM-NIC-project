@@ -831,3 +831,87 @@ Budget 600, 3 seeds × 12 scans. Reported, no rule.
    - Perfect choice 0.919 vs best search 0.796.
    - With the true-Dice fitness, every method gains about 0.05–0.12 (F16).
 4. **Best label-free system on the development scans:** fx9's MedSAM2 prompt search (0.831). The outline-selection system (best: SA 0.796) does not beat MedSAM2 fair (0.798).
+
+## Entry F18 · 12 December 2026 · rules for fx10, the one-shot final test (written before any fx10 run)
+
+**Why:** every fx result so far is on the 12 development scans, which were also used to design the method. The paper deadline was extended, so the frozen method is now tested **once** on scans it has never seen. Whatever comes out is reported.
+
+### Test set
+- **The 74 held-out scans** (BMC, BIDMC, HK, I2CVB, UCL, minus the 12 development scans), **minus the 10 that v1.3 trained on**.
+  - v1.3's rule (`v13_surrogate_dice_prostate_quick.ipynb` on `phase-2`, read only for this list): the first 2 held-out scans of each hospital, in sorted case order.
+  - **Check in the notebook:** the next 2 per hospital must be v1.3's quick-test scans, whose mask files are in the repo (BMC Case02/03, BIDMC Case03/04, HK Case40/41, I2CVB Case02/03, UCL Case27/28). Otherwise the notebook stops.
+- **64 test scans:** BMC 24, I2CVB 17, UCL 11, BIDMC 6, HK 6.
+  - **I2CVB and UCL** were never used by any fx notebook. Not even their development scans were looked at.
+- **Honest status:** no fx notebook has read these scans.
+  - The old final test E1 (old method) ran on all 74, and we saw its summary numbers.
+  - MedSAM was pre-trained on all six public prostate sources (true for the development scans too).
+  - So this is a first test of the **new** method, not a test on data nobody has ever seen.
+
+### Frozen method (nothing is chosen on test data)
+- Exactly fx8 / fx9:
+  - C3 candidates;
+  - DA5 proposer with the fallback window (FALLBACK_FRAC 0.25);
+  - fitness F with κ = w_shape = λ_tr = 0 and w_smooth = 0.1;
+  - budget 1000 fitness evaluations (fx10a) or 30 MedSAM2 runs per method and scan (fx10b);
+  - the same code paths, and no DP/DV anywhere.
+- **Precision model: V1**, as F16's rule decided ("V1 is adopted for the final test"). It is retrained in the notebook on RUNMC + weakened RUNMC only.
+- **Settings:** fx8's equal-tuning winners, **fixed in the code, not re-tuned**:
+  - ACO ρ 0.2, β 2.0;
+  - ACS q0 0.5, ρ 0.1;
+  - GA population 20, mutation 0.05;
+  - DE F 0.5, CR 0.1;
+  - PSO 0.7 / 1.5 / 1.5;
+  - SA T0 0.01, T1 0.0001.
+  - They were tuned with V0, which is stated as a limit.
+- **DA5 maps for the test scans:** predicted by fx10_0 with fx6's saved DA5 model (no retraining).
+
+### Notebooks
+| Notebook | What | Split |
+|---|---|---|
+| `fx10_0_test_proposer` | DA5 predictions for the 64 scans. It prints no Dice. | 1 run, GPU |
+| `fx10a_nic_test` | NIC benchmark: 3 seeds × budget 1000. Arms: ACO (ours), ACO without nudging, ACS, GA, SA, PSO, DE, random search. Plus references: nnU-Net DA5, nnU-Net B1, MedSAM + DA5 box, MedSAM2 fair, MedSAM2 vote, greedy path, perfect per-slice choice. | 3 shards (SHARD = 0, 1, 2) |
+| `fx10b_prompt_test` | MedSAM2 prompt search: prompt colony (ours) and random search, 3 seeds, 30 runs; plus MedSAM2 fair / vote and nnU-Net DA5 | 2 shards (SHARD = 0, 1) |
+| `fx10_report` | Merges the shards and applies the rules below | CPU |
+
+- **CMA-ES is left out** (the slowest method, and last but one in fx8). (1+1)-EA, SA and GA are left out of fx10b. Both cuts are for cost: everything must fit in Kaggle GPU time.
+- The scans are interleaved across hospitals and split into shards by position (`interleave(TEST_FINAL)[SHARD::N_SHARDS]`).
+- Each shard has the 11 h guard and resume.
+
+### Rules (per-scan seed means, n = 64)
+**Gate "A beats B":** mean Dice difference ≥ +0.01, paired bootstrap 95 % CI above 0, and A better on ≥ 2/3 of the scans (≥ 43 of 64). This is the development gate (≥ 8 of 12) scaled to 64 scans.
+
+| # | Question | Test | Expected from development |
+|---|---|---|---|
+| **H1** (main system claim) | Does label-free prompt search beat MedSAM2? | prompt colony − MedSAM2 fair, gate | pass (dev +0.033, 9/12) |
+| **H2** (encoding) | Do discrete-choice optimisers beat continuous encodings? | per scan, mean of {SA, ACS, ACO, GA} − mean of {PSO, DE}, gate | pass |
+| **H3** (N1 replicated) | Is ACO better than each other algorithm? | ACO − each of SA, ACS, GA, PSO, DE, random search, gate per pair. "ACO is best" only if all 6 pass. | pass vs PSO, DE, random; fail vs SA, ACS, GA |
+| **H4** (N6 replicated) | In prompt search, is the colony better than random search? | prompt colony − random search, gate without the 2/3 condition (as N6) | fail |
+| **H5** (nudging) | Does dropping box nudging help? | ACO without nudging − ACO, gate | pass (dev +0.019) |
+| **H6** (bottleneck) | Is the fitness the main limit? | perfect per-slice choice − the best algorithm (highest mean): mean ≥ +0.05 and CI above 0 | pass (dev +0.12) |
+
+- **Holm-corrected Wilcoxon** p-values are reported over the family H1, H2, H4, H5 and the 6 pairs of H3 (10 tests).
+- **Reported, no rule:**
+  - every method and reference per hospital, with I2CVB and UCL also shown together ("never-used hospitals");
+  - HD95, gland thirds, false / missed slices;
+  - Friedman mean ranks with the Nemenyi critical difference;
+  - anytime curves (200 / 600 / 1000);
+  - over-optimisation;
+  - fallback-window scans;
+  - time and MedSAM calls.
+
+### What follows from the result
+- These numbers become the paper's main results. The 12-scan results become "development".
+- **No setting is changed after seeing them.** If a shard crashes, it is re-run with the same code; a crash is the only reason to re-run.
+- If H5 passes, the paper may recommend dropping box nudging, but the reported numbers stay those of the frozen arms.
+
+### F18 files and checks before handing over (12 December 2026)
+- **Builder:** `fixes/code/build_fx10_notebooks.py`. It imports fx8 / fx9's cells from `build_nic_notebooks.py`, whose `save` calls are now under `if __name__ == "__main__"`. Re-running it gives byte-identical fx8 / fx8b / fx9.
+- **Notebooks:** `fixes/notebooks/fx10_0_test_proposer.ipynb`, `fx10a_nic_test.ipynb`, `fx10b_prompt_test.ipynb`, `fx10_report.ipynb`.
+- **Inputs:** B1 (`v1-1-taskb1`) and Phase 2 Step 1 (`nic-ph2-step1`) already hold nnU-Net maps, MedSAM embeddings and old U-Net maps for **all 86 test scans**. Their code (on `phase-2`) saves them for every test scan, so only the DA5 maps were missing (fx10_0).
+- **Checks done:**
+  - every code cell parses;
+  - no name is used at top level before it is defined (the only flags are comprehension variables, the same false alarms as in the fx8 / fx9 runs);
+  - fx10a / fx10b differ from fx8 / fx9 only in the patches listed in their builder;
+  - the test-set code was run on a case list built like the real one: it gives 74 held-out, 10 excluded, 64 test (BMC 24, I2CVB 17, UCL 11, BIDMC 6, HK 6), and shards of 22 / 21 / 21 covering every scan once;
+  - `fx10_report` was run end to end on fake shard files made from fx8's output.
+- **Not tested:** nothing touched real test data or a GPU. fx10_0 stops at once if v1.3's scan order is not reproduced, or if fx6's saved model is missing.

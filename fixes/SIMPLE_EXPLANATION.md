@@ -367,6 +367,41 @@ This is a real, publishable finding. The paper must **not** claim "ants are the 
 
 ---
 
+## 11c. The final test (fx10): checking everything on 64 new scans
+
+**Why:** all our results come from the same 12 scans we used to build the method. That's like practising on 12 exam questions and then grading yourself on the same 12. To be sure, we test **once** on scans the method has never seen.
+
+**The test scans:** 64 scans.
+- They are the 74 "held-out" scans minus 10 that an old version (v1.3) trained on.
+- Two of the five hospitals (**I2CVB and UCL**) were never used in any fix experiment.
+
+**The rules are written first** (FIXES_LOG F18). Nothing is changed after seeing the results. What we check:
+
+| # | Question | What we expect (from the 12 scans) |
+|---|---|---|
+| H1 | Does our prompt search beat MedSAM2? | yes |
+| H2 | Do "choose directly" algorithms (SA, ants, GA) beat "numbers" algorithms (PSO, DE)? | yes |
+| H3 | Is our ant colony better than each other algorithm? | no (SA wins) |
+| H4 | In prompt search, are ants better than random search? | no |
+| H5 | Is the colony better without box nudging? | yes |
+| H6 | Is the score still the main limit? | yes |
+
+**How to run on Kaggle (in this order):**
+
+| Step | Notebook | Copies | Inputs | Time (estimate) |
+|---|---|---|---|---|
+| 1 | `fx10_0_test_proposer` | 1 | the finished **fx6** notebook | 20–40 min |
+| 2 | `fx10a_nic_test` | **3** (`SHARD = 0, 1, 2`) | `v1-1-taskb1`, `nic-ph2-step1`, finished **fx10_0** | 6–8 h each |
+| 2 | `fx10b_prompt_test` | **2** (`SHARD = 0, 1`) | the same three | 3–5 h each |
+| 3 | `fx10_report` | 1 (CPU) | all 5 finished fx10a/fx10b copies | a few minutes |
+
+- All GPU notebooks: **GPU T4, Internet on**.
+- The only thing to change in each copy is `SHARD` in the first code cell.
+- The 5 copies in step 2 can run at the same time on different accounts.
+- If a copy stops early, run it again with its own output attached. It continues where it stopped.
+
+---
+
 ## 12. Should we fix p_hat?
 
 **Yes eventually, but not first.**
@@ -429,10 +464,10 @@ This is a real, publishable finding. The paper must **not** claim "ants are the 
 
 1. ~~Run fx8, fx8b and fx9~~ (all done, section 11b).
 2. **Decide the paper's story** (section 11b): "fair NIC benchmark; the score matters more than the search; best system = prompt search".
-3. ~~A better p_hat~~ (done: V1 passed in fx8b).
-4. **Add the 3D baseline** (if time allows).
-5. **Freeze everything, write the rules, run the final test once** (fresh data, or the 64 held-out scans).
-6. **Write the paper.**
+3. **Run the final test fx10** (section 11c).
+4. ~~A better p_hat~~ (done: V1 passed in fx8b; used in fx10).
+5. **Add the 3D baseline** (if time allows).
+6. **Write the paper** with fx10 as the main results.
 
 ---
 
