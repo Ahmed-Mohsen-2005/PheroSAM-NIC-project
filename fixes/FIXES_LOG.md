@@ -1084,3 +1084,92 @@ Run: `new_paper/notebooks/fx11-reference-dv-nic-runned.ipynb` (code identical to
    - The NIC comparison is a benchmark (SA ≈ DV > colonies > GA ≫ random search).
    - NIC methods are only needed where no exact method exists, i.e. MedSAM2 prompt choice (fx9, and the planned fx12).
 5. **Next (per the F18 amendment):** the fx12 decision; then amend F18 (DV and DV-true arms, ACO without nudging as "ours"); then run fx10 once with fx10_0's output.
+
+## Entry F21 · 12 December 2026 · rules for fx12 (ants choose MedSAM2 prompts, exact DV inside), written before any fx12 run
+
+**Decision:** Omar, 12 December. Ahmed could not be reached; the F18 amendment named fx12 as the next step, and this entry fixes its rules before it is built or run.
+
+**Why fx12:**
+- fx11 showed that on the per-slice choice DV is effectively exact: no NIC run beat its F, and only SA tied its Dice. So a NIC method can only have a real job where no exact method exists: **choosing MedSAM2's prompts**. Every prompt set needs a new MedSAM2 run, and prompts interact.
+- fx9 searched prompts but used MedSAM2's outline alone. fx12 lets **each part do what it is good at**:
+  - the ants choose the prompt set (black box);
+  - MedSAM2's outlines from that set **join the C3 candidates**;
+  - **DV** picks one outline (or none) per slice from the larger pool (exact).
+- **Expectation, stated before the run:**
+  - fx5 and fx9 found colony ≈ random search on prompt choice, so R3 below will probably fail again.
+  - R1 (the hybrid beats DV alone) is open: prompts rescued BIDMC Case12 in fx9 (0.828 vs DV 0.439 in fx11).
+
+### Setup (fixed)
+- **As fx11:**
+  - DA5 proposer with the fallback window;
+  - C3 candidates;
+  - fitness F with the **V1** precision model, κ = 0, all extras off, smoothness 0.1;
+  - no box nudging;
+  - DV = fx4's Dinkelbach + Viterbi.
+- **Prompt space as fx9:** 7 key slices × 3 boxes = up to 21 prompts; a set has 1–5 prompts on different slices.
+- **Budget:** 30 MedSAM2 runs per method and scan. Every method tries the fair B3 prompt first, and every request is charged (cached or not).
+- **Fitness of a prompt set S:**
+  1. Run MedSAM2 with S. On every window slice where its 3D outline is not empty, it gives one new outline.
+  2. **p̂ of each new outline is computed with the scan's C3 candidates as its neighbours and rank base**, before it joins the pool. This is exactly as fx9 and as V1 was trained, so new outlines do not support each other.
+  3. The new outlines join the pool, DV solves it, and **F of DV's answer** is the fitness of S.
+  4. The pool goes back to C3 before the next set.
+  - Ĝ (the volume guess) stays the C3 value.
+- **Methods (fx9's code and settings, unchanged, not tuned):**
+  - **prompt colony (ours)**;
+  - GA;
+  - (1+1)-EA;
+  - simulated annealing;
+  - random search.
+  - 5 seeds each, all with the hybrid fitness. MedSAM2 runs are cached per set and shared by every method and seed.
+- **Extra arm:** the fx9-style prompt colony (fitness = F of MedSAM2's outline alone), 5 seeds, the same V1 fitness. It answers "does DV inside help prompt search?".
+- **References:**
+  - DV alone (C3, no prompts);
+  - **DV + fair prompt (no search)**, i.e. the first evaluation of every method;
+  - MedSAM2 fair / vote;
+  - nnU-Net DA5;
+  - DV with the true score (labels);
+  - the perfect per-slice choice on C3 (labels);
+  - the best tried set by true Dice (labels).
+- **Data:** the 12 development scans only. Held-out scans and Prostate158 are not touched.
+
+### Rules (12 development scans, per-scan seed means; gate = ≥ +0.01 mean Dice, paired bootstrap CI above 0, better on ≥ 8 of 12)
+| # | Question | Test |
+|---|---|---|
+| **R1** | Does the hybrid beat the exact method alone? | hybrid colony − DV alone, gate |
+| **R2** | Does searching prompts beat just adding the fair prompt? | hybrid colony − (DV + fair prompt), gate |
+| **R3** | Are the ants better than random search here (N6 again)? | hybrid colony − hybrid random search: ≥ +0.01, CI above 0 (no 8/12 condition, as N6) |
+
+- **Reported, no rule:**
+  - colony − GA / (1+1)-EA / SA (Holm-Wilcoxon), Friedman ranks;
+  - hybrid colony − fx9-style colony;
+  - over-optimisation;
+  - MedSAM2 runs and time.
+
+### What fx12 decides (for the F18 amendment, written after fx12 and before fx10)
+- **The final "ours" system for the test:**
+  - the **hybrid (fx12)** if R1 passes **and** the hybrid colony's mean Dice ≥ the fx9-style colony's;
+  - otherwise **prompt search alone (fx9 style)** if its mean > DV alone;
+  - otherwise **DV**.
+- **Whatever wins**, fx10 will also contain DV, the NIC benchmark in fx11's setup, and the winner's random-search counterpart, so every claim has its baseline on the test scans.
+
+### Stated limits
+- The development scans have been used many times; fx12 is exploratory.
+- The prompt methods are not tuned (as fx9).
+- The fair-prompt start is shared, so all methods begin from the same point.
+
+### F21 files and checks before handing over (12 December 2026)
+- **Builder:** `fixes/code/build_fx12_notebook.py` imports fx11 / fx9's cells from `build_nic_notebooks.py`; all other notebooks are rebuilt byte-identical.
+- **Notebook:** `fixes/notebooks/fx12_prompt_dv_hybrid.ipynb`.
+- **New code:**
+  - `CachedRunner`: one MedSAM2 run per distinct prompt set, masks stored compressed;
+  - `HybridProblem`: fx9's `PromptProblem` interface, with DV over C3 plus the set's outlines.
+  - Everything else is fx11 / fx9 code, unchanged.
+- **Checks:**
+  - every cell parses, and no name is used at top level before it is defined;
+  - `HybridProblem` was tested on a synthetic scan with the real `MaskRec`, `VolumeProblem.rebuild / resolve`, `NewScore`, `build_dv` and `dv_idx` code (taken from the fx11 notebook and builder):
+    - after every evaluation, the pool, DV's arrays and the smoothness matrix are restored exactly, and DV alone gives the same F;
+    - a good prompt raises F and Dice (0.778 → 1.000);
+    - a bad prompt cannot lower DV's F (the pool only grows);
+    - one MedSAM2 run per distinct set;
+    - the compressed cache returns the same mask.
+- **Not tested:** nothing ran on real data or a GPU.
