@@ -371,6 +371,8 @@ This is a real, publishable finding. The paper must **not** claim "ants are the 
 
 **Why:** all our results come from the same 12 scans we used to build the method. That's like practising on 12 exam questions and then grading yourself on the same 12. To be sure, we test **once** on scans the method has never seen.
 
+> **On hold (12 December):** don't run fx10a / fx10b yet. Run fx11 first, then decide about fx12. Then freeze the method, add a DV arm and the final method to fx10, and run the test **once** (FIXES_LOG, F18 amendment). fx10_0 (DA5 maps only, no Dice) may run now.
+
 **The test scans:** 64 scans.
 - They are the 74 "held-out" scans minus 10 that an old version (v1.3) trained on.
 - Two of the five hospitals (**I2CVB and UCL**) were never used in any fix experiment.

@@ -967,3 +967,24 @@ Budget 600, 3 seeds × 12 scans. Reported, no rule.
 - The development scans have been used many times since F9; these results are exploratory.
 - E2's noise is independent between outlines. A real model's errors are correlated (e.g. a whole hospital is over-estimated), so E2 is a controlled study, not a copy of V1's errors.
 - The weakened RUNMC copies are synthetic damage; choices made on them may not carry over.
+
+### F18 amendment, 12 December 2026: the final test is ON HOLD (team decision, before any fx10 run)
+
+- **Decision:** do **not** run `fx10a_nic_test` or `fx10b_prompt_test` yet.
+  - `fx10_0_test_proposer` may run now: it only writes the DA5 maps for the test scans and prints no Dice.
+- **Why:**
+  - The test scans can be used only once.
+  - The method is not frozen yet:
+    - fx11 (F19) still has to decide on consensus (E3) and the cautious score (E4), and gives the exact DV reference;
+    - fx12 (ants over MedSAM2 prompts + exact DV inside) is the design where a NIC win would be real.
+  - If fx10 ran now, the frozen pure-NIC method would take the one look at the test scans, and testing the final method on them afterwards would be a second look.
+- **Before fx10 runs, F18 gets a written amendment (still before any test result):**
+  1. **A DV arm and a "DV, true score" arm.** The exact method must be in the final table; it costs milliseconds per scan.
+  2. **The final method's arm(s)** from fx11 / fx12, if their development rules pass.
+  3. **The headline "ours" arm is the best development variant.** fx8b: ACO without nudging; the frozen F18 arms stay in as reported arms.
+  4. If cost allows, **SA and GA in fx10b** next to random search.
+- **Order:**
+  1. fx11 (about 1.5 h, only Part A on GPU);
+  2. the fx12 decision and run;
+  3. freeze the method, amend F18, run fx10 once.
+- **Held-out use:** the held-out scans were already used once by E1 (CLAUDE.md rule). Using them again for fx10 is a team decision; the paper must say so, as F18 already notes.
