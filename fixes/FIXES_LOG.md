@@ -988,3 +988,99 @@ Budget 600, 3 seeds × 12 scans. Reported, no rule.
   2. the fx12 decision and run;
   3. freeze the method, amend F18, run fx10 once.
 - **Held-out use:** the held-out scans were already used once by E1 (CLAUDE.md rule). Using them again for fx10 is a team decision; the paper must say so, as F18 already notes.
+
+## Entry F20 · 12 December 2026 · results of fx10_0 and fx11 (rules F18 amendment, F19)
+
+### fx10_0: DA5 maps for the 64 test scans (done; no test result seen)
+Run: `new_paper/notebooks/fx10-0-test-proposer-runned.ipynb`, Kaggle T4, 6.8 min, no errors.
+- Model: fx6's `nnUNetTrainerDA5_100epochs__nnUNetPlans__2d/fold_all/checkpoint_final.pth` (nnU-Net 2.8.1).
+- **Test set reproduced:**
+  - 74 held-out scans;
+  - 10 excluded: BMC Case00/01, BIDMC Case00/02, HK Case38/39, I2CVB Case00/01, UCL Case01/26;
+  - **64 test scans** (BMC 24, I2CVB 17, UCL 11, HK 6, BIDMC 6).
+  - The v1.3 quick-test check passed.
+- The notebook printed no Dice, only slice counts and median DA5 volumes. **Its output is reused when fx10 runs; it is not run again.**
+
+### fx11: DV vs NIC without nudging, score-error study, consensus, cautious score (development scans)
+Run: `new_paper/notebooks/fx11-reference-dv-nic-runned.ipynb` (code identical to `fixes/notebooks/fx11_reference_dv_nic.ipynb`), Kaggle T4, 30.2 min, no errors.
+- **Setup checks:**
+  - V0 development outline AUC 0.900;
+  - V1 0.901;
+  - lead map: DA5 on 10 scans, the location window on BIDMC Case09 / Case12 (as fx8).
+- **Equal tuning, no nudging:**
+  - ACO ρ 0.2, β 2.0;
+  - ACS q0 0.7, ρ 0.2 (fx8: 0.5 / 0.1);
+  - GA population 20, mutation 0.05;
+  - SA 0.01 / 0.0001.
+
+**Selection on 30 weakened RUNMC scans:**
+- κ: 0 → 0.9162, 0.25 → 0.9158, 0.5 → 0.9156, 1.0 → 0.9146, so **κ\* = 0**.
+- τ for DV-FB: 0.002 (0.9188).
+- τ for the elite votes: 0.002 for ACO, ACS, GA and SA; 0.02 for random search.
+
+**E1 (12 development scans, 5 seeds, budget 1000, fitness V1):**
+
+| Method | Dice | BIDMC / BMC / HK | HD95 mean | False / missed slices |
+|---|---|---|---|---|
+| DV, true score (labels) | 0.930 | 0.910 / 0.946 / 0.933 | 2.7 | 0.0 / 0.3 |
+| perfect per-slice choice (labels) | 0.919 | 0.879 / 0.946 / 0.933 | 4.5 | 0.0 / 0.0 |
+| SA | **0.814** | 0.720 / 0.837 / 0.884 | 13.7 | 5.6 / 1.3 |
+| **DV (exact)** | **0.812** | 0.723 / 0.830 / 0.884 | 12.0 | 3.6 / 1.4 |
+| DV-FB consensus (τ 0.002) | 0.809 | 0.720 / 0.822 / 0.883 | 13.1 | 7.6 / 0.1 |
+| MedSAM2, 3 key slices (vote) | 0.802 | 0.793 / 0.791 / 0.822 | 17.0 | 8.3 / 0.2 |
+| MedSAM2 fair (B3) | 0.798 | 0.786 / 0.791 / 0.817 | 16.6 | 8.2 / 0.2 |
+| ACO: MMAS (ours) | 0.797 | 0.727 / 0.808 / 0.855 | 13.4 | 5.5 / 0.7 |
+| ACS | 0.791 | 0.705 / 0.815 / 0.854 | 13.4 | 5.5 / 0.7 |
+| GA | 0.789 | 0.674 / 0.816 / 0.876 | 15.4 | 7.7 / 0.5 |
+| random search | 0.700 | 0.585 / 0.697 / 0.817 | 19.2 | 9.5 / 0.4 |
+| nnU-Net DA5 alone | 0.674 | 0.367 / 0.816 / 0.839 | 13.4 | 1.5 / 4.8 |
+| greedy path (no search) | 0.594 | 0.485 / 0.586 / 0.711 | 15.9 | 5.5 / 0.6 |
+
+- **DV − each algorithm:**
+
+  | DV − | Difference | CI | Better / worse | Holm p |
+  |---|---|---|---|---|
+  | GA | +0.024 | [+0.013, +0.037] | 12/0 | 0.002 |
+  | ACS | +0.021 | [+0.008, +0.033] | 11/1 | 0.021 |
+  | ACO | +0.016 | [−0.004, +0.031] | 11/1 | 0.068 |
+  | SA | −0.001 | [−0.012, +0.006] | 8/4 | 0.52 |
+  | random search | +0.113 | | 12/0 | 0.002 |
+
+- **DV optimality check:** 0 % of NIC runs reached a higher F than DV. Mean F − F_DV: SA −0.010, ACS −0.029, ACO −0.032, GA −0.032, random search −0.134.
+- **Friedman** p = 3.5e-8, CD 2.18. Mean ranks: DV 1.50, SA 2.08, ACS 3.67, GA 3.83, ACO 3.92, random search 6.00.
+- **Without nudging the colony improves:** ACO 0.772 (fx8, nudging, V0) → 0.797 (V1, no nudging), the same direction as fx8b's ablation.
+
+**E2 (true score with fixed per-outline noise σ, 3 seeds; Dice at 1000 evaluations):**
+
+| σ | DV | SA | ACS | ACO | GA | random search |
+|---|---|---|---|---|---|---|
+| 0 | **0.930** | 0.918 | 0.908 | 0.900 | 0.878 | 0.740 |
+| 0.05 | **0.916** | 0.908 | 0.854 | 0.858 | 0.873 | 0.741 |
+| 0.1 | **0.904** | 0.893 | 0.839 | 0.833 | 0.858 | 0.729 |
+| 0.2 | **0.857** | 0.839 | 0.790 | 0.799 | 0.799 | 0.700 |
+| 0.3 | **0.780** | 0.769 | 0.756 | 0.731 | 0.729 | 0.662 |
+
+- At 200 evaluations, σ = 0: DV 0.930, ACS 0.897, ACO 0.881, SA 0.834, GA 0.797.
+- **V1's real error on the development outlines:** std of p̂ − p = 0.326, correlation with the truth 0.710.
+
+**E3 (consensus): NOT PASSED.**
+- DV-FB − DV = −0.004 [−0.009, +0.002], better on 5/12.
+- Each algorithm's elite vote − its own best solution: ACO +0.000, ACS +0.002, GA −0.000, SA −0.001 (none significant). Random search is the exception: +0.033 [+0.020, +0.047], 12/0.
+- Best colony consensus (ACO) − DV = −0.016 (1/11); − DV-FB = −0.012 (2/10).
+
+**E4 (cautious score): κ\* = 0, so nothing to adopt.**
+
+### Reading
+1. **On the per-slice choice, the exact method is as good as or better than every NIC algorithm.**
+   - No NIC run found a higher fitness than DV.
+   - Only SA reaches DV's Dice (a tie). ACO, ACS and GA are 0.016–0.024 below.
+   - This confirms F19's stated expectation.
+2. **DV is also the most robust to score errors** (E2, every σ).
+   - Even with the perfect score (σ = 0), ACO reaches only 0.900 vs DV 0.930: at budget 1000 the colony does not find the optimum.
+   - The colonies lead the other NIC methods at 200 evaluations, but not DV.
+3. **Over-optimisation is not fixed by consensus or caution** (E3, E4). The remaining gap (0.81 vs 0.93 with the true score) comes from p̂.
+4. **For the paper:**
+   - DV is the method for the per-slice choice.
+   - The NIC comparison is a benchmark (SA ≈ DV > colonies > GA ≫ random search).
+   - NIC methods are only needed where no exact method exists, i.e. MedSAM2 prompt choice (fx9, and the planned fx12).
+5. **Next (per the F18 amendment):** the fx12 decision; then amend F18 (DV and DV-true arms, ACO without nudging as "ours"); then run fx10 once with fx10_0's output.
