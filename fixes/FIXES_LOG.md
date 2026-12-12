@@ -1173,3 +1173,111 @@ Run: `new_paper/notebooks/fx11-reference-dv-nic-runned.ipynb` (code identical to
     - one MedSAM2 run per distinct set;
     - the compressed cache returns the same mask.
 - **Not tested:** nothing ran on real data or a GPU.
+
+## Entry F22 · 12 December 2026 · results of fx12 (rules F21)
+
+Run: `new_paper/notebooks/fx12-prompt-dv-hybrid-runned.ipynb` (code identical to `fixes/notebooks/fx12_prompt_dv_hybrid.ipynb`), Kaggle T4, 216 min, no errors.
+- About 380–434 MedSAM2 runs per scan, shared by all arms.
+- Setup checks:
+  - V0 AUC 0.900, V1 AUC 0.901 (as fx11);
+  - lead map as fx11.
+
+| Method (12 development scans, 5 seeds) | Dice | BIDMC / BMC / HK | HD95 mean | False / missed slices |
+|---|---|---|---|---|
+| DV, true score (labels) | 0.930 | 0.910 / 0.946 / 0.933 | 2.7 | 0.0 / 0.3 |
+| perfect per-slice choice on C3 (labels) | 0.919 | 0.879 / 0.946 / 0.933 | 4.5 | 0.0 / 0.0 |
+| best tried set by true Dice (hybrid, labels) | 0.837 | 0.782 / 0.836 / 0.894 | 11.3 | 3.6 / 1.3 |
+| **hybrid: prompt colony (ours)** | **0.830** | 0.771 / 0.832 / 0.887 | 11.5 | 3.5 / 1.4 |
+| hybrid: random search | 0.829 | 0.770 / 0.832 / 0.887 | 11.5 | 3.5 / 1.4 |
+| hybrid: (1+1)-EA | 0.828 | 0.766 / 0.831 / 0.887 | 11.6 | 3.6 / 1.4 |
+| fx9-style prompt colony (MedSAM2 outline alone) | 0.828 | **0.833** / 0.798 / 0.852 | 12.7 | 6.0 / 0.2 |
+| hybrid: GA | 0.826 | 0.759 / 0.831 / 0.888 | 11.5 | 3.6 / 1.4 |
+| hybrid: simulated annealing | 0.823 | 0.750 / 0.831 / 0.889 | 11.6 | 3.6 / 1.4 |
+| DV alone (C3) | 0.812 | 0.723 / 0.830 / 0.884 | 12.0 | 3.6 / 1.4 |
+| DV + fair prompt (no search) | 0.812 | identical to DV alone | | |
+| MedSAM2, 3 key slices (vote) | 0.802 | 0.793 / 0.791 / 0.822 | 17.0 | 8.3 / 0.2 |
+| MedSAM2 fair (B3) | 0.798 | 0.786 / 0.791 / 0.817 | 16.6 | 8.2 / 0.2 |
+| nnU-Net DA5 alone | 0.674 | 0.367 / 0.816 / 0.839 | 13.4 | 1.5 / 4.8 |
+
+**Rules:**
+- **R1: PASSED.** Hybrid colony − DV alone = +0.018 [+0.001, +0.048], better on 9/12 (Holm p 0.24).
+- **R2: PASSED**, with the same numbers as R1. DV + fair prompt is identical to DV alone on every scan: the fair prompt's MedSAM2 outline is already a C3 candidate (C2+ includes the B3 fair run). So R2 adds no information beyond R1.
+- **R3: NOT PASSED.** Colony − random search = +0.0004 [−0.0004, +0.0013], 6/6. Friedman p = 0.36. Mean ranks: SA 2.50, colony 2.67, random search 2.83, GA 3.42, (1+1)-EA 3.58.
+- **Final system by F21's rule:** R1 passed and the hybrid colony (0.830) ≥ the fx9-style colony (0.828), so **the hybrid (fx12)**.
+
+**Reported:**
+- Hybrid colony − fx9-style colony = +0.002 [−0.040, +0.033], 8/4.
+- Hybrid colony − MedSAM2 fair = +0.032 [+0.005, +0.066], 9/3 (Holm p 0.45).
+- Over-optimisation 0.001–0.008. The colony's chosen set is 0.008 below the best set it tried.
+- DV used the new prompt outlines on about 5 slices per scan.
+
+**Reading:**
+1. **The hybrid helps, but the gain is concentrated.** Most of the +0.018 over DV comes from BIDMC Case12 (DV 0.439 → hybrid 0.622). On the other 11 scans the change is −0.005 to +0.009.
+2. **The hybrid and MedSAM2-alone prompt search are good at different hospitals.**
+   - Hybrid: BMC 0.832 vs 0.798, HK 0.887 vs 0.852.
+   - MedSAM2 alone: BIDMC 0.833 vs 0.771; on Case12, 0.816 vs 0.622. There p̂ still lets DV mix in poor C3 outlines.
+   - Overall they tie.
+3. **For the third time (fx5, fx9, fx12), the search method does not matter on prompt choice.** All five methods lie within 0.007.
+4. **The limit is still the score (p̂):**
+   - the chosen set is 0.837 − 0.830 = 0.007 below the best tried set;
+   - DV with the true score reaches 0.930.
+
+## F18 amendment 2 · 12 December 2026 · the final test, frozen (written after fx12, before any fx10a / fx10b result)
+
+**Decision:** Omar, 12 December. Ahmed's amendment 1 asked for this step once fx11 / fx12 were done.
+
+**What changed since F18:**
+- **fx11:** DV is effectively exact on the per-slice choice; box nudging is dropped.
+- **fx12:** the final system is the hybrid.
+
+The F18 notebooks (built before fx11 / fx12, never run on test data, stopped before any output was read) are **replaced**. The test set (64 scans) and fx10_0's DA5 maps are unchanged.
+
+### Notebooks
+| Notebook | What | Copies |
+|---|---|---|
+| `fx10a_nic_test` | **Outline choice, fx11's E1 setup** (V1 fitness, κ 0, no nudging, equal tuning on weakened RUNMC with out-of-fold V1 models, budget 1000, 5 seeds). Arms: **DV**; ACO (ours), ACS, GA, SA, PSO, DE, CMA-ES, random search; "ACO with nudging (fx8 version)" as a reported arm. References: DV with the true score, perfect choice, greedy path, MedSAM2 fair / vote, nnU-Net DA5 / B1, MedSAM + DA5 box. | 2 shards |
+| `fx10b_prompt_test` | **The final system, fx12's setup** (hybrid evaluator, 30 MedSAM2 runs per method and scan, 3 seeds). Arms: **hybrid prompt colony (ours)**, hybrid random search, hybrid SA, hybrid GA; the fx9-style prompt colony as a reference. References: DV alone, DV with the true score, perfect choice, MedSAM2 fair / vote, nnU-Net DA5, best tried set. | 3 shards |
+| `fx10_report` | Merges the shards and applies the rules below | CPU |
+
+- **Cuts for cost:** (1+1)-EA is left out of fx10b, and fx10b uses 3 seeds instead of 5.
+- **Interleaving:** shards are interleaved over hospitals, as before.
+- **No results while running:** the shard notebooks print no per-scan Dice of the test scans. The rules are read once, in the report.
+
+### Rules on the 64 test scans (per-scan seed means)
+**Gate:** ≥ +0.01 mean Dice, paired bootstrap CI above 0, better on ≥ 2/3 of the scans (≥ 43 of 64). These replace F18's H1–H6.
+
+| # | Question | Test | Development result |
+|---|---|---|---|
+| **T1** (main) | Does the final system beat MedSAM2? | hybrid colony − MedSAM2 fair, gate | +0.032, 9/12 |
+| **T2** | Does the hybrid beat the exact method alone? | hybrid colony − DV alone, gate | +0.018, 9/12 |
+| **T3** | Do the ants beat random search on prompts? | hybrid colony − hybrid random search, ≥ +0.01 and CI above 0 | +0.000 |
+| **T4** | Discrete choice vs continuous encodings | mean of {SA, ACS, ACO, GA} − mean of {PSO, DE, CMA-ES}, gate | (fx8, with nudging) |
+| **T5** | Is ACO better than each other algorithm at outline choice? | ACO − each of the 7, gate per pair; "ACO is the best" only if all 7 pass | fails vs SA |
+| **T6** | Does any NIC algorithm beat DV? | each algorithm − DV, gate; plus the share of runs whose F beats DV's | no (fx11) |
+| **T7** | Is the score the main limit? | perfect choice − the best of DV and the 8 algorithms: ≥ +0.05 and CI above 0 | +0.105 (fx11) |
+
+- **Holm-corrected Wilcoxon** p-values are reported over T1, T2, T3, T4 and the 7 pairs of T5 (11 tests), and separately over the 8 tests of T6.
+- **Reported, no rule:**
+  - ACO without − with nudging;
+  - hybrid colony − fx9-style colony;
+  - the four hybrid methods (Friedman);
+  - per hospital, with I2CVB + UCL as "never-used hospitals";
+  - HD95, thirds, false / missed slices;
+  - anytime curves;
+  - over-optimisation;
+  - time and MedSAM / MedSAM2 calls.
+- **No setting is changed after seeing results.** A crashed shard is re-run with the same code and its own output attached.
+
+### Amendment 2 files and checks before handing over (12 December 2026)
+- **Builder:** `fixes/code/build_fx10_notebooks.py`, rebuilt.
+  - fx10a = fx11's cells + the test shard.
+  - fx10b = fx12's cells + the test shard.
+  - fx10_0 is unchanged (byte-identical), as are fx8 / fx8b / fx9 / fx11 / fx12.
+  - `build_fx12_notebook.py`'s `save` is now under `if __name__ == "__main__"`.
+- **Checks:**
+  - every cell parses, and no name is used at top level before it is defined;
+  - fx10a differs from fx11 only in the output folder, the shard and test set, the AUC labels, "all 8 algorithms", and the run / completeness cells;
+  - fx10b differs from fx12 only in the output folder, the shard and test set, the AUC labels, 3 seeds and four hybrid arms, resume, and the run / completeness cells;
+  - the shard notebooks print no per-scan result;
+  - `fx10_report` was run end to end on fake shard files with the new layout (2 + 3 shards, 2880 + 960 runs): it reports both parts complete and applies T1–T7.
+- **Run notebook added:** `new_paper/notebooks/fx12-prompt-dv-hybrid-runned.ipynb`.

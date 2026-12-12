@@ -1,13 +1,13 @@
 """
-Builds the one-shot final test (rules: fixes/FIXES_LOG.md, entry F18, written before any fx10 run):
+Builds the one-shot final test (rules: fixes/FIXES_LOG.md, entry F18 and its amendments; amendment 2 sets this design):
 
   fixes/notebooks/fx10_0_test_proposer.ipynb   DA5 nnU-Net maps for the 64 test scans (fx6's saved model, no training)
-  fixes/notebooks/fx10a_nic_test.ipynb         NIC benchmark on the test scans (3 shards)
-  fixes/notebooks/fx10b_prompt_test.ipynb      MedSAM2 prompt search on the test scans (2 shards)
-  fixes/notebooks/fx10_report.ipynb            merges the shards and applies the F18 rules (CPU)
+  fixes/notebooks/fx10a_nic_test.ipynb         outline choice: DV + 8 NIC algorithms in fx11's setup (2 shards)
+  fixes/notebooks/fx10b_prompt_test.ipynb      the final system: fx12's hybrid (prompt search, DV inside) + baselines (3 shards)
+  fixes/notebooks/fx10_report.ipynb            merges the shards and applies the rules T1-T7 (CPU)
 
-fx10a / fx10b reuse fx8 / fx9 cells (via build_nic_notebooks) with small patches: the evaluated scans are the test shard
-instead of the 12 development scans, the precision model is V1 (F16), the settings are fx8's tuned ones (frozen).
+fx10a reuses fx11's cells and fx10b reuses fx12's cells (via build_nic_notebooks / build_fx12_notebook) with small patches:
+the evaluated scans are the test shard instead of the 12 development scans, and nothing is printed per test scan.
 fx10_0 reuses fx6's cells verbatim where possible.
 Run from the repository root:   python fixes/code/build_fx10_notebooks.py
 """
@@ -16,9 +16,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_nic_notebooks import (NB_DIR, md, code, src, patch, save, setup_cells, SETTINGS_FX4, NIC_SET, DA5_CELL,
-                                 MEDSAM2_RUNS, PART_A, SCORE, MODEL_CELL, METHODS, STATS, RUN_N1, V1_CELL,
-                                 RUN_MEDSAM2_MULTI, PROMPTS9, RUN9)
+from build_nic_notebooks import (NB_DIR, md, code, src, patch, save, setup_cells, SETTINGS_FX4, DA5_CELL, MEDSAM2_RUNS,
+                                 PART_A, MODEL_CELL, METHODS, STATS, V1_CELL, RUN_MEDSAM2_MULTI, PROMPTS9,
+                                 NIC_SET11, SCORE_DV, FX11_SET, TUNING11)
+from build_fx12_notebook import FX12_SET
 
 FX6 = json.loads((NB_DIR / "fx6_nnunet_strong.ipynb").read_text(encoding="utf-8"))
 
@@ -154,16 +155,17 @@ save([md(FX10_0_TITLE), code(FX6_INSTALL), code(FX10_0_SETTINGS),
       md("## 4 · Save the maps (our orientation, float16) and a label-free list"), code(FX10_0_SAVE)],
      "fx10_0_test_proposer.ipynb")
 
+
 # =================================================================================================
-# Shared pieces of fx10a / fx10b
+# Shared pieces of fx10a / fx10b (F18 amendment 2)
 # =================================================================================================
 SHARD_A = r"""
-# ---- which part of the test set this copy runs (FIXES_LOG F18) ----
-SHARD, N_SHARDS = 0, 3        # fx10a: run 3 copies with SHARD = 0, 1, 2 (e.g. one per Kaggle account); change nothing else
+# ---- which part of the test set this copy runs (FIXES_LOG F18, amendment 2) ----
+SHARD, N_SHARDS = 0, 2        # fx10a: run 2 copies with SHARD = 0, 1 (e.g. one per Kaggle account); change nothing else
 """
 SHARD_B = r"""
-# ---- which part of the test set this copy runs (FIXES_LOG F18) ----
-SHARD, N_SHARDS = 0, 2        # fx10b: run 2 copies with SHARD = 0, 1 (e.g. one per Kaggle account); change nothing else
+# ---- which part of the test set this copy runs (FIXES_LOG F18, amendment 2) ----
+SHARD, N_SHARDS = 0, 3        # fx10b: run 3 copies with SHARD = 0, 1, 2 (e.g. one per Kaggle account); change nothing else
 """
 
 TEST_DA5 = DA5_CELL
@@ -192,124 +194,54 @@ print(f"Shard {SHARD} of {N_SHARDS}: {len(SHARD_LIST)} test scans", pd.Series([s
 """ + TEST_DA5
 
 MODEL_T = patch(MODEL_CELL, "development outline AUC (precision > 0.5)", "outline AUC on this shard's test scans (precision > 0.5)")
-FITNESS_V1 = patch(V1_CELL, '''print(f"V1 model ready | development outline AUC''', '''print(f"V1 model ready | outline AUC on this shard's test scans''') + r"""
-final_score = lambda: NewScoreV1(MODEL_V1, G_SCALE, **SETTINGS_F)      # F18: the fitness of the final test uses V1 (F16)
-print("Fitness of the final test: F with the V1 precision model")
+V1_T = patch(V1_CELL, '''print(f"V1 model ready | development outline AUC''', '''print(f"V1 model ready | outline AUC on this shard's test scans''')
+
+TEST_MD = r"""
+## 10 · The final test set, this shard, and the DA5 proposer with the fallback window
+
+The 64 test scans are the 74 held-out scans minus the 10 that v1.3 trained on (FIXES_LOG F18). They are interleaved over the hospitals and split into shards. As in fx11 / fx12, fx6's DA5 map leads (here predicted by fx10_0), and the RUNMC location window takes over if DA5 finds almost nothing. RUNMC scans keep B1's out-of-fold maps.
 """
 
 
 def setup_fx10(title, out_name, shard_cell):
+    """fx11 / fx12's shared setup (DV kept), on this shard's test scans."""
     return [md(title), code(shard_cell)] + setup_cells(out_name) + [
-        md("## 9 · Settings: fx4's (unchanged) and the NIC-only ones"), code(SETTINGS_FX4), code(NIC_SET_T),
-        md(r"""
-## 10 · The final test set, this shard, and the DA5 proposer with the fallback window
-
-The 64 test scans are the 74 held-out scans minus the 10 that v1.3 trained on (FIXES_LOG F18). They are interleaved over the hospitals and split into shards. As in fx8 / fx9, fx6's DA5 map leads (here predicted by fx10_0), and the RUNMC location window takes over if DA5 finds almost nothing. RUNMC scans keep B1's out-of-fold maps.
-"""), code(TEST_DA5),
+        md("## 9 · Settings: fx4's (unchanged) and the NIC ones (DV allowed, as fx11 / fx12)"), code(SETTINGS_FX4), code(NIC_SET11),
+        md(TEST_MD), code(TEST_DA5),
         md("## 11 · MedSAM2 from 3 key slices (fx4, unchanged)"), code(MEDSAM2_RUNS),
-        md("## 12 · Part A: problems, label-free features, the bank (as fx8)"), code(PART_A),
-        md("## 13 · Part B: the new score F (no DV), the precision models V0 and V1; the fitness uses V1 (F16 / F18)"),
-        code(SCORE), code(MODEL_T), code(FITNESS_V1)]
+        md("## 12 · Part A: problems, label-free features, the bank (as fx8 / fx11 / fx12)"), code(PART_A),
+        md("## 13 · Part B: the new score F, the shape prior and **DV** (fx4, unchanged), and the precision model V0"),
+        code(SCORE_DV), code(MODEL_T),
+        md("## 14 · The V1 precision model (adopted in F16; the fitness of the final test) and the true-Dice score"), code(V1_T)]
 
 
 # =================================================================================================
-# fx10a: NIC benchmark on the test scans
+# fx10a: outline choice, DV + the NIC benchmark, fx11's setup
 # =================================================================================================
-NIC_SET_T = patch(NIC_SET, "SEEDS_N1 = [0, 1, 2, 3, 4]                            # 5 seeds for every algorithm",
-                  "SEEDS_N1 = [0, 1, 2]                                  # F18: 3 seeds for every algorithm (final test)")
-
 FX10A_TITLE = r"""
-# PheroSAM-3D fixes, notebook 10a: the final test of the nature-inspired optimisers (64 unseen scans, one shard)
+# PheroSAM-3D fixes, notebook 10a: the final test of outline choice: DV and the nature-inspired optimisers (64 unseen scans, one shard)
 
-**Rules:** `fixes/FIXES_LOG.md`, entry F18, written before running. **Run once.** No setting is changed after seeing the results.
+**Rules:** `fixes/FIXES_LOG.md`, F18 amendment 2 (rules T4–T7), written before any fx10a / fx10b result. **Run once.** No setting is changed after seeing the results.
 
-- **Test scans:** the 74 held-out scans minus the 10 that v1.3 trained on = **64** (BMC, BIDMC, HK, I2CVB, UCL). This copy runs one shard: set `SHARD` in the first code cell.
-- **Frozen method:** exactly fx8:
-  - C3 candidates;
-  - the DA5 proposer with the fallback window;
-  - fitness F (all extras off);
-  - budget 1000;
-  - no DP/DV.
-  - **Changes from fx8:**
-    - the precision model is **V1** (F16);
-    - the settings are fx8's tuning winners, fixed in the code (no re-tuning);
-    - 3 seeds;
-    - CMA-ES is left out (cost);
-    - "ACO without nudging" is added (F16's best variant).
-- **Arms:** ACO (ours), ACO without nudging, ACS, GA, SA, PSO, DE, random search.
-- **References:** nnU-Net DA5 / B1, MedSAM + DA5 box, MedSAM2 fair / vote, greedy path, perfect per-slice choice (labels).
-
-**How to run on Kaggle:**
-- GPU T4, Internet on.
-- Inputs:
-  - `v1-1-taskb1`;
-  - `nic-ph2-step1`;
-  - **the finished fx10_0 notebook**.
-- Make 3 copies with `SHARD = 0, 1, 2`, and Save & Run All each.
-- **Estimate:** 6–8 h per shard. The 11 h guard and resume work as in fx8: if a shard stops, run it again with its own output attached.
-- **Send back** each saved notebook and its folder `fx10_nic/`. The rules are applied in `fx10_report` after all shards finish.
-"""
-
-FX10A_ALGOS = r"""
-# ---- F18: the arms of the final test and their frozen settings (fx8's equal-tuning winners, FIXES_LOG F17) ----
-NIC.pop("CMA-ES", None)                                   # left out of the final test (the slowest; last but one in fx8)
-ACO_NN = "ACO, no nudging"
-NIC[ACO_NN] = lambda P, rng, b, refine=True: aco(P, rng, b, refine=False)   # fx8b's "no ACO_R nudging" variant (F16)
-TUNED = {ACO: dict(RHO=0.2, BETA=2.0), "ACS (+ ACO_R)": dict(ACS_Q0=0.5, ACS_RHO=0.1), "GA": dict(GA_POP=20, GA_PMUT=0.05),
-         "DE": dict(DE_F=0.5, DE_CR=0.1), "PSO": dict(PSO_W=0.7, PSO_C1=1.5, PSO_C2=1.5), "SA": dict(SA_T0=0.01, SA_T1=0.0001),
-         "random search": {}}
-TUNED[ACO_NN] = TUNED[ACO]
-assert set(TUNED) == set(NIC), (set(TUNED) ^ set(NIC))
-print(len(NIC), "arms:", list(NIC), "| seeds", SEEDS_N1, "| budget", BUDGET_N1)
-"""
-
-RUN_A = RUN_N1
-RUN_A = patch(RUN_A, 'RUNS = previous_rows("methods_per_run.csv")', 'RUNS = previous_rows(f"methods_per_run_s{SHARD}.csv")')
-RUN_A = patch(RUN_A, 'OUT / "methods_per_run.csv"', 'OUT / f"methods_per_run_s{SHARD}.csv"')
-RUN_A = patch(RUN_A, 'OUT / "references_per_scan.csv"', 'OUT / f"references_per_scan_s{SHARD}.csv"')
-
-SHARD_RESULT_A = r"""
-ALGOS = list(NIC); n_expected = len(ALGOS) * len(SEEDS_N1) * len(dev_list)
-COMPLETE = len(RUNS) == n_expected
-print(f"Shard {SHARD} of {N_SHARDS}: {len(RUNS)} of {n_expected} runs, {RUNS[['site', 'case']].drop_duplicates().shape[0]} of {len(dev_list)} scans"
-      + ("" if COMPLETE else " -> NOT complete: run this shard again with its output attached"))
-scan = pd.concat([RUNS.rename(columns={"method": "label"}).groupby(["label", "site", "case"])[MEAS].mean().reset_index(),
-                  REFS[["label", "site", "case"] + MEAS]], ignore_index=True)
-TAB = method_table(scan).sort_values("dice", ascending=False)
-pd.set_option("display.width", 260); print(TAB.round(3).to_string())
-(OUT / f"shard_{SHARD}_info.json").write_text(json.dumps(dict(task="fixes fx10a: NIC final test (F18)", shard=SHARD, n_shards=N_SHARDS,
-     scans=dev_list, complete=COMPLETE, n_runs=len(RUNS), n_expected=n_expected, arms=ALGOS, tuned=TUNED, seeds=SEEDS_N1,
-     budget=BUDGET_N1, fitness="F, V1 precision model", g_scale=G_SCALE, fallback_ml=FALLBACK_ML, medsam2_sha256=MEDSAM2_SHA,
-     minutes=round((time.time() - T_START) / 60, 1)), indent=1, default=str))
-print("This shard's table only. The F18 rules are applied in fx10_report after all shards finish.")
-"""
-
-save(setup_fx10(FX10A_TITLE, "fx10_nic", SHARD_A) + [
-    md("## 14 · The nature-inspired algorithms (fx8's code) and the final-test arms with frozen settings"),
-    code(METHODS), code(FX10A_ALGOS),
-    md("## 15 · Runs: this shard's test scans, 8 arms × 3 seeds, budget 1000, with references"), code(RUN_A),
-    md("## 16 · This shard's table (the rules come in fx10_report)"), code(SHARD_RESULT_A)],
-    "fx10a_nic_test.ipynb")
-
-# =================================================================================================
-# fx10b: prompt search on the test scans
-# =================================================================================================
-FX10B_TITLE = r"""
-# PheroSAM-3D fixes, notebook 10b: the final test of the MedSAM2 prompt search (64 unseen scans, one shard)
-
-**Rules:** `fixes/FIXES_LOG.md`, entry F18, written before running. **Run once.**
-
-- **Test scans:** as fx10a (64 scans). This copy runs one shard: set `SHARD` in the first code cell.
-- **Frozen method:** exactly fx9:
-  - 7 key slices × 3 boxes;
-  - sets of 1–5 prompts;
-  - 30 MedSAM2 runs per method and scan;
-  - every method tries the fair prompt first.
-  - **Changes:**
-    - fitness with the **V1** precision model (F16);
-    - 3 seeds;
-    - only the **prompt colony (ours)** and **random search** (cost).
-- **References:** MedSAM2 fair / vote, nnU-Net DA5, the best tried set by true Dice (labels, a limit).
+- **Test scans:** the 74 held-out scans minus the 10 that v1.3 trained on = **64**. This copy runs one shard: set `SHARD` in the first code cell.
+- **Frozen method:** exactly fx11's E1 setup:
+  - C3 candidates, the DA5 proposer with the fallback window;
+  - fitness F with the **V1** precision model;
+  - **no box nudging**;
+  - equal tuning on weakened RUNMC (6 configurations each, by F, out-of-fold V1 models);
+  - budget 1000, 5 seeds.
+- **Arms:**
+  - **DV (exact)**;
+  - ACO (ours), ACS, GA, SA, PSO, DE, CMA-ES, random search;
+  - "ACO with nudging (fx8 version)", a reported arm.
+- **References:**
+  - DV with the true score (labels, a limit);
+  - the perfect per-slice choice (labels);
+  - the greedy path;
+  - MedSAM2 fair / vote;
+  - nnU-Net DA5 / B1;
+  - MedSAM + DA5 box.
+- **Nothing is printed per test scan.** The results are read once, in `fx10_report`.
 
 **How to run on Kaggle:**
 - GPU T4, Internet on.
@@ -318,7 +250,114 @@ FX10B_TITLE = r"""
   - `nic-ph2-step1`;
   - **the finished fx10_0 notebook**.
 - Make 2 copies with `SHARD = 0, 1`, and Save & Run All each.
-- **Estimate:** 3–5 h per shard. If a shard stops, run it again with its own output attached, and it skips the finished scans.
+- **Estimate:** 1.5–3 h per shard. The 11 h guard and resume work as in fx8: if a shard stops, run it again with its own output attached.
+- **Send back** each saved notebook and its folder `fx10_nic/`.
+"""
+
+FX11_SET_T = patch(FX11_SET, 'ALGOS11 = [ACO, "ACS (+ ACO_R)", "GA", "SA", "random search"]       # PSO, DE, CMA-ES left out (F19)',
+                   'ALGOS11 = list(NIC)                                                  # F18 amendment 2: all 8 algorithms')
+
+RUN_A = r"""
+# ---- F18 amendment 2: DV, 8 algorithms without nudging, and the fx8-style ACO with nudging, on this shard's test scans ----
+NUDGED = "ACO with nudging (fx8 version)"
+ARMS = list(NIC) + [NUDGED]
+RUNS = previous_rows(f"methods_per_run_s{SHARD}.csv"); REFS = previous_rows(f"references_per_scan_s{SHARD}.csv")
+DONE = {(x["site"], x["case"]) for x in REFS}; RUNS = [x for x in RUNS if (x["site"], x["case"]) in DONE]   # resume: finished scans only
+t0 = time.time(); STOPPED = False
+for i, k in enumerate(interleave(dev_list)):
+    if k in DONE: continue
+    ts = time.time(); P, M = DEV_P[k], DEV_M[k]; sp = P.spacing; refs, rows = [], []
+    v = get_vol(*k); P.decode_fn = emb_decoder(v, v["emb"])
+    def add_ref(lab, m, F=np.nan): refs.append(dict(site=k[0], case=k[1], label=lab, lead=v["lead"], F=F, **measures(m, P.gt, sp)))
+    TrueScore().attach(P); add_ref("DV, true score (labels)", *dv_mask(P))
+    add_ref("perfect per-slice choice (C3, labels)", P.ids_to_mask(P.resolve(oracle_idx(P)[None])[0]))
+    v1_score(0.0).attach(P)
+    m_dv, F_DV = dv_mask(P); add_ref("DV (exact)", m_dv, F_DV)
+    add_ref("greedy path (no search)", P.ids_to_mask(P.resolve(greedy_idx(P)[None])[0]))
+    zero = np.zeros(P.gt.shape, bool)
+    add_ref("MedSAM2 fair (B3)", M["fair"]["segs"].astype(bool) if (M is not None and M["b3"]) else zero)
+    add_ref("MedSAM2, 3 key slices (vote)", (np.sum([r["segs"] > 0 for r in M["runs"]], 0) >= 2) if M is not None else zero)
+    add_ref("nnU-Net DA5 alone", v["da5"] > 0.5); add_ref("nnU-Net B1 ensemble alone", v["b1_ens"] > 0.5)
+    add_ref("MedSAM + DA5 box", medsam_nnunet_box(dict(v, prob=v["da5"])))
+    for name in ARMS:
+        ta = time.time()
+        for sd in SEEDS_N1:
+            if not time_left(): STOPPED = True; break
+            row = run_one(P, ACO, sd, BUDGET_N1, refine=True) if name == NUDGED else run_one(P, name, sd, BUDGET_N1, refine=False)
+            rows.append(dict(site=k[0], case=k[1], method=name, seed=sd, budget=BUDGET_N1, F_dv=F_DV, beats_dv_F=bool(row["fitness"] > F_DV + 1e-6), **row))
+        print(f"   {k[0]} {k[1]} | {name}: {time.time() - ta:.0f} s | RAM {ram_gb():.1f} GB | {(time.time() - T_START) / 3600:.2f} h", flush=True)
+        if STOPPED: break
+    v.pop("emb", None); P.decode_fn = None; del v
+    if torch.cuda.is_available(): torch.cuda.empty_cache()
+    if STOPPED: print(f"STOPPED by the {MAX_HOURS} h guard: run again with this output attached (this scan is redone)"); break
+    RUNS += rows; REFS += refs
+    pd.DataFrame(RUNS).to_csv(OUT / f"methods_per_run_s{SHARD}.csv", index=False); pd.DataFrame(REFS).to_csv(OUT / f"references_per_scan_s{SHARD}.csv", index=False)
+    print(f"{k[0]} {k[1]}: {time.time() - ts:.0f} s (scan {i + 1} of {len(dev_list)})", flush=True)
+RUNS, REFS = pd.DataFrame(RUNS), pd.DataFrame(REFS)
+print(f"Runs done in {(time.time() - t0) / 60:.1f} min")
+"""
+
+SHARD_RESULT_A = r"""
+n_expected = len(ARMS) * len(SEEDS_N1) * len(dev_list)
+n_scans = REFS[["site", "case"]].drop_duplicates().shape[0] if len(REFS) else 0
+COMPLETE = len(RUNS) == n_expected and n_scans == len(dev_list)
+print(f"Shard {SHARD} of {N_SHARDS}: {len(RUNS)} of {n_expected} runs, {n_scans} of {len(dev_list)} scans"
+      + (" -> complete" if COMPLETE else " -> NOT complete: run this shard again with its output attached"))
+(OUT / f"shard_{SHARD}_info.json").write_text(json.dumps(dict(task="fixes fx10a: outline choice, DV + NIC (F18 amendment 2)", shard=SHARD,
+     n_shards=N_SHARDS, scans=dev_list, complete=COMPLETE, n_runs=len(RUNS), n_expected=n_expected, arms=ARMS, tuned=TUNED,
+     seeds=SEEDS_N1, budget=BUDGET_N1, fitness="F, V1, no nudging (except the nudged ACO arm)", g_scale=G_SCALE,
+     fallback_ml=FALLBACK_ML, medsam2_sha256=MEDSAM2_SHA, minutes=round((time.time() - T_START) / 60, 1)), indent=1, default=str))
+print("No results are printed here on purpose: the rules are applied in fx10_report after all shards finish.")
+"""
+
+save(setup_fx10(FX10A_TITLE, "fx10_nic", SHARD_A) + [
+    md("## 15 · The search algorithms (fx8's code)"), code(METHODS),
+    md("## 16 · fx11's settings and helpers (DV answer, V1 fitness, out-of-fold V1 models), with all 8 algorithms"), code(FX11_SET_T),
+    md("## 17 · Equal tuning on weakened RUNMC (fx11: 6 configurations each, by F with out-of-fold V1 models, no nudging)"), code(TUNING11),
+    md("## 18 · Runs on this shard's test scans: DV, 8 algorithms × 5 seeds (no nudging), ACO with nudging, references"), code(RUN_A),
+    md("## 19 · Completeness check (the rules come in fx10_report)"), code(SHARD_RESULT_A)],
+    "fx10a_nic_test.ipynb")
+
+# =================================================================================================
+# fx10b: the final system, fx12's hybrid, and its baselines
+# =================================================================================================
+FX10B_TITLE = r"""
+# PheroSAM-3D fixes, notebook 10b: the final test of the final system: prompt search with DV inside (64 unseen scans, one shard)
+
+**Rules:** `fixes/FIXES_LOG.md`, F18 amendment 2 (rules T1–T3), written before any fx10a / fx10b result. **Run once.**
+
+- **Test scans:** as fx10a (64 scans). This copy runs one shard: set `SHARD` in the first code cell.
+- **Frozen method:** exactly fx12:
+  - a search proposes 1–5 MedSAM2 prompts (fx9's 21-prompt space);
+  - MedSAM2's outlines join the C3 candidates;
+  - **DV** picks one outline or none per slice;
+  - F of DV's answer is the fitness;
+  - V1 precision model;
+  - 30 MedSAM2 runs per method and scan;
+  - every method tries the fair prompt first.
+- **Arms (3 seeds):**
+  - **hybrid prompt colony (ours)**;
+  - hybrid random search;
+  - hybrid simulated annealing;
+  - hybrid GA;
+  - the fx9-style prompt colony (MedSAM2's outline alone), as a reference.
+- **References:**
+  - DV alone;
+  - DV with the true score (labels);
+  - the perfect per-slice choice (labels);
+  - MedSAM2 fair / vote;
+  - nnU-Net DA5;
+  - the best tried set (labels).
+- **Nothing is printed per test scan.** The results are read once, in `fx10_report`.
+
+**How to run on Kaggle:**
+- GPU T4, Internet on.
+- Inputs:
+  - `v1-1-taskb1`;
+  - `nic-ph2-step1`;
+  - **the finished fx10_0 notebook**.
+- Make 3 copies with `SHARD = 0, 1, 2`, and Save & Run All each.
+- **Estimate:** 4–6 h per shard (fx12: about 17 min per scan for 6 arms × 5 seeds; here 5 arms × 3 seeds). If a shard stops, run it again with its own output attached, and it skips the finished scans.
 - **Send back** each saved notebook and its folder `fx10_prompts/`.
 """
 
@@ -332,59 +371,90 @@ def previous_rows(fname):
 
 PROMPTS_T = PROMPTS9
 PROMPTS_T = patch(PROMPTS_T, "GROW9, MAX_SET9, BUDGET9, SEEDS9 = 0.15, 5, 30, [0, 1, 2, 3, 4]",
-                  "GROW9, MAX_SET9, BUDGET9, SEEDS9 = 0.15, 5, 30, [0, 1, 2]          # F18: 3 seeds")
+                  "GROW9, MAX_SET9, BUDGET9, SEEDS9 = 0.15, 5, 30, [0, 1, 2]          # F18 amendment 2: 3 seeds")
 PROMPTS_T = patch(PROMPTS_T, 'PROMPT_METHODS = {P_OURS: prompt_colony, "GA": ga_prompts, "(1+1)-EA": ea_prompts, "simulated annealing": sa_prompts, "random search": random_prompts}',
-                  'PROMPT_METHODS = {P_OURS: prompt_colony, "random search": random_prompts}        # F18: the two arms of the final test')
+                  'PROMPT_METHODS = {P_OURS: prompt_colony, "random search": random_prompts, "simulated annealing": sa_prompts, "GA": ga_prompts}   # F18 amendment 2')
 
-RUN_B = RUN9
-RUN_B = patch(RUN_B, "t0 = time.time(); ROWS9, REF9 = [], []; STOPPED9 = False",
-              '''t0 = time.time(); STOPPED9 = False
-REF9 = previous_rows(f"prompt_references_per_scan_s{SHARD}.csv"); DONE9 = {(x["site"], x["case"]) for x in REF9}
-ROWS9 = [x for x in previous_rows(f"prompt_methods_per_run_s{SHARD}.csv") if (x["site"], x["case"]) in DONE9]   # resume: finished scans only''')
-RUN_B = patch(RUN_B, "for k in interleave(dev_list):\n    ts = time.time(); P, M = DEV_P[k], DEV_M[k]",
-              "for k in interleave(dev_list):\n    if k in DONE9: continue\n    ts = time.time(); P, M = DEV_P[k], DEV_M[k]")
-RUN_B = patch(RUN_B, '    for lab, m in refs.items(): REF9.append(dict(site=k[0], case=k[1], label=lab, **measures(m, v["gt"], sp)))',
-              '    if not STOPPED9:                                     # a scan stopped half-way is redone on resume\n'
-              '        for lab, m in refs.items(): REF9.append(dict(site=k[0], case=k[1], label=lab, **measures(m, v["gt"], sp)))')
-RUN_B = patch(RUN_B, 'pd.DataFrame(ROWS9).to_csv(OUT / "prompt_methods_per_run.csv", index=False); pd.DataFrame(REF9).to_csv(OUT / "prompt_references_per_scan.csv", index=False)',
-              'pd.DataFrame(ROWS9).to_csv(OUT / f"prompt_methods_per_run_s{SHARD}.csv", index=False); pd.DataFrame(REF9).to_csv(OUT / f"prompt_references_per_scan_s{SHARD}.csv", index=False)')
-RUN_B = patch(RUN_B, "f\" | MedSAM2 fair {rd['MedSAM2 fair (B3)']:.3f}\")", "f\" | MedSAM2 fair {rd.get('MedSAM2 fair (B3)', float('nan')):.3f}\")")
+RUN_B = r"""
+# ---- F18 amendment 2: the final system (fx12's hybrid) and its baselines on this shard's test scans ----
+ARMS_B = list(HYB) + [FX9_OURS]
+REFS12 = previous_rows(f"prompt_references_per_scan_s{SHARD}.csv"); DONE12 = {(x["site"], x["case"]) for x in REFS12}
+ROWS12 = [x for x in previous_rows(f"prompt_methods_per_run_s{SHARD}.csv") if (x["site"], x["case"]) in DONE12]   # resume: finished scans only
+t0 = time.time(); STOPPED = False
+for i, k in enumerate(interleave(dev_list)):
+    if k in DONE12: continue
+    ts = time.time(); P, M = DEV_P[k], DEV_M[k]; refs, rows = [], []
+    v = get_vol(*k); P.decode_fn = emb_decoder(v, v["emb"]); sp = P.spacing; n0 = len(P.recs)
+    def add_ref(lab, m, F=np.nan): refs.append(dict(site=k[0], case=k[1], label=lab, F=F, **measures(m, P.gt, sp)))
+    TrueScore().attach(P); add_ref("DV, true score (labels)", *dv_mask(P))
+    add_ref("perfect per-slice choice (C3, labels)", P.ids_to_mask(P.resolve(oracle_idx(P)[None])[0]))
+    v1_score(0.0).attach(P); add_ref("DV alone (C3, exact)", *dv_mask(P))
+    zero = np.zeros(P.gt.shape, bool)
+    add_ref("MedSAM2 fair (B3)", M["fair"]["segs"].astype(bool) if (M is not None and M["b3"]) else zero)
+    add_ref("MedSAM2, 3 key slices (vote)", (np.sum([r["segs"] > 0 for r in M["runs"]], 0) >= 2) if M is not None else zero)
+    add_ref("nnU-Net DA5 alone", v["da5"] > 0.5)
+    prompts, fair = make_prompts9(v, P); runs_used = 0
+    if prompts:
+        RUN = CachedRunner(prompt_runner(v)); HP = HybridProblem(P, prompts, RUN); PP = PromptProblem(P, prompts, RUN)
+        arms = [(name, fn, HP) for name, fn in HYB.items()] + [(FX9_OURS, prompt_colony, PP)]
+        for name, fn, prob in arms:
+            ta = time.time()
+            for sd in SEEDS9:
+                if not time_left(): STOPPED = True; break
+                tm = time.time(); B = fn(prob, np.random.default_rng(sd), fair); best = prob.eval(B.best)
+                rows.append(dict(site=k[0], case=k[1], method=name, seed=sd, **measures(P.ids_to_mask(best["ids"]), P.gt, sp), F=best["F"],
+                                 set=str([(prompts[j]["frac"], prompts[j]["src"]) for j in B.best]), size=len(B.best),
+                                 prompt_outlines_used=best.get("n_used", np.nan), dice_max_seen=max(x[2] for x in B.traj),
+                                 runs_used=BUDGET9 - B.left, seconds=time.time() - tm))
+            print(f"   {k[0]} {k[1]} | {name}: {time.time() - ta:.0f} s | {RUN.calls} MedSAM2 runs so far | RAM {ram_gb():.1f} GB", flush=True)
+            if STOPPED: break
+        if not STOPPED: add_ref("best tried set by true Dice (hybrid, limit)", P.ids_to_mask(max(HP.cache.values(), key=lambda r: r["dice"])["ids"]))
+        runs_used = RUN.calls; del HP, PP, RUN
+    trim(P, n0); v.pop("emb", None); P.decode_fn = None; del v
+    if torch.cuda.is_available(): torch.cuda.empty_cache()
+    if STOPPED: print(f"STOPPED by the {MAX_HOURS} h guard: run again with this output attached (this scan is redone)"); break
+    ROWS12 += rows; REFS12 += refs
+    pd.DataFrame(ROWS12).to_csv(OUT / f"prompt_methods_per_run_s{SHARD}.csv", index=False)
+    pd.DataFrame(REFS12).to_csv(OUT / f"prompt_references_per_scan_s{SHARD}.csv", index=False)
+    print(f"{k[0]} {k[1]}: {time.time() - ts:.0f} s, {runs_used} MedSAM2 runs (scan {i + 1} of {len(dev_list)})", flush=True)
+ROWS12, REFS12 = pd.DataFrame(ROWS12), pd.DataFrame(REFS12)
+print(f"Runs done in {(time.time() - t0) / 60:.1f} min")
+"""
 
 SHARD_RESULT_B = r"""
-n_scans = REF9[["site", "case"]].drop_duplicates().shape[0]; COMPLETE = n_scans == len(dev_list)
-print(f"Shard {SHARD} of {N_SHARDS}: {n_scans} of {len(dev_list)} scans" + ("" if COMPLETE else " -> NOT complete: run this shard again with its output attached"))
-scan = pd.concat([ROWS9.rename(columns={"method": "label"}).groupby(["label", "site", "case"])[MEAS].mean().reset_index(),
-                  REF9[["label", "site", "case"] + MEAS]], ignore_index=True)
-TAB = method_table(scan).sort_values("dice", ascending=False); pd.set_option("display.width", 240); print(TAB.round(3).to_string())
-(OUT / f"shard_{SHARD}_info.json").write_text(json.dumps(dict(task="fixes fx10b: prompt-search final test (F18)", shard=SHARD, n_shards=N_SHARDS,
-     scans=dev_list, complete=COMPLETE, methods=list(PROMPT_METHODS), seeds=SEEDS9, budget_runs=BUDGET9, max_set=MAX_SET9,
+n_scans = REFS12[["site", "case"]].drop_duplicates().shape[0] if len(REFS12) else 0; COMPLETE = n_scans == len(dev_list)
+print(f"Shard {SHARD} of {N_SHARDS}: {n_scans} of {len(dev_list)} scans, {len(ROWS12)} runs"
+      + (" -> complete" if COMPLETE else " -> NOT complete: run this shard again with its output attached"))
+(OUT / f"shard_{SHARD}_info.json").write_text(json.dumps(dict(task="fixes fx10b: final system, prompt search with DV inside (F18 amendment 2)",
+     shard=SHARD, n_shards=N_SHARDS, scans=dev_list, complete=COMPLETE, arms=ARMS_B, seeds=SEEDS9, budget_runs=BUDGET9, max_set=MAX_SET9,
      fitness="F, V1 precision model", medsam2_sha256=MEDSAM2_SHA, minutes=round((time.time() - T_START) / 60, 1)), indent=1, default=str))
-print("This shard's table only. The F18 rules are applied in fx10_report after all shards finish.")
+print("No results are printed here on purpose: the rules are applied in fx10_report after all shards finish.")
 """
 
 save(setup_fx10(FX10B_TITLE, "fx10_prompts", SHARD_B) + [
-    md("## 14 · MedSAM2 with several prompts at once (fx5, unchanged)"), code(RUN_MEDSAM2_MULTI),
-    md("## 15 · Prompts, the cached evaluator and the two arms (fx9's code)"), code(PREV_ROWS), code(PROMPTS_T),
-    md("## 16 · Run over this shard's test scans"), code(RUN_B),
-    md("## 17 · This shard's table (the rules come in fx10_report)"), code(SHARD_RESULT_B)],
+    md("## 15 · MedSAM2 with several prompts at once (fx5, unchanged)"), code(RUN_MEDSAM2_MULTI),
+    md("## 16 · fx9's prompts, cached evaluator and methods (four arms here, 3 seeds)"), code(PREV_ROWS), code(PROMPTS_T),
+    md("## 17 · fx12: V1 fitness and DV answer, the shared MedSAM2 cache and the hybrid evaluator (unchanged)"), code(FX12_SET),
+    md("## 18 · Runs on this shard's test scans"), code(RUN_B),
+    md("## 19 · Completeness check (the rules come in fx10_report)"), code(SHARD_RESULT_B)],
     "fx10b_prompt_test.ipynb")
 
 # =================================================================================================
-# fx10_report: merge the shards, apply the F18 rules (CPU)
+# fx10_report: merge the shards, apply the rules T1-T7 (CPU)
 # =================================================================================================
 _s = SETTINGS_FX4
-HELPERS = _s[_s.index("def boot_ci("):_s.index("def method_table(")] + _s[_s.index("def method_table("):]
+HELPERS = _s[_s.index("def boot_ci("):]
 HELPERS = HELPERS[:HELPERS.index("return tab.join(") + len("return tab.join(scan.pivot_table(index=\"label\", columns=\"site\", values=\"dice\"))")]
 assert "def compare(" in HELPERS and "def gate(" in HELPERS and "MEAS = [" in HELPERS
 
 FX10R_TITLE = r"""
-# PheroSAM-3D fixes, notebook 10 report: the final test, all shards merged, rules F18
+# PheroSAM-3D fixes, notebook 10 report: the final test, all shards merged, rules T1–T7 (F18 amendment 2)
 
-**Rules:** `fixes/FIXES_LOG.md`, entry F18, written before any fx10 run. This notebook only reads the shard outputs and applies the rules; it changes nothing.
+**Rules:** `fixes/FIXES_LOG.md`, F18 amendment 2, written before any fx10a / fx10b result. This notebook only reads the shard outputs and applies the rules; it changes nothing.
 
 **How to run on Kaggle:**
 - CPU is enough, no Internet needed.
-- Inputs: **all finished fx10a copies (3) and fx10b copies (2)**.
+- Inputs: **all finished fx10a copies (2) and fx10b copies (3)**.
 - Save & Run All.
 - **Send back** the saved notebook and the folder `fx10_report/`.
 """
@@ -401,9 +471,13 @@ T_START = time.time()
 IN_KAGGLE = os.path.exists("/kaggle/working")
 INPUT_ROOTS = [Path("/kaggle/input")] if IN_KAGGLE else [Path("./data")]
 OUT = Path("/kaggle/working/fx10_report" if IN_KAGGLE else "./fx10_report"); (OUT / "figures").mkdir(parents=True, exist_ok=True)
-N_TEST, SEEDS_A, SEEDS_B = 64, 3, 3
-MIN_GAIN, BETTER_SHARE = 0.01, 2 / 3              # F18 gate: >= +0.01, CI above 0, better on >= 2/3 of the scans
-ACO, ACO_NN, P_OURS = "ACO: MMAS + ACO_R (ours)", "ACO, no nudging", "prompt colony (ours)"
+N_TEST, SEEDS_A, SEEDS_B, N_ARMS_A, N_ARMS_B = 64, 5, 3, 9, 5
+MIN_GAIN, BETTER_SHARE = 0.01, 2 / 3              # gate: >= +0.01, CI above 0, better on >= 2/3 of the scans
+ACO, NUDGED, DV = "ACO: MMAS + ACO_R (ours)", "ACO with nudging (fx8 version)", "DV (exact)"
+ALGOS8 = [ACO, "ACS (+ ACO_R)", "GA", "SA", "PSO", "DE", "CMA-ES", "random search"]
+H_OURS, H_RS = "hybrid: prompt colony (ours)", "hybrid: random search"
+HYB4 = [H_OURS, H_RS, "hybrid: simulated annealing", "hybrid: GA"]
+FX9_OURS = "fx9-style: prompt colony (ours) (MedSAM2 outline alone)"
 CHECKPOINTS = [25, 50, 100, 200, 300, 400, 600, 800, 1000]; READ_AT = [200, 600, 1000]
 NEMENYI_Q05 = {2: 1.960, 3: 2.343, 4: 2.569, 5: 2.728, 6: 2.850, 7: 2.949, 8: 3.031, 9: 3.102, 10: 3.164}
 
@@ -418,111 +492,133 @@ def read_shards(folder, stem):
     return pd.concat([pd.read_csv(p).assign(shard=int(k)) for k, (n, p) in best.items()], ignore_index=True) if best else pd.DataFrame()
 
 print("fx10a shards:"); RUNS = read_shards("fx10_nic", "methods_per_run"); REFS = read_shards("fx10_nic", "references_per_scan")
-print("fx10b shards:"); ROWS9 = read_shards("fx10_prompts", "prompt_methods_per_run"); REF9 = read_shards("fx10_prompts", "prompt_references_per_scan")
-assert len(RUNS) and len(ROWS9), "Add all fx10a and fx10b copies as inputs"
-REFS = REFS.drop_duplicates(["site", "case", "label"], keep="last"); REF9 = REF9.drop_duplicates(["site", "case", "label"], keep="last")
-ARMS = sorted(RUNS.method.unique())
-n_a, n_b = RUNS[["site", "case"]].drop_duplicates().shape[0], REF9[["site", "case"]].drop_duplicates().shape[0]
-COMPLETE_A = n_a == N_TEST and len(RUNS) == len(ARMS) * SEEDS_A * N_TEST and RUNS.groupby(["site", "case", "method"]).seed.nunique().eq(SEEDS_A).all()
-COMPLETE_B = n_b == N_TEST and ROWS9.groupby(["site", "case", "method"]).seed.nunique().eq(SEEDS_B).all() and ROWS9.method.nunique() == 2
-print(f"fx10a: {n_a} scans, {len(RUNS)} runs, arms {ARMS} -> {'complete' if COMPLETE_A else 'NOT complete'}")
-print(f"fx10b: {n_b} scans, {len(ROWS9)} runs -> {'complete' if COMPLETE_B else 'NOT complete'}")
+print("fx10b shards:"); ROWS12 = read_shards("fx10_prompts", "prompt_methods_per_run"); REFS12 = read_shards("fx10_prompts", "prompt_references_per_scan")
+assert len(RUNS) and len(ROWS12), "Add all fx10a and fx10b copies as inputs"
+REFS = REFS.drop_duplicates(["site", "case", "label"], keep="last"); REFS12 = REFS12.drop_duplicates(["site", "case", "label"], keep="last")
+n_a, n_b = REFS[["site", "case"]].drop_duplicates().shape[0], REFS12[["site", "case"]].drop_duplicates().shape[0]
+COMPLETE_A = (n_a == N_TEST and RUNS.method.nunique() == N_ARMS_A and len(RUNS) == N_ARMS_A * SEEDS_A * N_TEST
+              and RUNS.groupby(["site", "case", "method"]).seed.nunique().eq(SEEDS_A).all())
+COMPLETE_B = (n_b == N_TEST and ROWS12.method.nunique() == N_ARMS_B
+              and ROWS12.groupby(["site", "case", "method"]).seed.nunique().eq(SEEDS_B).all())
+print(f"fx10a: {n_a} scans, {len(RUNS)} runs, arms {sorted(RUNS.method.unique())} -> {'complete' if COMPLETE_A else 'NOT complete'}")
+print(f"fx10b: {n_b} scans, {len(ROWS12)} runs, arms {sorted(ROWS12.method.unique())} -> {'complete' if COMPLETE_B else 'NOT complete'}")
 if not (COMPLETE_A and COMPLETE_B): print("WARNING: the rules below are only final when both are complete")
 """
 
 REPORT_HELPERS = HELPERS + "\n\n" + STATS.replace("mean rank over the development scans", "mean rank over the 64 test scans") + r"""
 
-def gate_f18(cmp, other, n, need_better=True):
-    '''F18 gate: mean >= +0.01, bootstrap CI above 0, better on >= 2/3 of the scans (N6-style tests skip the last part).'''
+def gate_t(cmp, other, n, need_better=True):
+    '''Amendment-2 gate: mean >= +0.01, bootstrap CI above 0, better on >= 2/3 of the scans (T3 skips the last part).'''
     r = cmp[cmp.other == other].iloc[0]; need = math.ceil(BETTER_SHARE * n)
     ok = bool(r.ours_minus_it >= MIN_GAIN and r.ci_low > 0 and (r.better_on >= need or not need_better))
-    return dict(diff=r.ours_minus_it, ci_low=r.ci_low, ci_high=r.ci_high, better=int(r.better_on), worse=int(r.worse_on), need=need if need_better else None,
-                p=r.p, passed=ok)
-"""
+    return dict(diff=float(r.ours_minus_it), ci_low=float(r.ci_low), ci_high=float(r.ci_high), better=int(r.better_on),
+                worse=int(r.worse_on), need=need if need_better else None, p=float(r.p), passed=ok)
 
-REPORT_A = r"""
-pd.set_option("display.width", 260)
-scan_a = pd.concat([RUNS.rename(columns={"method": "label"}).groupby(["label", "site", "case"])[MEAS].mean().reset_index(),
-                    REFS[["label", "site", "case"] + MEAS]], ignore_index=True)
-TAB_A = method_table(scan_a).join(RUNS.groupby("method").agg(medsam_calls=("calls", "mean"), seconds=("seconds", "mean"), over_opt=("dice_max_seen", "mean")))
-TAB_A["over_opt"] = TAB_A.over_opt - TAB_A.dice
-TAB_A["never-used (I2CVB+UCL)"] = scan_a[scan_a.site.isin(["I2CVB", "UCL"])].groupby("label").dice.mean()
-TAB_A = TAB_A.sort_values("dice", ascending=False); print("fx10a, 64 test scans (mean over 3 seeds per scan):"); print(TAB_A.round(3).to_string())
-wide_a = scan_a.pivot_table(index=["site", "case"], columns="label", values="dice")
-n = len(wide_a); RULES = {}
+def holm(ps):
+    ps = np.asarray(ps, float); order = np.argsort(ps); out = np.zeros(len(ps)); run = 0.0
+    for i, j in enumerate(order):
+        run = max(run, min(1.0, ps[j] * (len(ps) - i))); out[j] = run
+    return out
 
-# H2: discrete-choice group vs continuous encodings
-DISC, CONT = ["SA", "ACS (+ ACO_R)", ACO, "GA"], ["PSO", "DE"]
-w2 = pd.DataFrame({"discrete (SA, ACS, ACO, GA)": wide_a[DISC].mean(1), "continuous (PSO, DE)": wide_a[CONT].mean(1)})
-RULES["H2 discrete - continuous"] = gate_f18(compare(w2, "discrete (SA, ACS, ACO, GA)"), "continuous (PSO, DE)", n)
-# H3: ACO vs each other algorithm (N1 replicated)
-OTHERS = ["SA", "ACS (+ ACO_R)", "GA", "PSO", "DE", "random search"]
-CMP_A = compare(wide_a[[ACO] + OTHERS], ACO)
-for o in OTHERS: RULES[f"H3 ACO - {o}"] = gate_f18(CMP_A, o, n)
-H3_ALL = all(RULES[f"H3 ACO - {o}"]["passed"] for o in OTHERS)
-# H5: nudging
-RULES["H5 ACO without nudging - ACO"] = gate_f18(compare(wide_a[[ACO_NN, ACO]], ACO_NN), ACO, n)
-# H6: fitness bottleneck
-algo_means = wide_a[ARMS].mean().sort_values(ascending=False); BEST = algo_means.index[0]
-PERF = "perfect per-slice choice (C3, labels)"; c6 = compare(wide_a[[PERF, BEST]], PERF).iloc[0]
-H6 = dict(best=BEST, gap=float(c6.ours_minus_it), ci_low=float(c6.ci_low), ci_high=float(c6.ci_high), passed=bool(c6.ours_minus_it >= 0.05 and c6.ci_low > 0))
-print(f"\nH6: perfect choice - best algorithm ({BEST}) = {H6['gap']:+.3f} [{H6['ci_low']:+.3f}, {H6['ci_high']:+.3f}] -> {'PASS' if H6['passed'] else 'FAIL'}")
-print("\nACO minus each arm and reference (reported):"); CMP_ALL = compare(wide_a, ACO); print(CMP_ALL.round(4).to_string(index=False))
-
-READ = pd.DataFrame({b: RUNS.groupby(["method", "site", "case"])[f"dice@{b}"].mean().groupby("method").mean() for b in READ_AT})
-READ.columns = [f"Dice at {b}" for b in READ_AT]; print("\nAnytime view:"); print(READ.round(3).to_string())
-FR = {}
-for b in READ_AT:
-    FR[b] = friedman(RUNS.groupby(["method", "site", "case"])[f"dice@{b}"].mean().unstack(0), ARMS)
-    print(f"Friedman at {b}: p = {FR[b][0]:.4g} | CD {FR[b][2]:.2f} | " + ", ".join(f"{m} {r:.2f}" for m, r in FR[b][1].items()))
-cd_plot(FR[1000][1], FR[1000][2], OUT / "figures" / "cd_diagram_test.png", "Final test, 1000 evaluations, Nemenyi alpha 0.05")
-anytime_plot(RUNS, "method", OUT / "figures" / "anytime_test.png", "Final test: learned fitness (V1), 3 seeds x 64 scans")
-print(f"\nScans per hospital: {scan_a.drop_duplicates(['site', 'case']).site.value_counts().to_dict()}")
+def table(rows, refs, extra):
+    scan = pd.concat([rows.rename(columns={"method": "label"}).groupby(["label", "site", "case"])[MEAS].mean().reset_index(),
+                      refs[["label", "site", "case"] + MEAS]], ignore_index=True)
+    tab = method_table(scan).join(rows.groupby("method").agg(**extra))
+    tab["never-used (I2CVB+UCL)"] = scan[scan.site.isin(["I2CVB", "UCL"])].groupby("label").dice.mean()
+    return scan, tab
 """
 
 REPORT_B = r"""
-scan_b = pd.concat([ROWS9.rename(columns={"method": "label"}).groupby(["label", "site", "case"])[MEAS].mean().reset_index(),
-                    REF9[["label", "site", "case"] + MEAS]], ignore_index=True)
-TAB_B = method_table(scan_b).join(ROWS9.groupby("method").agg(set_size=("size", "mean"), seconds=("seconds", "mean"), over_opt=("dice_max_seen", "mean")))
-TAB_B["over_opt"] = TAB_B.over_opt - TAB_B.dice
-TAB_B["never-used (I2CVB+UCL)"] = scan_b[scan_b.site.isin(["I2CVB", "UCL"])].groupby("label").dice.mean()
-TAB_B = TAB_B.sort_values("dice", ascending=False); print("fx10b, 64 test scans:"); print(TAB_B.round(3).to_string())
-wide_b = scan_b.pivot_table(index=["site", "case"], columns="label", values="dice").dropna(subset=[P_OURS]); nb_ = len(wide_b)
-CMP_B = compare(wide_b, P_OURS); print("\nPrompt colony minus each method / reference:"); print(CMP_B.round(4).to_string(index=False))
-RULES["H1 prompt colony - MedSAM2 fair"] = gate_f18(CMP_B, "MedSAM2 fair (B3)", nb_)
-RULES["H4 prompt colony - random search"] = gate_f18(CMP_B, "random search", nb_, need_better=False)
+pd.set_option("display.width", 260); RULES = {}
+scan_b, TAB_B = table(ROWS12, REFS12, dict(set_size=("size", "mean"), prompt_outlines_used=("prompt_outlines_used", "mean"),
+                                           seconds=("seconds", "mean"), over_opt=("dice_max_seen", "mean")))
+TAB_B["over_opt"] = TAB_B.over_opt - TAB_B.dice; TAB_B = TAB_B.sort_values("dice", ascending=False)
+print("fx10b: the final system and its baselines, 64 test scans (mean over 3 seeds per scan):"); print(TAB_B.round(3).to_string())
+wide_b = scan_b.pivot_table(index=["site", "case"], columns="label", values="dice").dropna(subset=[H_OURS]); nb_ = len(wide_b)
+CMP_B = compare(wide_b, H_OURS); print("\nHybrid colony (ours) minus each method / reference:"); print(CMP_B.round(4).to_string(index=False))
+RULES["T1 hybrid colony - MedSAM2 fair"] = gate_t(CMP_B, "MedSAM2 fair (B3)", nb_)
+RULES["T2 hybrid colony - DV alone"] = gate_t(CMP_B, "DV alone (C3, exact)", nb_)
+RULES["T3 hybrid colony - hybrid random search"] = gate_t(CMP_B, H_RS, nb_, need_better=False)
+wb = wide_b[HYB4].dropna(); ranks_b = wb.rank(axis=1, ascending=False).mean().sort_values()
+fp_b = stats.friedmanchisquare(*[wb[c] for c in HYB4]).pvalue if len(wb) >= 2 else np.nan
+print(f"\nHybrid methods, Friedman p = {fp_b:.4g} | mean ranks: " + ", ".join(f"{m} {r:.2f}" for m, r in ranks_b.items()))
+"""
+
+REPORT_A = r"""
+scan_a, TAB_A = table(RUNS, REFS, dict(medsam_calls=("calls", "mean"), seconds=("seconds", "mean"), over_opt=("dice_max_seen", "mean")))
+TAB_A["over_opt"] = TAB_A.over_opt - TAB_A.dice; TAB_A = TAB_A.sort_values("dice", ascending=False)
+print("fx10a: outline choice, 64 test scans (mean over 5 seeds per scan):"); print(TAB_A.round(3).to_string())
+wide_a = scan_a.pivot_table(index=["site", "case"], columns="label", values="dice"); n = len(wide_a)
+# T4: discrete-choice group vs continuous encodings
+DISC, CONT = ["SA", "ACS (+ ACO_R)", ACO, "GA"], ["PSO", "DE", "CMA-ES"]
+w4 = pd.DataFrame({"discrete (SA, ACS, ACO, GA)": wide_a[DISC].mean(1), "continuous (PSO, DE, CMA-ES)": wide_a[CONT].mean(1)})
+RULES["T4 discrete - continuous"] = gate_t(compare(w4, "discrete (SA, ACS, ACO, GA)"), "continuous (PSO, DE, CMA-ES)", n)
+# T5: ACO vs each other algorithm
+OTHERS = [a for a in ALGOS8 if a != ACO]; CMP_A = compare(wide_a[[ACO] + OTHERS], ACO)
+for o in OTHERS: RULES[f"T5 ACO - {o}"] = gate_t(CMP_A, o, n)
+T5_ALL = all(RULES[f"T5 ACO - {o}"]["passed"] for o in OTHERS)
+# T6: does any NIC algorithm beat DV?
+T6 = pd.DataFrame({a: gate_t(compare(wide_a[[a, DV]], a), DV, n) for a in ALGOS8}).T.infer_objects(); T6["p_holm (8 tests)"] = holm(T6.p.values)
+T6_ANY = bool(T6.passed.any())
+print("\nT6: each algorithm minus DV (an algorithm beats DV only if it passes the gate):"); print(T6.to_string(float_format=lambda x: f"{x:.4f}"))
+DVCHK = RUNS[RUNS.method.isin(ALGOS8)].assign(gap=lambda d: d.fitness - d.F_dv).groupby("method").agg(
+    share_runs_F_above_DV=("beats_dv_F", "mean"), mean_F_minus_DV=("gap", "mean"))
+print("\nDV optimality check:"); print(DVCHK.round(5).to_string())
+# T7: the score is the main limit
+PERF = "perfect per-slice choice (C3, labels)"; BEST = wide_a[[DV] + ALGOS8].mean().idxmax(); c7 = compare(wide_a[[PERF, BEST]], PERF).iloc[0]
+T7 = dict(best=BEST, gap=float(c7.ours_minus_it), ci_low=float(c7.ci_low), ci_high=float(c7.ci_high), passed=bool(c7.ours_minus_it >= 0.05 and c7.ci_low > 0))
+print(f"\nT7: perfect choice - best method ({BEST}) = {T7['gap']:+.3f} [{T7['ci_low']:+.3f}, {T7['ci_high']:+.3f}] -> {'PASS' if T7['passed'] else 'FAIL'}")
+# reported: nudging, the hybrid vs the fx9-style colony
+NUDGE = gate_t(compare(wide_a[[ACO, NUDGED]], ACO), NUDGED, n)
+print(f"Reported: ACO without nudging - ACO with nudging = {NUDGE['diff']:+.4f} [{NUDGE['ci_low']:+.4f}, {NUDGE['ci_high']:+.4f}], {NUDGE['better']}/{NUDGE['worse']}")
+H9 = compare(wide_b[[H_OURS, FX9_OURS]].dropna(), H_OURS).iloc[0]
+print(f"Reported: hybrid colony - fx9-style colony = {H9.ours_minus_it:+.4f} [{H9.ci_low:+.4f}, {H9.ci_high:+.4f}], {H9.better_on}/{H9.worse_on}")
+
+R_A = RUNS[RUNS.method.isin(ALGOS8)]
+READ = pd.DataFrame({b: R_A.groupby(["method", "site", "case"])[f"dice@{b}"].mean().groupby("method").mean() for b in READ_AT})
+READ.columns = [f"Dice at {b}" for b in READ_AT]; print(f"\nAnytime view (DV, exact: {wide_a[DV].mean():.3f}):"); print(READ.round(3).to_string())
+FR = {}
+for b in READ_AT:
+    wbb = R_A.groupby(["method", "site", "case"])[f"dice@{b}"].mean().unstack(0); wbb[DV] = wide_a[DV].reindex(wbb.index)
+    FR[b] = friedman(wbb, [DV] + ALGOS8)
+    print(f"Friedman (DV + 8 algorithms) at {b}: p = {FR[b][0]:.4g} | CD {FR[b][2]:.2f} | " + ", ".join(f"{m} {r:.2f}" for m, r in FR[b][1].items()))
+cd_plot(FR[1000][1], FR[1000][2], OUT / "figures" / "cd_diagram_test.png", "Final test: DV and 8 algorithms, 1000 evaluations, Nemenyi alpha 0.05")
+anytime_plot(R_A, "method", OUT / "figures" / "anytime_test.png", "Final test: fitness F (V1), no nudging, 5 seeds x 64 scans")
+print(f"\nScans per hospital: {scan_a.drop_duplicates(['site', 'case']).site.value_counts().to_dict()}")
 """
 
 REPORT_SUM = r"""
-R = pd.DataFrame(RULES).T.infer_objects()
-order = np.argsort(R.p.values); run, holm = 0.0, np.zeros(len(R))
-for i, j in enumerate(order):
-    run = max(run, min(1.0, R.p.values[j] * (len(R) - i))); holm[j] = run
-R["p_holm (10 tests)"] = holm
-R = R.loc[[k for k in ["H1 prompt colony - MedSAM2 fair", "H2 discrete - continuous"] + [f"H3 ACO - {o}" for o in OTHERS] +
-           ["H4 prompt colony - random search", "H5 ACO without nudging - ACO"] if k in R.index]]
-print("F18 rules (gate: >= +0.01, CI above 0, better on >= 2/3 of the scans; H4 without the last part):")
+R = pd.DataFrame(RULES).T.infer_objects(); R["p_holm (11 tests)"] = holm(R.p.values)
+R = R.loc[[k for k in ["T1 hybrid colony - MedSAM2 fair", "T2 hybrid colony - DV alone", "T3 hybrid colony - hybrid random search",
+                       "T4 discrete - continuous"] + [f"T5 ACO - {o}" for o in OTHERS] if k in R.index]]
+print("Rules (gate: >= +0.01, CI above 0, better on >= 2/3 of the scans; T3 without the last part):")
 print(R.to_string(float_format=lambda x: f"{x:.4f}"))
-print(f"H3, 'ACO is the best algorithm' (all 6 pairs): {'PASSED' if H3_ALL else 'NOT PASSED'}")
-print(f"H6, fitness bottleneck: {'PASSED' if H6['passed'] else 'NOT PASSED'} ({H6})")
-TAB_A.to_csv(OUT / "fx10a_methods.csv"); TAB_B.to_csv(OUT / "fx10b_methods.csv"); R.to_csv(OUT / "fx10_rules.csv")
-CMP_ALL.to_csv(OUT / "fx10a_comparisons.csv", index=False); CMP_B.to_csv(OUT / "fx10b_comparisons.csv", index=False); READ.to_csv(OUT / "fx10a_anytime.csv")
-info = dict(task="fixes fx10: final test, 64 scans (rules F18)", complete_a=COMPLETE_A, complete_b=COMPLETE_B, rules=R.reset_index().to_dict("records"),
-            h3_all=H3_ALL, h6=H6, friedman={b: dict(p=FR[b][0], cd=FR[b][2], ranks=FR[b][1].to_dict()) for b in READ_AT})
+print(f"T5, 'ACO is the best algorithm at outline choice' (all 7): {'PASSED' if T5_ALL else 'NOT PASSED'}")
+print(f"T6, a NIC algorithm beats DV: {'YES: ' + ', '.join(T6.index[T6.passed]) if T6_ANY else 'NO'}")
+print(f"T7, the score is the main limit: {'PASSED' if T7['passed'] else 'NOT PASSED'} ({T7})")
+for f, x in [("fx10a_methods.csv", TAB_A), ("fx10b_methods.csv", TAB_B), ("fx10_rules.csv", R), ("fx10_t6_nic_vs_dv.csv", T6),
+             ("fx10a_dv_check.csv", DVCHK), ("fx10a_anytime.csv", READ)]: x.to_csv(OUT / f)
+CMP_A.to_csv(OUT / "fx10a_comparisons.csv", index=False); CMP_B.to_csv(OUT / "fx10b_comparisons.csv", index=False)
+info = dict(task="fixes fx10: final test, 64 scans (F18 amendment 2)", complete_a=COMPLETE_A, complete_b=COMPLETE_B,
+            rules=R.reset_index().to_dict("records"), t5_all=T5_ALL, t6_any=T6_ANY, t6=T6.reset_index().to_dict("records"), t7=T7,
+            nudging=NUDGE, hybrid_minus_fx9_style=dict(diff=float(H9.ours_minus_it), ci_low=float(H9.ci_low), ci_high=float(H9.ci_high)),
+            dv_check=DVCHK.reset_index().to_dict("records"), hybrid_friedman=dict(p=fp_b, ranks=ranks_b.to_dict()),
+            friedman={b: dict(p=FR[b][0], cd=FR[b][2], ranks=FR[b][1].to_dict()) for b in READ_AT})
 (OUT / "fx10_info.json").write_text(json.dumps(info, indent=1, default=str))
-lines = ["# Fixes fx10: the final test on 64 unseen scans (rules: FIXES_LOG F18)", "",
+lines = ["# Fixes fx10: the final test on 64 unseen scans (rules: FIXES_LOG F18 amendment 2)", "",
          f"- fx10a complete: {COMPLETE_A} | fx10b complete: {COMPLETE_B}", "", "## Rules", "", R.to_string(float_format=lambda x: f"{x:.4f}"), "",
-         f"- H3 'ACO is the best' (all 6): {'PASSED' if H3_ALL else 'NOT PASSED'}", f"- H6: {H6}", "",
-         "## fx10a: NIC benchmark", "", TAB_A.round(3).to_string(), "", "## fx10b: prompt search", "", TAB_B.round(3).to_string(), "",
-         "## Anytime", "", READ.round(3).to_string(), "", "## Friedman", ""] + \
+         f"- T5 'ACO is the best' (all 7): {'PASSED' if T5_ALL else 'NOT PASSED'}", f"- T6 (a NIC algorithm beats DV): {'YES' if T6_ANY else 'NO'}",
+         f"- T7: {T7}", "", T6.to_string(float_format=lambda x: f"{x:.4f}"), "",
+         "## fx10b: the final system", "", TAB_B.round(3).to_string(), "", "## fx10a: outline choice", "", TAB_A.round(3).to_string(), "",
+         "## DV optimality check", "", DVCHK.round(5).to_string(), "", "## Anytime", "", READ.round(3).to_string(), "", "## Friedman", ""] + \
         [f"- {b}: p = {FR[b][0]:.4g}, CD {FR[b][2]:.2f}, " + ", ".join(f"{m} {r:.2f}" for m, r in FR[b][1].items()) for b in READ_AT]
 (OUT / "summary.md").write_text("\n".join(lines), encoding="utf-8")
 print(f"Done in {(time.time() - T_START) / 60:.1f} min")
 """
 
 save([md(FX10R_TITLE), md("## 1 · Load every shard and check completeness"), code(REPORT_LOAD),
-      md("## 2 · Statistics helpers (fx4 / fx8, unchanged) and the F18 gate"), code(REPORT_HELPERS),
-      md("## 3 · fx10a: NIC benchmark, rules H2, H3, H5, H6"), code(REPORT_A),
-      md("## 4 · fx10b: prompt search, rules H1, H4"), code(REPORT_B),
+      md("## 2 · Statistics helpers (fx4 / fx8, unchanged) and the gate"), code(REPORT_HELPERS),
+      md("## 3 · fx10b: the final system, rules T1–T3"), code(REPORT_B),
+      md("## 4 · fx10a: outline choice, rules T4–T7, nudging, anytime"), code(REPORT_A),
       md("## 5 · All rules with Holm correction, files"), code(REPORT_SUM)],
      "fx10_report.ipynb")

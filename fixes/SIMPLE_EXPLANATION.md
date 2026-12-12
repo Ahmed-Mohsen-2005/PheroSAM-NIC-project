@@ -367,39 +367,49 @@ This is a real, publishable finding. The paper must **not** claim "ants are the 
 
 ---
 
-## 11c. The final test (fx10): checking everything on 64 new scans
+## 11c. fx11, fx12 and the final test (fx10)
 
-**Why:** all our results come from the same 12 scans we used to build the method. That's like practising on 12 exam questions and then grading yourself on the same 12. To be sure, we test **once** on scans the method has never seen.
+### fx11 (Ahmed): the exact method vs the nature-inspired algorithms
+- **For picking one outline per slice, DV (the exact method) is as good as or better than every algorithm.** No algorithm ever found a better score than DV. SA tied it; the ants were slightly below it.
+- **DV also suffers least when the score makes mistakes.**
+- So for picking outlines the ants have no real job. They can only help where no exact method exists: choosing **MedSAM2's prompts**.
 
-> **On hold (12 December):** don't run fx10a / fx10b yet. Run fx11 first, then decide about fx12. Then freeze the method, add a DV arm and the final method to fx10, and run the test **once** (FIXES_LOG, F18 amendment). fx10_0 (DA5 maps only, no Dice) may run now.
+### fx12: ants choose the prompts, DV picks the outlines
+- **Ants + DV beat DV alone:** 0.830 vs 0.812, better on 9 of 12 scans. Most of the gain comes from one hard scan (BIDMC Case12).
+- **The ants equal random search** (0.830 vs 0.829). This is the third time (fx5, fx9, fx12): on prompt choice, the search method doesn't matter.
+- By the rule written before the run, **ants + DV is our final system**.
 
-**The test scans:** 64 scans.
+### The final test (fx10): checking everything on 64 new scans
+
+**Why:** all our results come from the same 12 scans we used to build the method. That's like practising on 12 exam questions and then grading yourself on the same 12. So we test **once** on 64 scans the method has never seen.
 - They are the 74 "held-out" scans minus 10 that an old version (v1.3) trained on.
 - Two of the five hospitals (**I2CVB and UCL**) were never used in any fix experiment.
 
-**The rules are written first** (FIXES_LOG F18). Nothing is changed after seeing the results. What we check:
+**The rules are written first** (FIXES_LOG, F18 amendment 2). Nothing is changed after seeing the results.
 
-| # | Question | What we expect (from the 12 scans) |
+| # | Question | On the 12 scans |
 |---|---|---|
-| H1 | Does our prompt search beat MedSAM2? | yes |
-| H2 | Do "choose directly" algorithms (SA, ants, GA) beat "numbers" algorithms (PSO, DE)? | yes |
-| H3 | Is our ant colony better than each other algorithm? | no (SA wins) |
-| H4 | In prompt search, are ants better than random search? | no |
-| H5 | Is the colony better without box nudging? | yes |
-| H6 | Is the score still the main limit? | yes |
+| T1 (main) | Does ants + DV beat MedSAM2? | yes (+0.032) |
+| T2 | Does ants + DV beat DV alone? | yes (+0.018) |
+| T3 | Do the ants beat random search on prompts? | no |
+| T4 | Do "choose directly" algorithms beat "numbers" algorithms? | yes |
+| T5 | Is our ant colony better than each other algorithm at picking outlines? | no (SA wins) |
+| T6 | Does any nature-inspired algorithm beat DV? | no |
+| T7 | Is the score still the main limit? | yes |
 
-**How to run on Kaggle (in this order):**
+**How to run on Kaggle:**
 
 | Step | Notebook | Copies | Inputs | Time (estimate) |
 |---|---|---|---|---|
-| 1 | `fx10_0_test_proposer` | 1 | the finished **fx6** notebook | 20–40 min |
-| 2 | `fx10a_nic_test` | **3** (`SHARD = 0, 1, 2`) | `v1-1-taskb1`, `nic-ph2-step1`, finished **fx10_0** | 6–8 h each |
-| 2 | `fx10b_prompt_test` | **2** (`SHARD = 0, 1`) | the same three | 3–5 h each |
-| 3 | `fx10_report` | 1 (CPU) | all 5 finished fx10a/fx10b copies | a few minutes |
+| done | `fx10_0_test_proposer` | — | — | already ran; its output is reused |
+| 1 | `fx10a_nic_test` (picking outlines: DV + 8 algorithms) | **2** (`SHARD = 0, 1`) | `v1-1-taskb1`, `nic-ph2-step1`, finished **fx10_0** | 1.5–3 h each |
+| 1 | `fx10b_prompt_test` (the final system: ants + DV) | **3** (`SHARD = 0, 1, 2`) | the same three | 4–6 h each |
+| 2 | `fx10_report` | 1 (CPU) | all 5 finished fx10a / fx10b copies | a few minutes |
 
 - All GPU notebooks: **GPU T4, Internet on**.
 - The only thing to change in each copy is `SHARD` in the first code cell.
-- The 5 copies in step 2 can run at the same time on different accounts.
+- The 5 copies in step 1 can run at the same time.
+- The shard notebooks **print no results on purpose**. The results are read once, in `fx10_report`.
 - If a copy stops early, run it again with its own output attached. It continues where it stopped.
 
 ---

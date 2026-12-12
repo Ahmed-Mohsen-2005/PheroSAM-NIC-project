@@ -199,13 +199,14 @@ info = dict(task="fixes fx12: prompts by search, DV inside (rules F21)", complet
 print(f"Done in {info['minutes']} min on {DEVICE}")
 """
 
-setup = shared_setup(FX12_TITLE, "fx12_hybrid", nic_set=NIC_SET11, score=SCORE_DV,
-                     score_title="## 13 · Part B: the new score F, the shape prior and **DV** (fx4, unchanged), and the precision model V0")
-save(setup + [
-    md("## 14 · The V1 precision model (adopted in F16) and the true-Dice score"), code(V1_CELL),
-    md("## 15 · MedSAM2 with several prompts at once (fx5, unchanged)"), code(RUN_MEDSAM2_MULTI),
-    md("## 16 · fx9's prompts, cached evaluator and five methods (unchanged)"), code(PROMPTS9),
-    md("## 17 · fx12: V1 fitness and DV answer (fx11), the shared MedSAM2 cache and the hybrid evaluator"), code(FX12_SET),
-    md("## 18 · Runs on the 12 development scans"), code(RUN12),
-    md("## 19 · Results, the F21 rules and the final system for fx10"), code(RESULTS12)],
-    "fx12_prompt_dv_hybrid.ipynb")
+if __name__ == "__main__":                    # fx10's builder imports the pieces above without rewriting fx12
+    setup = shared_setup(FX12_TITLE, "fx12_hybrid", nic_set=NIC_SET11, score=SCORE_DV,
+                         score_title="## 13 · Part B: the new score F, the shape prior and **DV** (fx4, unchanged), and the precision model V0")
+    save(setup + [
+        md("## 14 · The V1 precision model (adopted in F16) and the true-Dice score"), code(V1_CELL),
+        md("## 15 · MedSAM2 with several prompts at once (fx5, unchanged)"), code(RUN_MEDSAM2_MULTI),
+        md("## 16 · fx9's prompts, cached evaluator and five methods (unchanged)"), code(PROMPTS9),
+        md("## 17 · fx12: V1 fitness and DV answer (fx11), the shared MedSAM2 cache and the hybrid evaluator"), code(FX12_SET),
+        md("## 18 · Runs on the 12 development scans"), code(RUN12),
+        md("## 19 · Results, the F21 rules and the final system for fx10"), code(RESULTS12)],
+        "fx12_prompt_dv_hybrid.ipynb")
