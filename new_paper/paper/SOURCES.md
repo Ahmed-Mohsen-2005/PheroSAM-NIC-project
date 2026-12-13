@@ -158,6 +158,7 @@
 | `scatter_dv_medsam2`, `per_hospital`, `anytime`, `fitness_gap`, `refinement`, `cd_ranks` | raw test files: `fx10a_outputs/*/fx10_nic/methods_per_run_s*.csv`, `references_per_scan_s*.csv`, `fx10_report/fx10a_methods.csv`. The ranks are recomputed and match `summary.md` exactly (200: DV 1.55, ACS 2.36, ACO 3.17, SA 4.80; 1000: DV 2.14 … random 8.81) |
 | `ablation`, `learned_vs_true` | F16 (fx8b N2, N3), copied into the script |
 | `noise` | F20 (fx11 E2), copied into the script |
+| `qualitative_middle.png`, `qualitative_bidmc03.png` | copied unchanged from fx10c (`fx10c_output/results(4)/fx10c_figures/figures/`, F23); its Dice check matched the test files for all 20 masks |
 
 **Extra test numbers in draft 2** (all from `fx10a_methods.csv` / `fx10b_methods.csv`):
 - HD95 median;

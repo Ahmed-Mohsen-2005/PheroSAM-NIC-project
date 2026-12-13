@@ -343,6 +343,22 @@ Table~\ref{tab:main} and Fig.~\ref{fig:scatter} give the main result. DV with th
 \label{fig:hospital}
 \end{figure*}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/qualitative_middle.png}
+\caption{Five test scans, middle slice of the gland: true outline (green) against nnU-Net DA5, MedSAM with the DA5 box, MedSAM2 with the fair prompt and ours (red); 3D Dice above each panel. The scans were picked after the test, for display only: I2CVB Case17 (our largest gain over MedSAM2), BMC Case07 and HK Case40 (typical gains), BIDMC Case04 (nnU-Net finds nothing; MedSAM2 is better than ours) and BIDMC Case03 (our lowest Dice). On I2CVB Case17 every baseline misses most of the gland, while ours covers it but over-segments a large region next to it. All 20 Dice values equal the test files exactly.}
+\label{fig:qual}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/qualitative_bidmc03.png}
+\caption{BIDMC Case03, our lowest test Dice (0.590), on three slices. The middle slice looks good for every method; the 3D errors are at the ends of the gland, where ours chooses ``no prostate'' on an early slice and over-segments a late one. A single middle slice can hide 3D errors.}
+\label{fig:qual3}
+\end{figure}
+
+Fig.~\ref{fig:qual} shows five test scans and Fig.~\ref{fig:qual3} three slices of our worst scan. They illustrate both how the method wins (it recovers glands that every baseline misses, e.g.\ I2CVB Case17, 0.684 against at most 0.377) and how it fails: over-segmentation next to the gland and wrong choices at the two ends of the gland, which the middle slice does not show. These failure modes match the per-third Dice and the false-slice counts in Table~\ref{tab:main}.
+
 Fig.~\ref{fig:hospital} and Table~\ref{tab:hosp} break the result down by hospital. DV leads MedSAM2 at every hospital: BIDMC $+0.041$, BMC $+0.059$, HK $+0.047$, I2CVB $+0.123$ and UCL $+0.014$. The gain is largest at I2CVB and smallest at UCL, the two never-used hospitals. On BIDMC, where the proposer fails most (DA5 0.524), the MedSAM2-only prompt colony (0.862), ACS (0.834) and ACO (0.821) beat DV (0.808). Within each scan, DV is slightly worse than MedSAM2 at the two ends of the gland and better in the middle (thirds: DV 0.868 / 0.927 / 0.855, MedSAM2 0.872 / 0.908 / 0.862).
 
 \begin{table}[t]

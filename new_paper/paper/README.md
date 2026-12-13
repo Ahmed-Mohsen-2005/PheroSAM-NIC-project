@@ -9,11 +9,12 @@
   - Test figures read the raw fx10 CSVs. Development figures use the numbers logged in FIXES_LOG F16 and F20; they are copied in the script with their source.
 - `figures/`:
   - the 9 figures: `scatter_dv_medsam2`, `per_hospital`, `cd_ranks`, `anytime`, `fitness_gap`, `refinement`, `ablation`, `learned_vs_true`, `noise`;
+  - two qualitative pictures copied from fx10c (F23): `qualitative_middle.png` (5 scans, middle slice) and `qualitative_bidmc03.png` (worst scan, 3 slices);
   - the two original PNGs from the fx10 report, kept for reference.
 
 **What is in the paper**
 - 7 tables: data splits, every experiment (full width), test rules T1–T7, main results, per hospital, the NIC benchmark, ACO vs each optimiser, prompt search.
-- 10 figures: the pipeline (TikZ) plus the 9 data figures.
+- 12 figures: the pipeline (TikZ), the 9 data figures and the 2 qualitative pictures.
 
 **Compile**
 - `pdflatex main && bibtex main && pdflatex main && pdflatex main`, or upload the folder to Overleaf. `IEEEtran` is part of TeX Live and Overleaf.
@@ -40,5 +41,5 @@
    - `dorigo1997acs`, `hansen2001cmaes`, `storn1997de`;
    - `demsar2006`, `friedman1937`, `sorensen2015metaphor`;
    - `bergstra2012random`, `wang2023sammed3d`, `robinson2019qc`.
-3. A qualitative figure (image slices: MedSAM2 vs DV vs ground truth). It needs saved masks, which are not in the repo; one small GPU notebook run on 2–3 test scans would produce them.
+3. Qualitative figure: done (fx10c). Optional: rotate the images so the rectum is at the bottom (`ROT = 3` in fx10c's last cell, re-run that cell only), as F23 suggests.
 4. Optional: the old pipeline (E1) on the same 64 test scans, from `failed-experiments/new_experiments/results/old_e1/`.
