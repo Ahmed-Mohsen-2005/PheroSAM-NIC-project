@@ -58,7 +58,7 @@ ax.plot([0.2, 1], [0.2, 1], color=GREY, lw=0.8, ls="--")
 ax.scatter(m2[~never], dv[~never], s=14, color=BLUE, edgecolor="white", lw=0.5,
            label="BMC, BIDMC, HK (36 scans)")
 ax.scatter(m2[never], dv[never], s=14, color=ORANGE, edgecolor="white", lw=0.5, marker="D",
-           label="I2CVB, UCL, never used (28)")
+           label="I2CVB, UCL, not used in development (28)")
 ax.set(xlim=(0.2, 1), ylim=(0.2, 1), xlabel="MedSAM2, fair prompt (Dice)",
        ylabel="DV with surrogate Dice, ours (Dice)")
 ax.text(0.24, 0.95, f"ours better on {(dv > m2).sum()} of {len(dv)} scans", fontsize=7, va="top")

@@ -1,6 +1,6 @@
 # Where every part of the paper comes from (`main_reviewed.tex`)
 
-*13 December 2026. `main_reviewed.tex` is a reviewed copy of Ahmed's `main.tex` (draft 1). This file lists:*
+*13 December 2026. `main_reviewed.tex` is a reviewed copy of Ahmed's `main.tex` (draft 1). Since then `main.tex` has become draft 2, the IEEE two-column version; part E below covers it. This file lists:*
 1. *what was changed, and why;*
 2. *for every part of the paper, the notebook that produced it and the file where the numbers can be checked.*
 
@@ -38,6 +38,7 @@
 - the ablation, learned-vs-true and noise tables (Tables 1, 5, 6);
 - all phase-2 numbers (checked in the sources listed in part C);
 - the appendix inventory (its "C6: best choice 0.775 → 0.885" is right; `numbers.md` §7).
+- the ablation table's 0.004 for the Ant System update (computed from unrounded values in F16).
 
 ---
 
@@ -131,6 +132,39 @@
 | Appendix, "Candidate sets (C6)" | best choice 0.775 → 0.885; colony 0.741 > DP 0.729 | `numbers.md` §7 (`V11_LOG` entry 33) | v1.1 C6 notebook; reproduced in `fx3_formula_runned.ipynb` (F2: DP 0.729, ours 0.741) |
 | Appendix, "nnU-Net proposer (B1)", "MedSAM2 baseline" | 0.916 / 0.600; 0.836 / 0.666 | `numbers.md` §7 | v1.1 B1 and B3 notebooks |
 | §9 Limitations (MedSAM pretraining; AMOS) | — | `numbers.md` §7 (A1); Phase 2 findings (AMOS) | v1.1 A1; Phase 3 AMOS |
+
+---
+
+## E. The IEEE version (`main.tex`, draft 2)
+
+*13 December 2026. `main.tex` is now the IEEE two-column paper (`IEEEtran`). It has all of the corrections in part A except #3: it keeps six contributions (C1–C6) where this copy has three; the team still has to choose.*
+
+**Further corrections made in draft 2 after checking against the sources:**
+
+| Where | Correction | Source |
+|---|---|---|
+| Appendix / Table 1, C6 | perfect choice **0.775** → 0.885 (draft 2 had 0.771 for a while) | `numbers.md` §7, `V11_LOG` entry 33 |
+| §5 stage 3, inventory | hybrid ACO-DV **0.782 vs DV 0.785** (fx1); draft 2 had 0.774 | F4 |
+| §5 stage 4, ablation | removing the MMAS limits costs **0.004** (from unrounded values; 0.772 − 0.769 of the rounded values looks like 0.003) | F16 table |
+| Figure and table captions | I2CVB and UCL "never used **to develop the present method**", not "in any experiment" (E1 ran on them once) | part A #6 |
+| Conclusion | "64 unseen scans from five hospitals", not "unseen hospitals" | part A #1 |
+| Discussion | the new fitness as a failure flag is a possibility; it was not tested | – |
+| NIC table | DV time 0.2 s per scan is marked as a development measurement | fx4 `methods_per_run.csv` |
+
+**Draft 2's figures** are made by `new_paper/paper/make_figures.py` (run from the repository root):
+
+| Figure | Data |
+|---|---|
+| `scatter_dv_medsam2`, `per_hospital`, `anytime`, `fitness_gap`, `refinement`, `cd_ranks` | raw test files: `fx10a_outputs/*/fx10_nic/methods_per_run_s*.csv`, `references_per_scan_s*.csv`, `fx10_report/fx10a_methods.csv`. The ranks are recomputed and match `summary.md` exactly (200: DV 1.55, ACS 2.36, ACO 3.17, SA 4.80; 1000: DV 2.14 … random 8.81) |
+| `ablation`, `learned_vs_true` | F16 (fx8b N2, N3), copied into the script |
+| `noise` | F20 (fx11 E2), copied into the script |
+
+**Extra test numbers in draft 2** (all from `fx10a_methods.csv` / `fx10b_methods.csv`):
+- HD95 median;
+- false and missed slices per scan;
+- greedy start 0.644;
+- run time per optimiser (`seconds`);
+- prompt set size and prompt outlines used.
 
 ---
 
