@@ -1296,3 +1296,13 @@ The F18 notebooks (built before fx11 / fx12, never run on test data, stopped bef
   - BIDMC Case03: our lowest Dice.
 - **Check built in:** the recomputed Dice of every drawn mask is compared with the fx10a per-scan files and printed. A difference above 0.002 prints a warning.
 - **Nothing is chosen or changed by this notebook.** The fx10 results are final.
+
+### F23 result (13 December 2026)
+Run: `new_paper/notebooks/fx10c-runned.ipynb` (code identical to `fixes/notebooks/fx10c_test_figures.ipynb`), no errors. Outputs in `new_paper/outputs/fx10c_output/results(4)/fx10c_figures/`.
+- **Check passed:** all 20 recomputed 3D Dice values (5 scans × 4 methods) equal the fx10 test files (largest difference 0.0000). The pictures show exactly the tested masks.
+- **What the pictures show:**
+  - **BMC Case07, HK Case40:** all methods close; ours hugs the true outline best (HK: nnU-Net under-segments).
+  - **I2CVB Case17:** every baseline misses most of the gland (nnU-Net and MedSAM + box outline a neighbouring structure, MedSAM2 a small part). Ours covers the gland but **over-segments** a large region next to it (Dice 0.684).
+  - **BIDMC Case04:** nnU-Net finds nothing (fallback window). Ours and MedSAM2 both spill outside the gland on the middle slice; MedSAM2 is better overall.
+  - **BIDMC Case03:** on the middle slice all methods look good. The 3D errors are at the ends: ours chooses "no organ" on an early slice and over-segments a late one. **A middle slice alone can hide 3D errors.**
+- **For the paper:** use the 3-slice detail figures, or a row per scan with 3 slices. Also rotate the images: the rectum is on the right, while the usual convention puts it at the bottom. Try `ROT = 3` (90° clockwise) and re-run only the last cell.

@@ -1,0 +1,21 @@
+site,case,method,dice_now,dice_in_fx10,difference
+I2CVB,Case17,nnU-Net (DA5),0.3769,0.3769,-0.0
+I2CVB,Case17,MedSAM + nnU-Net box,0.3673,0.3673,0.0
+I2CVB,Case17,MedSAM2 (one prompt),0.2469,0.2469,0.0
+I2CVB,Case17,ours (surrogate Dice + DV),0.6836,0.6836,0.0
+BMC,Case07,nnU-Net (DA5),0.8677,0.8677,-0.0
+BMC,Case07,MedSAM + nnU-Net box,0.8357,0.8357,0.0
+BMC,Case07,MedSAM2 (one prompt),0.8499,0.8499,-0.0
+BMC,Case07,ours (surrogate Dice + DV),0.8918,0.8918,-0.0
+HK,Case40,nnU-Net (DA5),0.5666,0.5666,-0.0
+HK,Case40,MedSAM + nnU-Net box,0.5264,0.5264,-0.0
+HK,Case40,MedSAM2 (one prompt),0.8259,0.8259,-0.0
+HK,Case40,ours (surrogate Dice + DV),0.8643,0.8643,-0.0
+BIDMC,Case04,nnU-Net (DA5),0.0,0.0,0.0
+BIDMC,Case04,MedSAM + nnU-Net box,0.0,0.0,0.0
+BIDMC,Case04,MedSAM2 (one prompt),0.8011,0.8011,-0.0
+BIDMC,Case04,ours (surrogate Dice + DV),0.737,0.737,0.0
+BIDMC,Case03,nnU-Net (DA5),0.8543,0.8543,-0.0
+BIDMC,Case03,MedSAM + nnU-Net box,0.7882,0.7882,-0.0
+BIDMC,Case03,MedSAM2 (one prompt),0.4625,0.4625,-0.0
+BIDMC,Case03,ours (surrogate Dice + DV),0.5898,0.5898,0.0
