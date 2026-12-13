@@ -167,6 +167,19 @@
 | Novelty | one sentence: DV is classical; the surrogate-Dice formulation and the study are new | – |
 | Abstract, title | 239 words; title says "prostate" and "hospital shift" | – |
 
+**Second review round (13 December 2026):**
+
+| Fix | Change | Source |
+|---|---|---|
+| Hospital-weighted mean | +0.057 now has its own CI [0.041, 0.073] (resampling within hospitals, 10,000 resamples, seed 0); [0.048, 0.084] and [0.027, 0.099] stay with the pooled +0.066 | recomputed from `references_per_scan_s0/s1.csv` |
+| v1.2 / v1.3 row | two different AUCs: v1.2 empty-slice AUC 0.637 (18 training scans, out of fold), v1.3 on/off-prostate AUC 0.721 vs stability 0.710 (28 scans) | `PROJECT_SUMMARY_FOR_TEAM.md` §7.2 and `numbers.md` §9 on `phase-2` |
+| "Seven optimisers" | "the seven strongest (all except PSO and random search)". `V11_LOG` does say "the 7 optimisers that start from DP or the best box", but that list includes DP and the best box themselves, so the old wording was inaccurate | `V11_LOG` E1 analysis entry; `numbers.md` §6 |
+| `m2_on` | the share of MedSAM2's three runs that mark the slice (0, 1/3, 2/3, 1) | fx10a code: `m2_on = mean([x.area > 0 for x in m2])` |
+| DV optimum | "over the gap-free selections of the candidate set" | – |
+| Splits table | adds "Excluded: 10 (trained on by an earlier version)"; 30 + 12 + 64 + 10 = 116 | F18 |
+| AMOS row (0.916 = 0.916; DP 0.914) | **verified**: mean Dice over liver, spleen and right kidney (10 development scans): independent colonies 0.916, competing colonies 0.916, DP 0.914 | `amos/phase3/results/amos_step2_competing_colonies_results.ipynb` on `phase-2`; `PROJECT_SUMMARY_FOR_TEAM.md` |
+| Authors | names, Zewail City affiliation, e-mails; no funding | – |
+
 **Draft 2's figures** are made by `new_paper/paper/make_figures.py` (run from the repository root):
 
 | Figure | Data |

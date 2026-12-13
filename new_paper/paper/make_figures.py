@@ -76,7 +76,7 @@ x = np.arange(len(sites)); w = 0.2
 for i, (lab, nm, c) in enumerate(series):
     ax.bar(x + (i - 1.5) * w, H.loc[lab, sites], w * 0.92, color=c, label=nm)
 ax.scatter(x + 1.5 * w, H.loc["DV, true score (labels)", sites], marker="_", s=120, color=DARK, lw=1.5,
-           label="DV, true score (upper limit)", zorder=3)
+           label="DV, true score (label-based)", zorder=3)
 ax.set_xticks(x, [f"{s}\n({n[s]} scans)" for s in sites])
 ax.set(ylim=(0.4, 1), ylabel="Mean 3D Dice")
 ax.legend(ncol=5, loc="upper center", bbox_to_anchor=(0.5, 1.2), frameon=False)
