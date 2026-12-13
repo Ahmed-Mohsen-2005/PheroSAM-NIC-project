@@ -1,0 +1,531 @@
+% PheroSAM-3D journal paper (draft 1, 13 December 2026).
+% Built from fixes/PAPER_OUTLINE.md. Every number comes from the sources listed there
+% (fixes/FIXES_LOG.md, docs/V11_LOG.md and docs/paper/numbers.md on phase-2, and the fx10 report).
+% For submission, move the text into the Springer Nature LaTeX template (sn-jnl); this file uses plain article.
+
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\newcommand{\phat}{\hat{p}}
+\newcommand{\Ghat}{\hat{G}}
+\newcommand{\Dhat}{\hat{D}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Label-Free Surrogate Dice for Foundation-Model Segmentation at Unseen Hospitals:\\
+When Do Nature-Inspired Optimisers Beat Exact Search?}
+\author{Author One \and Author Two \and Author Three \and Author Four\\
+\small \todo{affiliations, emails, ORCID}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Promptable foundation models such as MedSAM segment medical images well when they are given a good bounding box. In an automatic pipeline, however, the boxes come from a proposer network, and proposers degrade at hospitals they were not trained on.
+We pose 3D segmentation with a frozen MedSAM as a selection problem: for every slice of a scan, choose one candidate outline (or none) so that the 3D result is as accurate as possible, without any label.
+We introduce a label-free surrogate of the 3D Dice coefficient. A precision model, trained only on the source hospital, predicts the precision of every candidate outline, and a volume model predicts the gland size. The surrogate is a ratio of sums, and we maximise it with Dinkelbach's method and a Viterbi pass over the slices (DV).
+In the same search space, with the same fitness, we run an equal-tuning benchmark, with every decision rule written in a dated log before the run, of eight nature-inspired optimisers: two ant colony algorithms, a genetic algorithm, simulated annealing, particle swarm optimisation, differential evolution, CMA-ES and random search.
+The method was frozen before any test result was seen and then tested once, on 64 prostate MRI scans from five unseen hospitals.
+DV with the surrogate Dice reaches a mean Dice of 0.835, against 0.769 for MedSAM2 (+0.066, 95\% CI [0.046, 0.087], better on 57 of 64 scans). On two hospitals never used during development it reaches 0.807 against 0.727.
+No nature-inspired optimiser exceeds the exact solver: all eight are significantly worse, and only simulated annealing ever found a higher fitness, in 0.3\% of its runs. Discrete-choice optimisers beat continuous encodings (+0.020, better on 58 of 64 scans). The ant colonies are the strongest optimisers at a budget of 200 evaluations but are overtaken by simulated annealing at 1000.
+With the true precision and true volume plugged in, the same solver reaches 0.933, so the learned fitness, not the optimiser, is the bottleneck. Searching over MedSAM2 prompts adds nothing on the test set.
+We conclude with a guideline for applying nature-inspired search to learned objectives in medical imaging.
+\end{abstract}
+
+\noindent\textbf{Keywords:} segment anything; MedSAM; label-free quality estimation; ant colony optimisation; fractional programming; benchmarking of metaheuristics; over-optimisation; prostate MRI
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+
+Promptable segmentation models have changed medical image segmentation. The Segment Anything Model (SAM)~\cite{kirillov2023sam} and its medical version MedSAM~\cite{ma2024medsam} produce an outline for any object inside a user-given box. MedSAM2~\cite{ma2025medsam2} extends this to 3D volumes by propagating prompts between slices. With a good box these models are accurate: prompted with the true box on the middle slice, MedSAM2 reaches a mean 3D Dice of 0.836 on our development scans.
+
+In an automatic system, however, nobody draws the box. It comes from a proposer network such as nnU-Net~\cite{isensee2021nnunet}, and proposers degrade at hospitals they were not trained on. Our nnU-Net reaches a Dice of 0.916 at its training hospital, but 0.595 on scans from three other hospitals and 0.346 on one of them. On our test set, MedSAM prompted with the proposer's box reaches only 0.702.
+
+The good answer is usually already within reach. We run MedSAM on many candidate boxes per slice: from the proposer at several thresholds, from MedSAM2, and from an atlas-like location window. Choosing the best candidate on every slice would then give a Dice of 0.932 on our test set. The gap between 0.702 and 0.932 is therefore a \emph{selection} problem: choose one outline (or none) on every slice so that the 3D segmentation is as good as possible, without knowing the true segmentation.
+
+This selection problem looks like a natural task for nature-inspired computation (NIC):
+\begin{itemize}
+\item it is a path through a layered graph, with one layer per slice, which is the classic setting of ant colony optimisation (ACO)~\cite{dorigo2004aco};
+\item the fitness is a learned, black-box score;
+\item box positions can be refined continuously, as in ACO for continuous domains (ACO$_\mathbb{R}$)~\cite{socha2008acor}.
+\end{itemize}
+This paper started as an ant colony method for exactly this problem. A series of experiments, each with its decision rule written in advance, then showed two things. First, the fitness can be designed so that an exact solver exists. Second, once that solver exists, no nature-inspired optimiser beats it. We report both the method that works and the benchmark that shows why.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \textbf{A label-free surrogate 3D Dice (C1).} We write the 3D Dice of a slice-wise selection as a ratio of sums of per-outline precision and area. A model trained on the source hospital only predicts each outline's precision, and we maximise the resulting fitness with Dinkelbach's method~\cite{dinkelbach1967} and a Viterbi pass~\cite{viterbi1967} (DV). On 64 unseen test scans it beats MedSAM2 by +0.066 Dice (better on 57 of 64 scans), and by +0.080 on two hospitals never used during development.
+\item \textbf{A pre-specified, equal-tuning NIC benchmark on a real medical selection problem (C2).} Eight optimisers share the search space, fitness, start, budget and tuning effort. Decision rules were written before every run, and the test was run once. Discrete-choice optimisers beat continuous encodings; ant colonies are the strongest at low budget; simulated annealing is the strongest at the full budget; and box refinement by ACO$_\mathbb{R}$ hurts.
+\item \textbf{Exact versus nature-inspired search (C3).} When the fitness decomposes along the slices, the exact solver beats every NIC optimiser in fitness, in Dice and in robustness to fitness errors. We turn this into a guideline for where NIC belongs.
+\item \textbf{An over-optimisation analysis (C4).} The learned fitness, not the optimiser, limits accuracy: with the true precision and volume, the same solver reaches 0.933. We show how optimisers exploit fitness errors, and when a nature-inspired component can still add value.
+\item \textbf{A negative result on prompt search (C5).} In four experiments, searching over MedSAM2 prompts with an ant colony was no better than random search. On the test set it added nothing to the exact selection.
+\end{enumerate}
+
+%======================================================================
+\section{Related work}\label{sec:related}
+
+\paragraph{Promptable foundation models in medical imaging.}
+SAM~\cite{kirillov2023sam} and SAM~2~\cite{ravi2024sam2} segment objects from point or box prompts. MedSAM~\cite{ma2024medsam} fine-tunes SAM on more than a million medical image--mask pairs, and MedSAM2~\cite{ma2025medsam2} adapts SAM~2 to 3D medical volumes. Evaluations of SAM on medical images~\cite{mazurowski2023sam,huang2024sam} show that its accuracy depends strongly on the quality of the prompt. Automatic prompting has been approached by learning to generate prompts or prompt embeddings~\cite{shaharabany2023autosam}, and 3D foundation models such as SAM-Med3D~\cite{wang2023sammed3d} segment volumes directly. We instead keep MedSAM frozen and treat prompt choice as a selection problem with a label-free fitness.
+
+\paragraph{Domain shift in prostate MRI.}
+Prostate MRI segmentation degrades across scanners and hospitals~\cite{liu2020saml}. Public multi-site data combine PROMISE12~\cite{litjens2014promise12}, NCI-ISBI~\cite{bloch2015nciisbi} and I2CVB~\cite{lemaitre2015i2cvb}; Prostate158~\cite{adams2022prostate158} adds an independent cohort. nnU-Net~\cite{isensee2021nnunet} is the standard supervised baseline.
+
+\paragraph{Label-free quality estimation.}
+Predicting segmentation quality without ground truth has been studied for quality control, for example by reverse classification accuracy~\cite{valindria2017rca} or learned quality regressors~\cite{robinson2019qc}. These works use the prediction to flag failures. We use it as an optimisation target, which exposes it to over-optimisation.
+
+\paragraph{Ant colony optimisation and fair benchmarking.}
+ACO builds solutions step by step from pheromone and a heuristic~\cite{dorigo1996as,dorigo2004aco}. MAX--MIN Ant System (MMAS)~\cite{stutzle2000mmas} and Ant Colony System (ACS)~\cite{dorigo1997acs} are its standard strong variants, and ACO$_\mathbb{R}$~\cite{socha2008acor} handles continuous variables. ACO has been applied to image segmentation before~\cite{tao2007aco}.
+The NIC literature has been criticised for metaphor-driven novelty and weak comparisons~\cite{sorensen2015metaphor}. We follow the recommendations for comparisons over many problem instances: the Friedman test with Nemenyi critical differences~\cite{demsar2006,friedman1937} and Holm correction~\cite{holm1979}, with random search~\cite{bergstra2012random} as a sanity baseline.
+
+\paragraph{Fractional objectives and dynamic programming.}
+Dinkelbach's method~\cite{dinkelbach1967} maximises a ratio by solving a sequence of parametric linear problems. When each of those problems decomposes along a chain, it can be solved by the Viterbi algorithm~\cite{viterbi1967}.
+
+\paragraph{Over-optimisation of learned objectives.}
+Optimising a learned proxy eventually exploits its errors (Goodhart's law~\cite{manheim2018goodhart}). This has been measured for reward models~\cite{gao2023overopt} and is a known risk in surrogate-assisted evolutionary computation~\cite{jin2011surrogate}. We can measure it directly, because we can replace the learned fitness by the true one.
+
+%======================================================================
+\section{Data and protocol}\label{sec:data}
+
+\subsection{Data}
+We use 116 T2-weighted prostate MRI scans from six public sources~\cite{liu2020saml}: RUNMC (30), BMC (30), I2CVB (19), UCL (13), BIDMC (12) and HK (12). They are split into three parts.
+\begin{itemize}
+\item \textbf{Training:} RUNMC only (30 scans). For training the precision model, every RUNMC scan is also used once in a weakened version, in which the proposer's map is degraded so that the model sees poor candidates.
+\item \textbf{Development:} 12 scans from three other hospitals (BMC 12/14/21/28, BIDMC 05/06/09/12, HK 42/43/46/49). Every design decision in Section~\ref{sec:development} was made on these scans and on RUNMC.
+\item \textbf{Test:} the 74 remaining scans, minus 10 that an earlier version of the method had used for training. This leaves 64 scans: BMC 24, I2CVB 17, UCL 11, BIDMC 6, HK 6. The I2CVB and UCL scans were never used in any experiment of the present method.
+\end{itemize}
+
+\subsection{Protocol}
+Every experiment had a decision rule written into a dated log before it ran. The main gate for ``method A beats method B'' requires three things: a mean Dice difference of at least $+0.01$; a paired bootstrap 95\% confidence interval~\cite{efron1993bootstrap} above zero; and A better on at least two thirds of the scans (8 of 12 on development, 43 of 64 on test). Paired Wilcoxon tests~\cite{wilcoxon1945} are reported with Holm correction~\cite{holm1979}. Optimisers are ranked with the Friedman test and the Nemenyi critical difference~\cite{demsar2006}.
+
+The rules were written in a dated log in the project repository; this is not a public preregistration, and we call it pre-specified.
+
+The test was run once. Its arms and rules were frozen after the last development experiment and before any test result was seen. The test notebooks printed no segmentation result. They did print one label-based number, the outline AUC of the precision model on their test scans (0.905--0.909); nothing was changed after it. The rules were applied once, in a separate report notebook.
+
+\paragraph{Status of the test data.}
+Two facts limit how ``unseen'' the test set is, and we state them plainly. First, MedSAM was pretrained on data that include all six public prostate sources. Second, an earlier pipeline (Section~\ref{sec:development}) was evaluated once on all 74 held-out scans, and its summary numbers were seen. No setting of the present method was chosen on the test scans, and two test hospitals (I2CVB and UCL) were never used in any experiment, not even for development.
+
+\subsection{Models and hardware}
+MedSAM (ViT-B) is frozen. MedSAM2 uses the public \texttt{MedSAM2\_latest} checkpoint. The proposer is a 2D nnU-Net v2~\cite{isensee2021nnunet} trained on RUNMC, in two versions: the 5-fold ensemble ``B1'' (100 epochs), and a single model ``DA5'' with heavy data augmentation, trained on all RUNMC scans. All runs used Kaggle NVIDIA T4 GPUs.
+
+%======================================================================
+\section{Method}\label{sec:method}
+
+Figure~\ref{fig:pipeline} summarises the pipeline.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=0.45cm and 0.45cm, box/.style={draw, rounded corners, align=center, font=\small, minimum height=1.0cm, text width=2.3cm}, >=Stealth]
+\node[box] (scan) {3D MRI scan};
+\node[box, right=of scan] (prop) {nnU-Net proposer (+ fallback window)};
+\node[box, right=of prop] (cand) {Candidate boxes $\to$ MedSAM outlines};
+\node[box, right=of cand] (score) {Label-free surrogate Dice $F$ ($\phat$, $\Ghat$)};
+\node[box, below=0.9cm of score] (dv) {Selection: exact DV or NIC optimiser};
+\node[box, left=of dv] (out) {3D segmentation};
+\draw[->] (scan) -- (prop); \draw[->] (prop) -- (cand); \draw[->] (cand) -- (score); \draw[->] (score) -- (dv); \draw[->] (dv) -- (out);
+\end{tikzpicture}
+\caption{Pipeline. A proposer gives a lead map. A frozen MedSAM segments candidate boxes on every slice. A label-free surrogate of the 3D Dice scores every possible selection, and the selection is made by an exact solver (DV) or by a nature-inspired optimiser in the same search space.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Candidates}
+A scan has $L$ slices in a window around the proposer's prostate: every slice where the proposer's probability exceeds 0.1, plus three slices on each side. On every slice $t$ we collect candidate boxes and run MedSAM on each. This gives candidate outlines $M_{t,1},\dots,M_{t,n_t}$, plus the empty outline $M_{t,0}=\emptyset$ (``no prostate on this slice'').
+
+The boxes come from four sources: the proposer's map at several thresholds and margins; enlarged versions of those boxes; MedSAM2 run from three key slices; and a location window learned on RUNMC. On average there are about 15 candidates per slice on the test scans (15.4).
+
+\paragraph{Fallback window.}
+On two development scans the proposer found almost no prostate (0.0 and 2.5~mL). If the proposer's prostate is smaller than one quarter of the smallest RUNMC gland, we use a location window (the median RUNMC position and length) as the lead map instead. This rule was fixed on development data. It raised the best achievable Dice on the BIDMC development scans to 0.879.
+
+\subsection{The label-free surrogate Dice}
+A selection $s=(s_1,\dots,s_L)$ picks outline $M_t := M_{t,s_t}$ on every slice. Let $G$ be the true 3D prostate and $p_t = |M_t\cap G_t|/|M_t|$ the true precision of outline $M_t$ (with $p_t|M_t|=0$ for the empty outline). The 3D Dice of the selection is then exactly
+\begin{equation}
+\mathrm{Dice}(s) \;=\; \frac{2\sum_t |M_t \cap G_t|}{\sum_t |M_t| + |G|} \;=\; \frac{2\sum_t p_t\,|M_t|}{\sum_t |M_t| + |G|}.
+\label{eq:dice}
+\end{equation}
+Only $p_t$ and $|G|$ need labels. We replace them by predictions:
+\begin{equation}
+\Dhat(s) \;=\; \frac{2\sum_t \phat(M_t)\,|M_t|}{\sum_t |M_t| + \Ghat}.
+\label{eq:dhat}
+\end{equation}
+This form has a property the earlier hand-made fitness lacked. Adding an outline on a slice past the end of the gland, where the predicted precision is near zero, increases the denominator and therefore \emph{lowers} $\Dhat$.
+
+\paragraph{Precision model $\phat$.}
+For every candidate outline we compute 20 label-free features:
+\begin{itemize}
+\item MedSAM's stability score and predicted IoU;
+\item the number of connected pieces and the fill ratio;
+\item the area relative to a typical RUNMC prostate and to MedSAM2's outline;
+\item the overlap with MedSAM2's outlines, and MedSAM2's presence signal on the slice;
+\item the best overlap with candidates on the neighbouring slices;
+\item the slice position relative to the lead map;
+\item six within-scan percentile ranks of these features, which make the model less sensitive to scanner-dependent shifts.
+\end{itemize}
+The target is the outline's true precision. The model is a bag of five gradient-boosted regression trees, each trained on a bootstrap sample of scans from RUNMC and weakened RUNMC only; $\phat$ is the mean of the bag.
+
+\paragraph{Volume model $\Ghat$.}
+On every slice, MedSAM2's presence signal is multiplied by the median area of the three most stable candidates. The sum over slices is scaled by the median ratio of true to predicted volume on RUNMC.
+
+\paragraph{Smoothness.}
+The fitness adds a small smoothness reward:
+\begin{equation}
+F(s) \;=\; \Dhat(s) + w_s\,S(s), \qquad S(s) = \frac{1}{L+1}\sum_{t=0}^{L} k(M_t, M_{t+1}),
+\label{eq:F}
+\end{equation}
+where $M_0=M_{L+1}=\emptyset$; $k$ is the IoU of two consecutive outlines, or 0.5 when either of them is empty; and $w_s=0.1$ (fixed, not tuned).
+
+\paragraph{Terms we tested and switched off.}
+Three more terms were part of the design: a cautious term (the bag mean minus $\kappa$ times the bag spread), a PCA shape prior on the area profile, and a trust-region penalty for straying from MedSAM2's extent. A selection rule, written before the run and applied on weakened RUNMC scans, set all three weights to zero. All 27 combinations scored within 0.9118--0.9148, and the rule chose the simplest setting. A later selection again chose $\kappa=0$.
+
+\subsection{Exact selection: Dinkelbach + Viterbi (DV)}
+For a fixed $\lambda$, maximising $2\sum_t \phat_t|M_t| - \lambda(\sum_t|M_t| + \Ghat)$ decomposes over the slices. We require the prostate to occupy one contiguous run of at least two slices, so every slice is ``before'', ``inside'' or ``after'' the gland. The problem then becomes a shortest-path problem on a layered graph and is solved exactly by a Viterbi pass.
+
+Dinkelbach's method~\cite{dinkelbach1967} iterates three steps: solve the linear problem for the current $\lambda$; set $\lambda$ to the ratio of the new solution; and stop when the solution repeats (at most 20 iterations). For $\Dhat$ alone this finds the global maximum. With the smoothness term, the pairwise rewards are added to the Viterbi pass after scaling by the current denominator, which makes the procedure a fixed-point scheme rather than a proof of optimality.
+
+Empirically it was not beaten. In 2,560 test runs of eight optimisers with 1000 evaluations each, only simulated annealing ever found a higher $F$, in 0.3\% of its runs (Section~\ref{sec:results}). A DV solve takes milliseconds.
+
+\subsection{Nature-inspired optimisers}
+All optimisers search the same space (a candidate index, or ``none'', per slice) and maximise the same $F$. They all start from the same greedy selection (the highest $\phat$ on every slice) and have a budget of 1000 fitness evaluations.
+\begin{itemize}
+\item \textbf{ACO (ours):} MMAS~\cite{stutzle2000mmas}. Each ant builds a selection slice by slice, with probability proportional to $\tau^\alpha\eta^\beta$. The heuristic $\eta$ is $\phat$ for an outline, and one minus MedSAM2's presence signal for ``none''. In the ``with refinement'' variant, ACO$_\mathbb{R}$~\cite{socha2008acor} also moves the chosen boxes continuously and runs MedSAM on the moved boxes.
+\item \textbf{ACS}~\cite{dorigo1997acs}, with the same heuristic.
+\item \textbf{GA}~\cite{goldberg1989ga} and \textbf{SA}~\cite{kirkpatrick1983sa}, on the discrete encoding.
+\item \textbf{PSO}~\cite{kennedy1995pso}, \textbf{DE}~\cite{storn1997de} and \textbf{CMA-ES}~\cite{hansen2001cmaes}, on a continuous encoding: one real number per slice, rounded to a candidate index, plus box offsets.
+\item \textbf{Random search}~\cite{bergstra2012random}.
+\end{itemize}
+
+\paragraph{Equal tuning.}
+Each optimiser had six configurations. The choice among them was made by fitness on weakened RUNMC scans, with out-of-fold precision models, never by development or test Dice. Examples of the chosen settings: ACO $\rho=0.2,\beta=2$; ACS $q_0=0.7,\rho=0.2$; GA population 20, mutation 0.05; SA $T_0=0.01, T_1=10^{-4}$.
+
+\subsection{Prompt search with exact selection (hybrid)}
+MedSAM2 is a black box: every set of prompts needs a new run, and prompts interact, so no exact method exists for choosing them. In the hybrid, an optimiser chooses a set of 1--5 box prompts on different key slices, out of 21 options (7 key slices $\times$ 3 boxes). For each set:
+\begin{enumerate}
+\item MedSAM2 is run with the set, and its outline on every slice joins the candidates (its $\phat$ is computed against the original candidates);
+\item DV solves the enlarged problem;
+\item $F$ of DV's answer is the fitness of the set.
+\end{enumerate}
+The budget is 30 MedSAM2 runs per scan, and every method starts from the ``fair'' prompt (the proposer's box on the middle slice).
+
+%======================================================================
+\section{How the method was developed}\label{sec:development}
+
+The design above is the end of a sequence of pre-specified experiments, all on RUNMC and the 12 development scans unless stated otherwise. We summarise the sequence because each step explains a design choice. Appendix~\ref{app:inventory} lists every experiment.
+
+\paragraph{1. An ant colony with a hand-made judge.}
+The first versions used an ant colony (MMAS with a dynamic-programming seed and ACO$_\mathbb{R}$ box refinement) to maximise a hand-made judge: MedSAM confidence plus inter-slice smoothness plus agreement with the proposer. The colony tied dynamic programming (DP) everywhere: 0.700 vs 0.698 on development, and 0.751 vs 0.744 on the 74 held-out scans. Clinician-style corrections helped both equally (0.796 vs 0.791, $p=0.53$).
+
+\paragraph{2. A first final test, and evidence of over-optimisation.}
+This version used an nnU-Net proposer and a richer candidate set. It was tested once on the 74 held-out scans and on Prostate158 (158 exams). The colony reached 0.713 / 0.759 Dice, against 0.555 / 0.548 for MedSAM with the proposer's box (+0.158 / +0.212) and 0.719 / 0.725 for MedSAM2.
+But DP was better on Prostate158 (0.784). Worse, on Prostate158 the ranking of seven optimisers by judge score was exactly the reverse of their ranking by Dice: the better an optimiser was at maximising the judge, the worse its segmentation. The judge was, however, a good failure flag (AUC 0.827 / 0.859 for Dice $<0.5$). This experiment motivated a fitness that estimates the Dice itself.
+
+\paragraph{3. First surrogate-Dice attempts.}
+Two versions of Eq.~\eqref{eq:dhat} failed their pre-specified rules. Their precision models were no better than MedSAM's stability score (AUC about 0.72), and they collapsed on BIDMC, where the proposer fails.
+A diagnostic with the \emph{true} precision plugged in, however, showed what an accurate fitness allows. On 28 scans the colony with box refinement reached 0.851, the exact Dinkelbach solution 0.834, and the best per-slice choice 0.831 (all with the true precision). Box refinement creates outlines that are not in the candidate list, so the colony can exceed the exact optimum over that list. In the final pipeline, with its richer candidates, this advantage shrank to a tie (0.892 vs 0.891).
+
+\paragraph{4. The redesigned fitness and the exact solver.}
+The precision model was retrained on scan-relative features and weakened source scans. With it, DV reached 0.785--0.786 on development, against 0.730 for DP with the old judge, and the precision model separated good from bad outlines better than MedSAM's stability (AUC 0.857 vs 0.747). A hybrid of the ant colony with DV inside tied DV (0.774 vs 0.772). With the true precision, DV reached 0.914, so the fitness, not the search, was the limit.
+
+\paragraph{5. A stronger proposer and a fallback window.}
+The nnU-Net proposer was at its training plateau: over the last 20 epochs each fold gained less than 0.0014. It lost 0.32 Dice across hospitals (0.916 at home, 0.595 on development). Heavy augmentation (DA5) raised its development Dice to 0.674. The fallback window fixed the candidate sets of the two scans where the proposer failed (best achievable Dice on BIDMC: 0.879).
+
+\paragraph{6. Nature-inspired optimisers without the exact solver.}
+We ran an eight-optimiser race without DP or DV (1000 evaluations, 5 seeds). SA (0.796) beat ACS (0.775), ACO (0.772) and GA (0.769); these beat PSO, DE and CMA-ES (0.721--0.734), and all beat random search (0.651).
+An ablation of the colony (Table~\ref{tab:ablation}) showed that only the heuristic $\phat$ matters, and that ACO$_\mathbb{R}$ refinement \emph{lowers} Dice. A version of the precision model with within-scan rank features (V1) improved the colony by +0.014 [0.001, 0.036] and was adopted.
+
+\begin{table}[t]
+\centering
+\caption{Ablation of the ant colony (12 development scans, 1000 evaluations, 5 seeds; Friedman $p=1.2\times10^{-6}$, critical difference 1.76).}
+\label{tab:ablation}
+\begin{tabular}{lccc}
+\toprule
+Variant & Dice & Mean rank & Dice cost of removing the part \\
+\midrule
+ACO, full (MMAS + ACO$_\mathbb{R}$) & 0.772 & 2.75 & -- \\
+no pheromone ($\alpha=0$) & 0.769 & 3.17 & 0.003 \\
+no heuristic (flat $\phat$) & 0.730 & 4.75 & 0.043 \\
+Ant System update (no MMAS limits) & 0.769 & 3.25 & 0.004 \\
+no ACO$_\mathbb{R}$ refinement & \textbf{0.792} & \textbf{1.08} & $-0.019$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{7. The exact solver against nature-inspired optimisers, and prompt search.}
+On development, with the final fitness and without refinement, DV (0.812) tied SA (0.814) and beat ACO (0.797). No NIC run reached DV's fitness. Two attempts to reduce over-optimisation did not help: consensus outputs (forward--backward marginals of DV, and votes over each optimiser's elite) and the cautious score.
+Searching MedSAM2 prompts with an ant colony beat MedSAM2's fair prompt by +0.033, but it was no better than random search (+0.004). Adding the prompt outlines to DV's candidates (the hybrid) beat DV by +0.018 on development, mostly through one scan. A rule written in advance chose it as the final system.
+
+%======================================================================
+\section{Results on the test set}\label{sec:results}
+
+\subsection{Segmentation}
+
+\begin{table}[t]
+\centering
+\caption{Test results on 64 scans from five hospitals: mean 3D Dice, mean HD95 (mm), and the number of scans with Dice $<0.5$. ``Never-used'' = I2CVB + UCL (28 scans). Rows marked $^\dagger$ use labels and are upper limits; the true score uses the true precision and the true volume.}
+\label{tab:main}
+\begin{tabular}{lcccc}
+\toprule
+Method & Dice & Never-used & HD95 & Dice $<0.5$ \\
+\midrule
+DV with true score$^\dagger$ & 0.933 & 0.924 & 2.4 & 0 \\
+Best per-slice choice$^\dagger$ & 0.932 & 0.924 & 2.4 & 0 \\
+\midrule
+\textbf{DV with surrogate Dice (ours)} & \textbf{0.835} & \textbf{0.807} & \textbf{9.4} & \textbf{0} \\
+Hybrid: prompt colony + DV & 0.835 & 0.807 & 9.3 & 0 \\
+SA (best NIC optimiser) & 0.825 & 0.788 & 12.3 & 0 \\
+Prompt colony, MedSAM2 outline only & 0.815 & 0.783 & 11.9 & 0 \\
+MedSAM2, 3 key slices (vote) & 0.778 & 0.742 & 16.6 & 3 \\
+MedSAM2, fair prompt & 0.769 & 0.727 & 16.9 & 5 \\
+nnU-Net DA5 & 0.749 & 0.716 & 12.4 & 5 \\
+MedSAM + DA5 box & 0.702 & 0.667 & 12.3 & 7 \\
+nnU-Net B1 ensemble & 0.620 & 0.645 & 17.7 & 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:main} gives the main result. DV with the surrogate Dice reaches 0.835, against 0.769 for MedSAM2 with the fair prompt: $+0.066$ (95\% CI [0.046, 0.087]), better on 57 of 64 scans, Holm-corrected $p<0.001$. The pre-specified main rule (T1) passed.
+On the two never-used hospitals DV reaches 0.807 against 0.727. The gain is largest at I2CVB ($+0.123$), but smallest at UCL ($+0.014$), the other never-used hospital. DV also beats nnU-Net DA5 by $+0.086$ [0.046, 0.131] (48 of 64 scans) and MedSAM with the DA5 box by $+0.134$ [0.094, 0.178] (56 of 64). No test scan falls below a Dice of 0.5, against five for MedSAM2, and the mean HD95 falls from 16.9~mm to 9.4~mm.
+
+Table~\ref{tab:hosp} breaks the result down by hospital. DV leads on three of the five hospitals and ties on UCL. On BIDMC, where the proposer fails most, ACS (0.834) and the MedSAM2-only prompt colony (0.862) beat DV (0.808).
+Within each scan, DV's outlines are slightly worse than MedSAM2's at the two ends of the gland and better in the middle. In the first, middle and last thirds of the gland, DV reaches 0.868, 0.927 and 0.855; MedSAM2 reaches 0.872, 0.908 and 0.862.
+
+\begin{table}[t]
+\centering
+\caption{Test Dice per hospital (number of scans in brackets).}
+\label{tab:hosp}
+\begin{tabular}{lccccc}
+\toprule
+Method & BIDMC (6) & BMC (24) & HK (6) & I2CVB (17) & UCL (11) \\
+\midrule
+DV with true score$^\dagger$ & 0.933 & 0.943 & 0.931 & 0.914 & 0.940 \\
+\textbf{DV (ours)} & 0.808 & \textbf{0.862} & \textbf{0.882} & \textbf{0.756} & \textbf{0.886} \\
+SA & 0.802 & 0.861 & 0.880 & 0.725 & 0.885 \\
+ACS & 0.834 & 0.850 & 0.859 & 0.710 & 0.874 \\
+ACO & 0.821 & 0.845 & 0.858 & 0.703 & 0.879 \\
+Prompt colony, MedSAM2 only & \textbf{0.862} & 0.833 & 0.844 & 0.723 & 0.877 \\
+MedSAM2, fair prompt & 0.767 & 0.803 & 0.835 & 0.633 & 0.871 \\
+nnU-Net DA5 & 0.524 & 0.843 & 0.756 & 0.638 & 0.837 \\
+MedSAM + DA5 box & 0.486 & 0.798 & 0.688 & 0.592 & 0.785 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Nature-inspired optimisers against the exact solver}
+
+\begin{table}[t]
+\centering
+\caption{NIC benchmark on the 64 test scans (budget 1000 evaluations, 5 seeds): Dice at three budgets; Friedman mean rank at 1000 (critical difference 1.50); and the mean fitness gap to DV.}
+\label{tab:nic}
+\begin{tabular}{lccccc}
+\toprule
+Method & \multicolumn{3}{c}{Dice at evaluations} & Rank & $F - F_{\mathrm{DV}}$ \\
+ & 200 & 600 & 1000 & (1000) & \\
+\midrule
+DV (exact) & \multicolumn{3}{c}{0.835} & 2.14 & 0 \\
+SA & 0.770 & 0.811 & \textbf{0.825} & 2.70 & $-0.013$ \\
+ACS & \textbf{0.813} & \textbf{0.815} & 0.816 & 3.89 & $-0.025$ \\
+ACO (ours) & 0.800 & 0.810 & 0.812 & 4.59 & $-0.034$ \\
+GA & 0.762 & 0.799 & 0.809 & 4.72 & $-0.039$ \\
+PSO & 0.761 & 0.791 & 0.800 & 5.53 & $-0.054$ \\
+DE & 0.729 & 0.775 & 0.798 & 5.66 & $-0.057$ \\
+CMA-ES & 0.757 & 0.779 & 0.790 & 6.95 & $-0.068$ \\
+Random search & 0.709 & 0.717 & 0.724 & 8.81 & $-0.139$ \\
+\midrule
+ACO with ACO$_\mathbb{R}$ refinement & -- & -- & 0.797 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:nic} and Figures~\ref{fig:cd}--\ref{fig:anytime} compare the optimisers.
+
+\paragraph{No optimiser beats the exact solver (T6).}
+Every optimiser is significantly worse than DV (all Holm-corrected $p\le 10^{-4}$), for example SA by $-0.010$ [$-0.015$, $-0.005$] and ACO by $-0.023$ [$-0.032$, $-0.014$]. Across all runs, only SA ever found a selection with a higher fitness than DV's, in 0.3\% of its runs.
+
+\paragraph{Discrete encodings beat continuous ones (T4).}
+The mean of SA, ACS, ACO and GA exceeds the mean of PSO, DE and CMA-ES by $+0.020$ [0.015, 0.025], better on 58 of 64 scans, so the rule passed. On development, the continuous encodings also took 4--9 times longer per run, because they move boxes on every slice.
+
+\paragraph{The ant colony is not the best optimiser (T5).}
+\begin{itemize}
+\item ACO beats random search ($+0.089$, better on 63 of 64 scans) and CMA-ES ($+0.022$, 52 of 64).
+\item It is ahead of DE and PSO ($+0.015$ and $+0.012$), but on fewer than two thirds of the scans.
+\item It ties GA ($+0.004$) and ACS ($-0.004$).
+\item It loses to SA ($-0.013$ [$-0.020$, $-0.006$], worse on 44 of 64).
+\end{itemize}
+The pre-specified claim ``ACO is the best optimiser'' did not pass.
+
+\paragraph{Budget matters.}
+At 200 evaluations the ant colonies lead the NIC optimisers: ACS 0.813, ACO 0.800, SA 0.770. Their Friedman ranks are ACS 2.36, ACO 3.17 and SA 4.80, and the difference between ACS and SA is larger than the critical difference of 1.50. SA overtakes the colonies between 600 and 1000 evaluations.
+The colonies start strong because the heuristic $\phat$ guides them from the first ant, and they stall later; Table~\ref{tab:ablation} shows that the heuristic, not the pheromone, carries the colony. In this problem an evaluation is cheap (a whole run takes 0.5--2~s), so the early lead has no practical value here. It would matter when each evaluation is expensive.
+
+\paragraph{Box refinement hurts.}
+The colony with ACO$_\mathbb{R}$ refinement reaches 0.797, against 0.812 without it ($+0.015$ [0.011, 0.019] for removing it, better on 57 of 64 scans). On the test set refinement lowered the fitness as well (0.828 vs 0.846): at equal budget it is a less efficient search, since each move spends evaluations on new MedSAM outlines.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/cd_diagram_test.png}
+\caption{Critical-difference diagram (Friedman mean ranks, Nemenyi, $\alpha=0.05$) of DV and the eight optimisers on the 64 test scans at 1000 evaluations.}
+\label{fig:cd}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/anytime_test.png}
+\caption{Anytime behaviour: mean test Dice of the best-so-far selection against the number of fitness evaluations.}
+\label{fig:anytime}
+\end{figure}
+
+\subsection{Prompt search adds nothing on the test set}
+The hybrid (prompt colony + DV) reaches 0.835, the same as DV alone ($-0.000$ [$-0.002$, $+0.001$]; rule T2 not passed), even though DV used about six prompt outlines per scan.
+All four prompt optimisers tie: colony 0.835, SA 0.835, GA 0.835, random search 0.834. The colony beats random search by only $+0.0007$ (rule T3 not passed), and the best prompt set tried by any method (0.844) is only 0.009 above the colony's choice. The development gain of the hybrid (+0.018) came almost entirely from one scan and did not hold.
+The MedSAM2-only prompt colony is worse overall (0.815) but best on BIDMC (0.862). The two approaches are therefore complementary on the hospital where the proposer fails.
+
+%======================================================================
+\section{Why the fitness is the bottleneck}\label{sec:analysis}
+
+\paragraph{Upper limits.}
+Replacing $\phat$ and $\Ghat$ by their true values makes Eq.~\eqref{eq:dhat} the true Dice. DV with the true score is therefore an upper limit for any optimiser in this search space. It reaches 0.933 on the test set, 0.098 [0.082, 0.115] above DV with the learned score. The best per-slice choice reaches 0.932, a gap of 0.097 [0.082, 0.114] (rule T7 passed). With the true precision but the estimated volume, DV reached 0.914 on development.
+On development, every optimiser gains 0.05--0.12 Dice with the true score (Table~\ref{tab:true}). It is the fitness, not the optimiser, that limits accuracy.
+
+\begin{table}[t]
+\centering
+\caption{Learned vs true fitness (12 development scans, 600 evaluations, 3 seeds). Over-optimisation = the Dice lost between the selection with the best fitness seen and the best Dice seen.}
+\label{tab:true}
+\begin{tabular}{lcccc}
+\toprule
+Optimiser & Learned fitness & True fitness & Gain & Over-optimisation \\
+\midrule
+SA & 0.784 & 0.896 & 0.112 & 0.009 \\
+ACO & 0.778 & 0.881 & 0.104 & 0.022 \\
+ACS & 0.777 & 0.895 & 0.118 & 0.016 \\
+GA & 0.754 & 0.831 & 0.078 & 0.011 \\
+CMA-ES & 0.719 & 0.768 & 0.049 & 0.010 \\
+PSO & 0.718 & 0.787 & 0.069 & 0.008 \\
+DE & 0.700 & 0.763 & 0.063 & 0.015 \\
+Random search & 0.640 & 0.686 & 0.046 & 0.008 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Robustness to fitness errors.}
+To separate the optimiser from the fitness, we gave every method the true precision plus fixed Gaussian noise of standard deviation $\sigma$ per outline (development, 3 seeds, 1000 evaluations). Table~\ref{tab:noise} shows that DV is the most robust at every noise level, and that ACO degrades faster than SA. For scale, the real error of $\phat$ on the development outlines has a standard deviation of 0.326 and a correlation of 0.710 with the true precision.
+
+\begin{table}[t]
+\centering
+\caption{Dice with the true precision plus fixed noise of standard deviation $\sigma$ (12 development scans).}
+\label{tab:noise}
+\begin{tabular}{lcccccc}
+\toprule
+$\sigma$ & DV & SA & ACS & ACO & GA & Random \\
+\midrule
+0 & \textbf{0.930} & 0.918 & 0.908 & 0.900 & 0.878 & 0.740 \\
+0.05 & \textbf{0.916} & 0.908 & 0.854 & 0.858 & 0.873 & 0.741 \\
+0.1 & \textbf{0.904} & 0.893 & 0.839 & 0.833 & 0.858 & 0.729 \\
+0.2 & \textbf{0.857} & 0.839 & 0.790 & 0.799 & 0.799 & 0.700 \\
+0.3 & \textbf{0.780} & 0.769 & 0.756 & 0.731 & 0.729 & 0.662 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Over-optimisation.}
+An optimiser that is better at maximising a flawed fitness can be worse at the real task. The evidence:
+\begin{enumerate}
+\item With the old hand-made judge, the seven optimisers' ranking by judge score on Prostate158 was exactly the reverse of their ranking by Dice.
+\item ACO$_\mathbb{R}$ refinement lowered Dice by 0.019 on development and 0.015 on test. On test it lowered the fitness too, so there it is a weaker search rather than over-optimisation.
+\item Among the optimisers, ACO over-optimises the most (Table~\ref{tab:true}).
+\end{enumerate}
+Neither a cautious fitness (penalising uncertain predictions) nor consensus outputs (averaging over near-optimal selections) removed the effect.
+
+\paragraph{When can nature-inspired search add value?}
+Box refinement is the one component the exact solver cannot reproduce: it creates outlines that are not among the candidates. With the true precision, an early version of the colony with refinement exceeded the exact optimum over the candidate list (0.851 vs 0.834 on 28 scans). In the final pipeline, with richer candidates, the margin fell to a tie (0.892 vs 0.891). Without refinement and with the true precision, DV beat the colony (0.930 vs 0.900), and with the learned precision, refinement hurts. We therefore present this as a possibility, not a shown result.
+Nature-inspired search therefore adds value only when two conditions hold together: part of the problem is not covered by the exact solver, and the fitness is accurate enough that improving it improves the real objective.
+
+%======================================================================
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{A guideline for nature-inspired search on learned objectives.}
+Our results suggest three rules:
+\begin{enumerate}
+\item \textbf{Check whether the objective decomposes.} If it does (here, along the slices of a scan, after a Dinkelbach transformation), an exact solver is faster, better and more robust than any metaheuristic we tried.
+\item \textbf{Put nature-inspired search on the parts that are genuinely black-box and non-decomposable.}
+\item \textbf{Expect a gain only when the fitness is accurate.} Measure the gap between the learned and the true fitness before investing in the optimiser.
+\end{enumerate}
+
+\paragraph{Why the ant colonies are fast but not best.}
+In the ablation, removing the heuristic cost 0.043 Dice, while removing the pheromone cost 0.003. The colony is essentially a randomised greedy construction guided by $\phat$. This explains both its strong start and its plateau: SA's local moves keep improving the selection where the colony stalls.
+
+\paragraph{Why prompt search did not help.}
+The prompt space was nearly saturated: the best set any method tried was only 0.009 better than the colony's choice, and the candidate list already contained MedSAM2's outlines from three key slices. Extra MedSAM2 runs are better spent on a richer candidate list than on searching prompts.
+
+\paragraph{Practical value.}
+The method needs no labels at the new hospital and keeps MedSAM frozen. On top of the MedSAM runs, it adds milliseconds of computation per scan. On the test set it avoided every failure below a Dice of 0.5 and roughly halved the HD95 compared with MedSAM2. The fitness can also serve as a quality flag: the earlier hand-made judge already detected failures with an AUC of 0.83--0.86.
+
+%======================================================================
+\section{Limitations}\label{sec:limitations}
+
+\begin{enumerate}
+\item \textbf{One organ, one sequence.} All results are on T2-weighted prostate MRI. An attempt to study interacting organs on abdominal CT could not answer that question, because the organs did not touch.
+\item \textbf{Pretraining overlap.} MedSAM was pretrained on data that include all six prostate sources. MedSAM2's training list is not public.
+\item \textbf{Data reuse.} The development scans were used for many decisions, and the held-out scans had been evaluated once before with an earlier method. The two never-used hospitals are the cleanest evidence.
+\item \textbf{Baselines.} We did not compare with 3D foundation models such as SAM-Med3D~\cite{wang2023sammed3d}, or with test-time adaptation methods.
+\item \textbf{Synthetic weakening.} Tuning used weakened copies of the training scans, which turned out to be easier than real hospital shift.
+\item \textbf{Budgets.} Results are for 1000 fitness evaluations and 30 MedSAM2 runs per scan. The anytime curves show how the ranking changes with budget.
+\item \textbf{The smoothness term} makes DV a fixed-point scheme rather than a proven optimum, although empirically it was not beaten.
+\end{enumerate}
+
+%======================================================================
+\section{Conclusion}\label{sec:conclusion}
+
+A label-free surrogate of the 3D Dice, maximised exactly, turns a frozen MedSAM into a segmentation system that beats MedSAM2 at unseen hospitals, by 0.066 Dice on a one-shot test of 64 scans.
+In a pre-specified, equal-tuning benchmark, no nature-inspired optimiser beat the exact solver. Ant colonies were the strongest at low budget and simulated annealing at the full budget, while continuous encodings and box refinement hurt.
+The remaining gap of almost 0.1 Dice to the true-fitness limit lies in the fitness, not in the optimiser, and that is where future work should go.
+
+\section*{Declarations}
+\todo{Funding; competing interests; ethics (public de-identified data only); data availability (public datasets, see Section~\ref{sec:data}); code availability (repository link); author contributions.}
+
+%======================================================================
+\appendix
+\section{Inventory of experiments}\label{app:inventory}
+
+\todo{Move to the supplementary material.} Every experiment, its pre-specified rule and its outcome are logged with dates in the project repository. Table~\ref{tab:inventory} lists them in order.
+
+\begin{table}[h]
+\centering
+\small
+\caption{All experiments. Dev = 12 development scans; HO = 74 held-out scans; P158 = Prostate158; Test = 64 test scans.}
+\label{tab:inventory}
+\begin{tabular}{p{3.2cm}p{1.1cm}p{6.2cm}p{3.2cm}}
+\toprule
+Experiment & Data & Key result & Outcome \\
+\midrule
+Proof of concept & 6 scans & ant colony 0.500, DP 0.496, perfect boxes 0.904 & boxes are the limit \\
+Baseline (local fitness) & Dev & colony 0.602, DP 0.603 & colony = DP \\
+Phase 2 comparison & HO & colony 0.751, DP 0.744, SA 0.746, GA 0.742, PSO 0.711 & small margins \\
+Corrections, flags, ablations & HO & corrections help both equally; no DP seed 0.746; no refinement 0.748 & no colony-specific gain \\
+nnU-Net proposer (B1) & Dev & 0.916 at home, 0.600 on Dev & adopted \\
+MedSAM2 baseline & Dev & true box 0.836, fair 0.666 & baseline \\
+Learned judges (C1, C1 v2, C7) & Dev & no better than the hand-made judge & not adopted \\
+Candidate sets (C6) & Dev & best choice 0.775 $\to$ 0.885; colony 0.741 > DP 0.729 & adopted \\
+First final test (E1) & HO, P158 & colony 0.713 / 0.759; DP 0.700 / 0.784; MedSAM2 0.719 / 0.725 & passed vs MedSAM+box; over-optimisation \\
+Surrogate Dice v1.2, v1.3 & 28 scans & precision AUC $\approx$ 0.72; with true precision colony 0.851 > exact 0.834 & not adopted \\
+New fitness + DV (fx1, fx4) & Dev & DV 0.785 vs old DP 0.730; true precision 0.914 & fitness adopted \\
+Formula check, final pipeline (fx3) & Dev & colony 0.892, exact 0.891 & tie \\
+Prompt colony (fx5, fx9) & Dev & vs MedSAM2 +0.093 / +0.033; vs random +0.001 / +0.004 & colony = random \\
+Proposer (fx2, fx2b, fx6) & Dev & plateau; DA5 0.674 vs 0.595 & DA5 adopted \\
+Precision-model variants (fx7) & Dev & gain disappeared under the fitness's choice rule & not adopted \\
+NIC race, ablation (fx8, fx8b) & Dev & SA 0.796 > ACS 0.775 $\approx$ ACO 0.772; refinement $-0.019$ & ACO not best; V1 adopted \\
+DV vs NIC, noise, consensus (fx11) & Dev & DV 0.812 $\approx$ SA 0.814 > ACO 0.797 & DV kept \\
+Prompt hybrid (fx12) & Dev & hybrid 0.830 vs DV 0.812 & chosen for test \\
+\textbf{One-shot test (fx10)} & Test & Tables~\ref{tab:main}--\ref{tab:nic} & T1, T4, T7 passed; T2, T3, T5, T6 not \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{unsrt}
+\bibliography{refs}
+
+\end{document}

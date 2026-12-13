@@ -1,4 +1,9 @@
-# Paper outline (Springer journal version)
+# Paper outline (Springer journal version), reviewed copy
+
+*Reviewed copy of `fixes/PAPER_OUTLINE.md` (Ahmed, 13 December 2026), checked on 13 December 2026 against the fx10 result files and `fixes/FIXES_LOG.md`.*
+- *Corrections are marked **[fixed]**; numbers added from the test files are marked **[added]**.*
+- *Numbers that come only from `phase-2` sources (`log #`, `num §`, `P2 findings`) were **not** re-checked; the ones also repeated in the fixes docs match.*
+- *The list of changes is at the end ("Review notes").*
 
 *Written 13 December 2026, after the one-shot final test (fx10). Every number has a source in brackets:*
 - *`Fn` = `fixes/FIXES_LOG.md` entry n;*
@@ -10,7 +15,7 @@
 *Rules for writing:*
 - *Copy numbers only from these sources.*
 - *Numbers from the 12 development scans are always called "development". Only fx10 numbers are "test".*
-- *This outline replaces nothing. `fixes/PAPER_STORY.md` is the earlier story, written before the test.*
+- *This outline replaces nothing. `fixes/PAPER_STORY.md` is the earlier story, written before the test. This file is now the reviewed outline (it replaced the first version).*
 
 ---
 
@@ -18,18 +23,18 @@
 
 **Working title:** *Label-Free Surrogate Dice for Foundation-Model Segmentation at Unseen Hospitals: When Do Nature-Inspired Optimisers Beat Exact Search?*
 
-**Story in one sentence:** a frozen foundation model (MedSAM) becomes reliable at new hospitals, without labels, when 3D segmentation is posed as a selection problem with a label-free surrogate-Dice fitness. A preregistered benchmark then shows where nature-inspired (NIC) search helps and where an exact solver should replace it.
+**Story in one sentence:** a frozen foundation model (MedSAM) becomes reliable at new hospitals, without labels, when 3D segmentation is posed as a selection problem with a label-free surrogate-Dice fitness. A benchmark with rules fixed in a dated log before each run then shows **[fixed: "preregistered" → pre-specified]** where nature-inspired (NIC) search helps and where an exact solver should replace it.
 
 **Contributions**
 
 | # | Contribution | Key evidence (test = 64 unseen scans) |
 |---|---|---|
-| **C1** | A label-free surrogate 3D Dice fitness F = 2Σp̂\|M\| / (Σ\|M\| + Ĝ) + 0.1·Smooth, with a precision model trained on the source hospital only, solved exactly by Dinkelbach + Viterbi (DV) | DV 0.835 vs MedSAM2 fair 0.769: +0.066 [+0.046, +0.087], better on 57/64, Holm p < 0.001; never-used hospitals 0.807 vs 0.727 (fx10 report, T1) |
-| **C2** | A preregistered, equal-tuning NIC benchmark on a real medical selection problem (8 algorithms, 5 seeds, Friedman/Nemenyi, Holm) | Discrete-choice > continuous encodings: +0.020 [+0.015, +0.025], 58/64 (T4). Colonies are the best NIC methods at 200 evaluations; SA is best at 1000. Box nudging hurts: 0.797 vs 0.812 (fx10 report) |
+| **C1** | A label-free surrogate 3D Dice fitness F = 2Σp̂\|M\| / (Σ\|M\| + Ĝ) + 0.1·Smooth, with a precision model trained on the source hospital only, solved exactly by Dinkelbach + Viterbi (DV) | DV 0.835 vs MedSAM2 fair 0.769: +0.066 [+0.046, +0.087], better on 57/64, Holm p < 0.001; never-used hospitals 0.807 vs 0.727 (fx10 report, T1). **[added]** Recomputed for DV itself (not the hybrid): the same +0.066 [+0.046, +0.087], 57/64. DV vs nnU-Net DA5 +0.086 [+0.046, +0.131], 48/64; DV vs MedSAM + DA5 box +0.134 [+0.094, +0.178], 56/64 |
+| **C2** | A pre-specified (rules in a dated log before each run), equal-tuning NIC benchmark on a real medical selection problem (8 algorithms, 5 seeds, Friedman/Nemenyi, Holm) | Discrete-choice > continuous encodings: +0.020 [+0.015, +0.025], 58/64 (T4). Colonies are the best NIC methods at 200 evaluations; SA is best at 1000. Box nudging hurts: 0.797 vs 0.812; without − with nudging = +0.015 [+0.011, +0.019], 57/64 **[added]** (fx10 report, per-run files) |
 | **C3** | Exact vs NIC: when the problem decomposes, the exact solver dominates. A guideline for where NIC belongs | All 8 NIC methods are significantly below DV; only SA ever found a higher F than DV, in 0.3 % of runs (T6). DV is the most robust to score noise (F20, E2) |
-| **C4** | Over-optimisation analysis: the learned fitness, not the optimiser, is the limit | DV with true precision 0.933 vs 0.835: gap 0.097 [0.082, 0.114] (T7). The old judge's optimiser ranking was the exact reverse of the Dice ranking (num §6). With true precision, the colony beat the exact method (0.851 vs 0.834, num §9) |
+| **C4** | Over-optimisation analysis: the learned fitness, not the optimiser, is the limit | Perfect per-slice choice 0.932 vs DV 0.835: gap 0.097 [0.082, 0.114] (T7); DV with the true score (true precision **and** true volume) 0.933, gap 0.098 [0.082, 0.115] **[fixed]**. The old judge's optimiser ranking was the exact reverse of the Dice ranking (num §6). **[fixed]** With true precision the colony beat the exact method only in the Phase 2 setup (0.851 vs 0.834, num §9); in the final pipeline this shrank to a tie (fx3: 0.892 vs 0.891, F2) |
 | **C5** | Prompt search for MedSAM2: a negative result. The search method does not matter | Across fx5, fx9, fx12 and fx10b, colony ≈ random search. On test, the hybrid = DV alone (−0.000, T2), and colony − random = +0.0007 (T3) |
-| **C6** | A reproducible protocol: preregistered rules in a dated log, a one-shot test, a proposer fallback for failing scans | F1–F22; F18 amendments 1–2; N4 (F13, F17) |
+| **C6** | A reproducible protocol: rules written in a dated log before each run, a one-shot test, a proposer fallback for failing scans | F1–F22; F18 amendments 1–2; N4 (F13, F17) |
 
 **Do not claim:**
 - that the ant colony is the best optimiser (T5 failed: SA beats ACO by 0.013, fx10 report);
@@ -73,11 +78,11 @@
 - **Prostate158:** used once by the old pipeline (E1), **never by the new method**. Say this.
 
 ### Protocol
-- Every decision rule was written before its run, with a date (F1–F22).
+- Every decision rule was written before its run, with a date (F1–F22), in the project's git log. This is not a public preregistration; call it "pre-specified".
 - Every optimiser gets the same budget and the same tuning effort.
 - **One-shot test:**
   - frozen in F18 amendment 2, before any result;
-  - the shard notebooks printed no Dice;
+  - the shard notebooks printed no segmentation result (no Dice). **[fixed]** They did print the precision model's outline AUC on their test scans (0.90–0.91), which uses labels. Nothing was changed after it; say so for honesty;
   - the rules were applied once, in `fx10_report`.
 
 ### Honest status of the test set (from F18; state it in the paper)
@@ -102,18 +107,18 @@
   - C2: proposer boxes at several thresholds and margins (log #27);
   - C2+: C2 + old U-Net boxes + MedSAM2 outlines + neighbour boxes (log #32);
   - C3: C2+ + MedSAM2 key-slice outlines at 25 % and 75 % + RUNMC location boxes (F3).
-- **MedSAM** runs on every box: about 11.3 candidates per slice (F4).
+- **MedSAM** runs on every box. **[fixed]** C2+ gave about 11.3 candidates per slice on development (F4). C3, the set used in the test, gives about **15.4** per slice (fx10a `bank_scans.csv`).
 
 ### 4.2 The label-free surrogate Dice (C1)
 - **Precision model p̂:**
   - predicts each outline's precision from label-free features: MedSAM stability, predicted IoU, shape, agreement with MedSAM2 and neighbours, position (F11 feature list);
   - V1 adds within-scan rank features (F11; adopted in F16);
   - a bag of 5 gradient-boosting models, trained on RUNMC + weakened RUNMC only.
-- **Ĝ** = predicted true gland area (F4).
+- **Ĝ** = predicted total gland **volume** (in pixels, summed over slices) **[fixed]**: Σ over window slices of (MedSAM2 presence × median area of the 3 most stable outlines), times a scale learned on RUNMC (median of true / raw = 0.981; fx4, F9, and printed again by every test shard; fx1 had 1.041) (`g_raw` in the code).
 - **The score:** F = D̂ + 0.1·Smooth, with D̂ = 2Σp̂|M| / (Σ|M| + Ĝ).
-- **Extra terms tested and switched off** by preregistered selection: cautious κ, shape prior, trust region (F4 Rule 1: all 27 settings within 0.9118–0.9148; F20: κ* = 0).
+- **Smooth [fixed, from the code]:** the mean IoU between the chosen outlines of neighbouring slices, with an empty slice added before the first and after the last slice. A pair that includes a "no organ" slice counts 0.5 (`KAPPA_EMPTY`).
+- **Extra terms tested and switched off** by a selection rule written before the run: cautious κ, shape prior, trust region (F4 Rule 1: all 27 settings within 0.9118–0.9148; F20: κ* = 0).
 - **Why this form:** a false slice past the gland (precision ≈ 0) **lowers** F. The old judge rewarded such slices.
-- **To-do:** define Smooth explicitly from the notebook code; the log never gives its formula.
 
 ### 4.3 Exact solver: Dinkelbach + Viterbi (DV)
 - Dinkelbach turns the ratio into a series of linear problems; each one is solved by Viterbi over the slices.
@@ -170,7 +175,7 @@ Tell this history briefly; it explains every design choice. The full list is in 
 
 | Method | Dice | HD95 mean (mm) | Never-used (I2CVB + UCL) |
 |---|---|---|---|
-| DV, true precision (upper limit, labels) | 0.933 | 2.4 | 0.924 |
+| DV, true score: true precision and true volume (upper limit, labels) **[fixed]** | 0.933 | 2.4 | 0.924 |
 | perfect per-slice choice (C3, labels) | 0.932 | 2.4 | 0.924 |
 | **DV with surrogate Dice (ours, C1)** | **0.835** | 9.4 | **0.807** |
 | hybrid prompt colony + DV (fx12 system) | 0.835 | 9.3 | 0.807 |
@@ -182,7 +187,15 @@ Tell this history briefly; it explains every design choice. The full list is in 
 | MedSAM + DA5 box | 0.702 | 12.3 | 0.667 |
 | nnU-Net B1 ensemble | 0.620 | 17.7 | 0.645 |
 
-- **Per hospital:** add the full BIDMC / BMC / HK / I2CVB / UCL table from `fx10a_methods.csv`.
+- **Per hospital:** add the full BIDMC / BMC / HK / I2CVB / UCL table from `fx10a_methods.csv`. **[added]** DV − MedSAM2 fair per hospital:
+
+  | Hospital | Scans | DV | MedSAM2 fair | Difference |
+  |---|---|---|---|---|
+  | BIDMC | 6 | 0.808 | 0.767 | +0.041 |
+  | BMC | 24 | 0.862 | 0.803 | +0.059 |
+  | HK | 6 | 0.882 | 0.835 | +0.047 |
+  | I2CVB | 17 | 0.756 | 0.633 | **+0.123** |
+  | UCL | 11 | 0.886 | 0.871 | +0.014 |
 - **Rules:**
   - T1: +0.066 [+0.046, +0.087], better on 57/64, Holm p < 0.001 → **PASSED**;
   - T2 (hybrid − DV): −0.000 → **NOT PASSED**;
@@ -231,7 +244,7 @@ Tell this history briefly; it explains every design choice. The full list is in 
 ## 7. Analysis: why the fitness is the bottleneck (≈1.5 pages, C4)
 
 1. **Upper limits:**
-   - DV with the true precision: 0.933 on test (T7), 0.914 on development (F9);
+   - DV with the true score: 0.933 on test; the perfect per-slice choice 0.932 (T7). With the true precision only (estimated volume): 0.914 on development (F9) **[fixed]**;
    - with the true score, every algorithm gains about 0.05–0.12 (F16, N3).
 2. **Score-noise study** (development, F20 E2):
    - fixed noise σ is added to the true precision;
@@ -239,12 +252,14 @@ Tell this history briefly; it explains every design choice. The full list is in 
    - V1's real error: std 0.326, correlation with the truth 0.710.
 3. **Over-optimisation:**
    - Old judge: the optimisers' ranking by score was the exact reverse of their ranking by Dice on Prostate158 (num §6).
-   - Box nudging raises F but lowers Dice: 0.797 vs 0.812 on test; −0.019 on development (F16).
+   - **[fixed]** Box nudging: on development it cost 0.019 Dice (F16). On test it lowered **both** F (0.828 vs 0.846) and Dice (0.797 vs 0.812; without − with = +0.015 [+0.011, +0.019], 57/64). So on test it is a less efficient search at equal budget, not over-optimisation (higher F with lower Dice).
    - ACO over-optimises the most (F16, F17).
-4. **When NIC can win: an accurate score plus a continuous part.**
-   - With the true precision, the colony with box nudging beat the exact method (0.851 vs 0.834, num §9).
-   - Nudging creates outlines that are not in the candidate list, so DV cannot reach them.
-   - This is the condition under which NIC adds value. **Discussion only: development data.**
+4. **When NIC *might* win: an accurate score plus a continuous part [fixed: weaker evidence than first written].**
+   - Phase 2 setup, with the true precision: the colony with box nudging beat the exact method (0.851 vs 0.834, num §9).
+   - **But** in the final pipeline the same check gave a tie: 0.892 vs 0.891, with the +0.001 coming from one scan (fx3, F2).
+   - Without nudging and with a perfect score, DV beat the colony: 0.930 vs 0.900 (fx11 E2, F20).
+   - Nudging creates outlines that are not in the candidate list, so DV cannot reach them; that is the only route by which NIC could add value here.
+   - **Discussion only (development data): a possibility, not a shown result.**
 5. **Fixes that did not help:**
    - consensus output (F20 E3);
    - the cautious score κ (F20 E4, F4);
@@ -261,7 +276,7 @@ Tell this history briefly; it explains every design choice. The full list is in 
 - **Why prompt search adds nothing:**
   - the prompt space is nearly saturated: the best set tried is only 0.009 above the colony's choice;
   - DV already has MedSAM2's fair outline among its candidates (F22).
-- **Clinical angle:** HD95 drops from 16.9 mm (MedSAM2 fair) to 9.4 mm (DV). The gain is largest at the never-used hospitals.
+- **Clinical angle:** HD95 drops from 16.9 mm (MedSAM2 fair) to 9.4 mm (DV). **[fixed]** The Dice gain over MedSAM2 is largest at I2CVB (+0.123), a never-used hospital, but smallest at UCL (+0.014), the other never-used hospital.
 - **The judge as a failure flag** (num §5) stays useful even where it fails as an optimisation target.
 
 ## 9. Limitations (write them all)
@@ -328,7 +343,7 @@ Tell this history briefly; it explains every design choice. The full list is in 
 |---|---|---|
 | v1.2 | colony 0.724 vs old 0.760; precision AUC 0.637 | NO-GO |
 | v1.3 | v1.3 0.717, Dinkelbach 0.718, old 0.759; AUC 0.721 vs stability 0.710; BIDMC 0.345 vs 0.548 | NO-GO |
-| Formula check (true precision, 28 scans) | colony with nudging 0.851 > Dinkelbach 0.834 > perfect choice 0.831 | evidence that NIC can win with an accurate score |
+| Formula check (true precision, 28 scans) | colony with nudging 0.851 > Dinkelbach 0.834 > perfect choice 0.831 | Phase 2 setup only; a tie in the final pipeline (fx3: 0.892 vs 0.891) |
 
 ### A4. Fixes (`fixes`, `fixes/FIXES_LOG.md`)
 
@@ -339,7 +354,7 @@ Tell this history briefly; it explains every design choice. The full list is in 
 | fx1 | F4 | new score, score gate, hybrid | DV new 0.785 vs old DP 0.730; hybrid 0.782; p̂ AUC 0.841 vs stability 0.720 | score gate NOT PASSED (check i: 6/12); Rule 3 NOT PASSED |
 | fx5 | F7 | MedSAM2 prompt colony | colony 0.759 vs MedSAM2 fair 0.666: +0.093 (PASSED); vs random search +0.001 (NOT PASSED) | – |
 | fx2b | F8 | nnU-Net domain gap | 0.916 → 0.595; BIDMC 0.346 | – |
-| fx4 | F9 | C3, LOHO tuning, equal tuning, diagnostics | DV (LOHO) 0.772; hybrid 0.774; DV with true precision **0.914**; HD95 DV 11.5 vs old DP 17.3 mm | primary and secondary gates NOT PASSED |
+| fx4 | F9 | C3, LOHO tuning, equal tuning, diagnostics | DV 0.792 (RUNMC settings) / 0.786 (LOHO); exhaustive-extent DV (LOHO) 0.772 **[fixed]**; hybrid 0.774; DV with true precision **0.914**; HD95 DV 11.5 vs old DP 17.3 mm | primary and secondary gates NOT PASSED |
 | fx6 | F10 | stronger nnU-Net (DA5) | 0.674 vs 0.595 | PASSED; BIDMC not fixed |
 | fx7 | F11–F12 | precision-model variants (CPU) | V1 regret −19 %, but the gain disappears when outlines are chosen the way the fitness chooses | V0 kept; flawed measure admitted |
 | fx9 | F15 | larger prompt search | colony 0.831 vs random 0.827 (NOT PASSED); vs MedSAM2 fair +0.033 | – |
@@ -373,11 +388,50 @@ Tell this history briefly; it explains every design choice. The full list is in 
 
 ## Open items before submission
 
-1. Compute E1's old pipeline on the **same 64 test scans**, from the E1 per-run CSVs.
-2. Define the Smooth term and Ĝ precisely, from the notebook code.
+1. Compute E1's old pipeline on the **same 64 test scans**, from the E1 per-run CSVs. **[resolved]** Both are true: no new experiment ran on `failed-experiments`, but it holds read-only copies of E1's results in `new_experiments/results/old_e1/part1–3/` (`e1_runs.csv`, `e1_scans.csv`).
+2. ~~Define the Smooth term and Ĝ precisely~~ (done in 4.2 of this copy).
 3. Make the per-hospital tables from `fx10a_methods.csv` / `fx10b_methods.csv`.
 4. Decide on a SAM-Med3D baseline (optional, declared as an extra look at the test set).
 5. Prepare the code release, the list of notebooks, and the data and model licences.
-6. Choose the venue:
+6. Full draft: `new_paper/paper/main.tex` (see its README); corrected to match this copy.
+7. Choose the venue:
    - *Soft Computing* or *Neural Computing and Applications* (Springer journals);
    - or EvoApplications (Springer LNCS) for a shorter version.
+
+---
+
+## Review notes (13 December 2026)
+
+**Checked against the fx10 result files** (`new_paper/outputs/fx10*_outputs/`, `fx10_report_output/`) and `fixes/FIXES_LOG.md`.
+- **Correct as written:**
+  - Table 1 (all Dice and HD95 values);
+  - Table 2 (Dice, anytime, ranks, F − F_DV);
+  - the T5 table;
+  - Table 3;
+  - T1–T7;
+  - the never-used-hospital column;
+  - the fx11 noise numbers;
+  - the fixes appendix (except fx4, below).
+
+**Changes in this copy:**
+1. **7.3:** on test, box nudging lowered both F and Dice (it is not "higher F, lower Dice").
+2. **7.4 and C4:** the "colony beats the exact method with the true precision" result was the Phase 2 setup only. In the final pipeline it was a tie (fx3), and without nudging DV won (fx11 E2).
+3. **C4, Table 1, 7.1:** "DV, true precision" is the true score (true precision and true volume). The 0.097 gap is perfect choice − DV; DV-true − DV is 0.098.
+4. **4.1:** C3 has about 15.4 candidates per slice (11.3 was C2+ in fx1).
+5. **4.2:** Ĝ is a volume, not an area. Smooth is defined from the code.
+6. **8:** the gain over MedSAM2 is largest at I2CVB but smallest at UCL.
+7. **Appendix A4, fx4:** 0.772 is exhaustive-extent DV (LOHO), not DV.
+8. **Protocol:** the shard notebooks printed a precision-model AUC on the test scans (no Dice).
+9. **Wording:** "preregistered" → "pre-specified / rules in a dated log". There was no public registry.
+
+**Added from the test files (recomputed):**
+- DV − MedSAM2 fair = +0.066 [+0.046, +0.087], 57/64 (the same as the hybrid);
+- DV − nnU-Net DA5 = +0.086 [+0.046, +0.131], 48/64;
+- DV − MedSAM + DA5 box = +0.134 [+0.094, +0.178], 56/64;
+- without − with nudging = +0.015 [+0.011, +0.019], 57/64;
+- the per-hospital DV − MedSAM2 table.
+
+**Resolved:** the E1 per-run CSVs are on `failed-experiments` in `new_experiments/results/old_e1/part1–3/` (open item 1).
+
+**Slips fixed after the review:** Ĝ scale source (F9, not F4); one remaining "preregistered" in 4.2; Appendix A3's formula-check outcome now matches 7.4.
+
