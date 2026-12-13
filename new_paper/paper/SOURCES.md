@@ -151,6 +151,22 @@
 | Discussion | the new fitness as a failure flag is a possibility; it was not tested | – |
 | NIC table | DV time 0.2 s per scan is marked as a development measurement | fx4 `methods_per_run.csv` |
 
+**Review fixes (13 December 2026, 14 text changes, no new runs):**
+
+| Fix | Change | Source |
+|---|---|---|
+| T1 | Rule T1 was written for the hybrid; the paper now says so, and that DV's comparisons were computed after the test | `summary.md` line "T1 hybrid colony − MedSAM2 fair 0.0656 [0.0464, 0.0871], 57" |
+| Judge vs Dice ranking | "exactly the reverse" → Spearman 0.50 (held-out) / 0.07 (Prostate158) over 9 optimisers; reversed for 7 of them, one tie | `numbers.md` §6 on `phase-2` |
+| fx1 hybrid | "tied DV" → slightly worse, −0.003 [−0.006, −0.001], 4 of 12 | F4 table |
+| DV vs ACO (fx11) | "beat" → ahead, +0.016 [−0.004, +0.031], 11 of 12, not significant | F20 |
+| Features | area relative to this scan's median MedSAM2 area; adds `m2_on` and `stab_rank` | fx11 / fx10a code (`area_ref`, `P.ref_area`, `m2_on`, `stab_rank`) |
+| SA | best mean rank at 1000, not significantly better than ACS (rank gap 1.19 < CD 1.50); geometric cooling over the full budget | `summary.md`; `fx10a` code (`T = SA_T0 * (SA_T1/SA_T0) ** (k/(steps-1))`) |
+| Hospitals | scans better per hospital; hospital-weighted mean +0.057; CIs [0.048, 0.084] (resampled within hospitals) and [0.027, 0.099] (whole hospitals resampled), 10,000 resamples, seed 0 | recomputed from `references_per_scan_s0/s1.csv` |
+| Limitations | four new items: continuous encoding, SA schedule, unequal search spaces, hand tuning; E1 had seen the held-out scans | – |
+| Names | "ACO (ours)" → "ACO (MMAS)" in text, table and figures | – |
+| Novelty | one sentence: DV is classical; the surrogate-Dice formulation and the study are new | – |
+| Abstract, title | 239 words; title says "prostate" and "hospital shift" | – |
+
 **Draft 2's figures** are made by `new_paper/paper/make_figures.py` (run from the repository root):
 
 | Figure | Data |

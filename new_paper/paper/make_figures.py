@@ -48,7 +48,7 @@ refs = pd.concat([pd.read_csv(f) for f in glob.glob(f"{A}/*/*/fx10_nic/reference
 refs = refs.drop_duplicates(["site", "case", "label"], keep="last")
 ref = refs.pivot_table(index=["site", "case"], columns="label", values="dice")
 ACO, ACS, NUDGE = "ACO: MMAS + ACO_R (ours)", "ACS (+ ACO_R)", "ACO with nudging (fx8 version)"
-NAME = {ACO: "ACO (ours)", ACS: "ACS", NUDGE: "ACO + refinement"}
+NAME = {ACO: "ACO (MMAS)", ACS: "ACS", NUDGE: "ACO + refinement"}
 
 # ---------- Fig: per-scan DV vs MedSAM2 ----------
 dv, m2 = ref["DV (exact)"], ref["MedSAM2 fair (B3)"]
@@ -88,7 +88,7 @@ cur = runs.groupby("method")[[f"dice@{b}" for b in budgets]].mean()
 fig, ax = plt.subplots(figsize=(ONE_COL, 2.4))
 ax.axhline(ref["DV (exact)"].mean(), color=DARK, ls="--", lw=1)
 ax.text(1000, ref["DV (exact)"].mean() + 0.003, "DV (exact) 0.835", ha="right", va="bottom", fontsize=7)
-show = [("SA", "SA", BLUE), (ACS, "ACS", AQUA), (ACO, "ACO (ours)", ORANGE), ("GA", "GA", VIOLET)]
+show = [("SA", "SA", BLUE), (ACS, "ACS", AQUA), (ACO, "ACO (MMAS)", ORANGE), ("GA", "GA", VIOLET)]
 for m in ["PSO", "DE", "CMA-ES", "random search"]:
     ax.plot(budgets, cur.loc[m], color=GREY, lw=1, label=None)
 ax.plot([], [], color=GREY, lw=1, label="PSO, DE, CMA-ES, random")
