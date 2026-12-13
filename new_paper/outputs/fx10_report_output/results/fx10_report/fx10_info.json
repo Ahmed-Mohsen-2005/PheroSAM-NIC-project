@@ -1,0 +1,359 @@
+{
+ "task": "fixes fx10: final test, 64 scans (F18 amendment 2)",
+ "complete_a": "True",
+ "complete_b": "True",
+ "rules": [
+  {
+   "index": "T1 hybrid colony - MedSAM2 fair",
+   "diff": 0.06556687313103411,
+   "ci_low": 0.04644672473457589,
+   "ci_high": 0.08709230894285937,
+   "better": 57,
+   "worse": 7,
+   "need": 43.0,
+   "p": 2.736696450982558e-10,
+   "passed": true,
+   "p_holm (11 tests)": 2.463026805884302e-09
+  },
+  {
+   "index": "T2 hybrid colony - DV alone",
+   "diff": -2.6239556188349666e-05,
+   "ci_low": -0.0016001812683289454,
+   "ci_high": 0.001428391540323555,
+   "better": 37,
+   "worse": 27,
+   "need": 43.0,
+   "p": 0.3222959890830407,
+   "passed": false,
+   "p_holm (11 tests)": 0.5572833393221788
+  },
+  {
+   "index": "T3 hybrid colony - hybrid random search",
+   "diff": 0.0006794614808536444,
+   "ci_low": 7.603779216943095e-05,
+   "ci_high": 0.001293219038142093,
+   "better": 39,
+   "worse": 25,
+   "need": NaN,
+   "p": 0.01665999344132734,
+   "passed": false,
+   "p_holm (11 tests)": 0.06663997376530936
+  },
+  {
+   "index": "T4 discrete - continuous",
+   "diff": 0.01964651439100936,
+   "ci_low": 0.014553676459443332,
+   "ci_high": 0.025448296202608002,
+   "better": 58,
+   "worse": 6,
+   "need": 43.0,
+   "p": 9.575552802954846e-11,
+   "passed": true,
+   "p_holm (11 tests)": 9.575552802954846e-10
+  },
+  {
+   "index": "T5 ACO - ACS (+ ACO_R)",
+   "diff": -0.0037484668225484206,
+   "ci_low": -0.008060095611589662,
+   "ci_high": 0.0005847252325744261,
+   "better": 22,
+   "worse": 42,
+   "need": 43.0,
+   "p": 0.018241012892888434,
+   "passed": false,
+   "p_holm (11 tests)": 0.06663997376530936
+  },
+  {
+   "index": "T5 ACO - GA",
+   "diff": 0.003875424332299803,
+   "ci_low": -0.002877665545003472,
+   "ci_high": 0.010496054071299775,
+   "better": 36,
+   "worse": 28,
+   "need": 43.0,
+   "p": 0.2786416696610894,
+   "passed": false,
+   "p_holm (11 tests)": 0.5572833393221788
+  },
+  {
+   "index": "T5 ACO - SA",
+   "diff": -0.01284957019361359,
+   "ci_low": -0.01959654147411123,
+   "ci_high": -0.006377581104836433,
+   "better": 20,
+   "worse": 44,
+   "need": 43.0,
+   "p": 7.526335972326885e-05,
+   "passed": false,
+   "p_holm (11 tests)": 0.0005268435180628819
+  },
+  {
+   "index": "T5 ACO - PSO",
+   "diff": 0.012250460639486881,
+   "ci_low": 0.005386309459830391,
+   "ci_high": 0.020041190141439243,
+   "better": 37,
+   "worse": 27,
+   "need": 43.0,
+   "p": 0.005629305051710235,
+   "passed": false,
+   "p_holm (11 tests)": 0.028146525258551176
+  },
+  {
+   "index": "T5 ACO - DE",
+   "diff": 0.01481310954249416,
+   "ci_low": 0.006776323834142017,
+   "ci_high": 0.023642848878039985,
+   "better": 40,
+   "worse": 24,
+   "need": 43.0,
+   "p": 0.0016715317980035358,
+   "passed": false,
+   "p_holm (11 tests)": 0.010029190788021215
+  },
+  {
+   "index": "T5 ACO - CMA-ES",
+   "diff": 0.02233401347815045,
+   "ci_low": 0.014944898701798185,
+   "ci_high": 0.03078639565480473,
+   "better": 52,
+   "worse": 12,
+   "need": 43.0,
+   "p": 4.163940395076079e-08,
+   "passed": true,
+   "p_holm (11 tests)": 3.3311523160608635e-07
+  },
+  {
+   "index": "T5 ACO - random search",
+   "diff": 0.08866250640193654,
+   "ci_low": 0.0740075828228947,
+   "ci_high": 0.10457793383740338,
+   "better": 63,
+   "worse": 1,
+   "need": 43.0,
+   "p": 3.876016365657101e-12,
+   "passed": true,
+   "p_holm (11 tests)": 4.2636180022228107e-11
+  }
+ ],
+ "t5_all": false,
+ "t6_any": false,
+ "t6": [
+  {
+   "index": "ACO: MMAS + ACO_R (ours)",
+   "diff": -0.02257791447106711,
+   "ci_low": -0.032066390167718554,
+   "ci_high": -0.014091055080669317,
+   "better": 12,
+   "worse": 52,
+   "need": 43,
+   "p": 8.795240367227732e-08,
+   "passed": false,
+   "p_holm (8 tests)": 2.6385721101683195e-07
+  },
+  {
+   "index": "ACS (+ ACO_R)",
+   "diff": -0.01882944764851869,
+   "ci_low": -0.03020249947665792,
+   "ci_high": -0.008771757133981305,
+   "better": 17,
+   "worse": 47,
+   "need": 43,
+   "p": 9.25798111450148e-06,
+   "passed": false,
+   "p_holm (8 tests)": 1.851596222900296e-05
+  },
+  {
+   "index": "GA",
+   "diff": -0.026453338803366915,
+   "ci_low": -0.034950929930125815,
+   "ci_high": -0.018755361688511978,
+   "better": 6,
+   "worse": 58,
+   "need": 43,
+   "p": 3.2500624445688353e-09,
+   "passed": false,
+   "p_holm (8 tests)": 1.6250312222844178e-08
+  },
+  {
+   "index": "SA",
+   "diff": -0.00972834427745352,
+   "ci_low": -0.015068290732035371,
+   "ci_high": -0.005223683005385243,
+   "better": 20,
+   "worse": 44,
+   "need": 43,
+   "p": 9.146281124513315e-05,
+   "passed": false,
+   "p_holm (8 tests)": 9.146281124513315e-05
+  },
+  {
+   "index": "PSO",
+   "diff": -0.03482837511055399,
+   "ci_low": -0.045714943523800754,
+   "ci_high": -0.02471548436982045,
+   "better": 8,
+   "worse": 56,
+   "need": 43,
+   "p": 3.98044033597818e-09,
+   "passed": false,
+   "p_holm (8 tests)": 1.6250312222844178e-08
+  },
+  {
+   "index": "DE",
+   "diff": -0.03739102401356127,
+   "ci_low": -0.047440771052736766,
+   "ci_high": -0.027937086896382857,
+   "better": 4,
+   "worse": 60,
+   "need": 43,
+   "p": 5.867800259918117e-11,
+   "passed": false,
+   "p_holm (8 tests)": 4.107460181942682e-10
+  },
+  {
+   "index": "CMA-ES",
+   "diff": -0.044911927949217556,
+   "ci_low": -0.05575089984559237,
+   "ci_high": -0.034761302265886786,
+   "better": 4,
+   "worse": 60,
+   "need": 43,
+   "p": 1.194207516615448e-10,
+   "passed": false,
+   "p_holm (8 tests)": 7.165245099692687e-10
+  },
+  {
+   "index": "random search",
+   "diff": -0.11124042087300366,
+   "ci_low": -0.12923817864720735,
+   "ci_high": -0.09438958111021427,
+   "better": 2,
+   "worse": 62,
+   "need": 43,
+   "p": 1.0375682539729785e-11,
+   "passed": false,
+   "p_holm (8 tests)": 8.300546031783828e-11
+  }
+ ],
+ "t7": {
+  "best": "DV (exact)",
+  "gap": 0.09712218628042356,
+  "ci_low": 0.08162669000791992,
+  "ci_high": 0.11399874408566944,
+  "passed": true
+ },
+ "nudging": {
+  "diff": 0.014891399572192961,
+  "ci_low": 0.011332884683322884,
+  "ci_high": 0.018972935742747166,
+  "better": 57,
+  "worse": 7,
+  "need": 43,
+  "p": 4.6885424131357187e-11,
+  "passed": true
+ },
+ "hybrid_minus_fx9_style": {
+  "diff": 0.01991521676717658,
+  "ci_low": 0.0044470861423831646,
+  "ci_high": 0.032022079915264734
+ },
+ "dv_check": [
+  {
+   "method": "ACO: MMAS + ACO_R (ours)",
+   "share_runs_F_above_DV": 0.0,
+   "mean_F_minus_DV": -0.03391568193552835
+  },
+  {
+   "method": "ACS (+ ACO_R)",
+   "share_runs_F_above_DV": 0.0,
+   "mean_F_minus_DV": -0.02496839729276965
+  },
+  {
+   "method": "CMA-ES",
+   "share_runs_F_above_DV": 0.0,
+   "mean_F_minus_DV": -0.06808674302974316
+  },
+  {
+   "method": "DE",
+   "share_runs_F_above_DV": 0.0,
+   "mean_F_minus_DV": -0.056800443357485644
+  },
+  {
+   "method": "GA",
+   "share_runs_F_above_DV": 0.0,
+   "mean_F_minus_DV": -0.03872428757877941
+  },
+  {
+   "method": "PSO",
+   "share_runs_F_above_DV": 0.0,
+   "mean_F_minus_DV": -0.053983526430856486
+  },
+  {
+   "method": "SA",
+   "share_runs_F_above_DV": 0.003125,
+   "mean_F_minus_DV": -0.012724321217801999
+  },
+  {
+   "method": "random search",
+   "share_runs_F_above_DV": 0.0,
+   "mean_F_minus_DV": -0.1391438538702921
+  }
+ ],
+ "hybrid_friedman": {
+  "p": 0.23608855853694893,
+  "ranks": {
+   "hybrid: prompt colony (ours)": 2.328125,
+   "hybrid: simulated annealing": 2.4296875,
+   "hybrid: GA": 2.46875,
+   "hybrid: random search": 2.7734375
+  }
+ },
+ "friedman": {
+  "200": {
+   "p": 1.2606567535253741e-73,
+   "cd": 1.5017492924919258,
+   "ranks": {
+    "DV (exact)": 1.546875,
+    "ACS (+ ACO_R)": 2.359375,
+    "ACO: MMAS + ACO_R (ours)": 3.171875,
+    "SA": 4.796875,
+    "GA": 5.421875,
+    "PSO": 5.609375,
+    "CMA-ES": 6.0703125,
+    "DE": 7.53125,
+    "random search": 8.4921875
+   }
+  },
+  "600": {
+   "p": 6.949094293503699e-66,
+   "cd": 1.5017492924919258,
+   "ranks": {
+    "DV (exact)": 1.796875,
+    "SA": 3.25,
+    "ACS (+ ACO_R)": 3.421875,
+    "ACO: MMAS + ACO_R (ours)": 3.96875,
+    "GA": 4.734375,
+    "PSO": 5.28125,
+    "CMA-ES": 6.765625,
+    "DE": 7.03125,
+    "random search": 8.75
+   }
+  },
+  "1000": {
+   "p": 5.412612289531952e-58,
+   "cd": 1.5017492924919258,
+   "ranks": {
+    "DV (exact)": 2.140625,
+    "SA": 2.703125,
+    "ACS (+ ACO_R)": 3.890625,
+    "ACO: MMAS + ACO_R (ours)": 4.59375,
+    "GA": 4.71875,
+    "PSO": 5.53125,
+    "DE": 5.65625,
+    "CMA-ES": 6.953125,
+    "random search": 8.8125
+   }
+  }
+ }
+}

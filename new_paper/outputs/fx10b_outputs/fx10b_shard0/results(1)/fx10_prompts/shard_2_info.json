@@ -1,0 +1,109 @@
+{
+ "task": "fixes fx10b: final system, prompt search with DV inside (F18 amendment 2)",
+ "shard": 2,
+ "n_shards": 3,
+ "scans": [
+  [
+   "HK",
+   "Case40"
+  ],
+  [
+   "BMC",
+   "Case03"
+  ],
+  [
+   "I2CVB",
+   "Case03"
+  ],
+  [
+   "BIDMC",
+   "Case07"
+  ],
+  [
+   "UCL",
+   "Case29"
+  ],
+  [
+   "HK",
+   "Case45"
+  ],
+  [
+   "BMC",
+   "Case06"
+  ],
+  [
+   "I2CVB",
+   "Case06"
+  ],
+  [
+   "BIDMC",
+   "Case11"
+  ],
+  [
+   "UCL",
+   "Case32"
+  ],
+  [
+   "UCL",
+   "Case33"
+  ],
+  [
+   "UCL",
+   "Case34"
+  ],
+  [
+   "UCL",
+   "Case35"
+  ],
+  [
+   "UCL",
+   "Case36"
+  ],
+  [
+   "UCL",
+   "Case37"
+  ],
+  [
+   "BMC",
+   "Case16"
+  ],
+  [
+   "I2CVB",
+   "Case15"
+  ],
+  [
+   "BMC",
+   "Case19"
+  ],
+  [
+   "I2CVB",
+   "Case18"
+  ],
+  [
+   "BMC",
+   "Case24"
+  ],
+  [
+   "BMC",
+   "Case27"
+  ]
+ ],
+ "complete": true,
+ "arms": [
+  "hybrid: prompt colony (ours)",
+  "hybrid: random search",
+  "hybrid: simulated annealing",
+  "hybrid: GA",
+  "fx9-style: prompt colony (ours) (MedSAM2 outline alone)"
+ ],
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "budget_runs": 30,
+ "max_set": 5,
+ "fitness": "F, V1 precision model",
+ "medsam2_sha256": "c92743b99f00d078bf32a3afcc38aaa9faf1c1692dffe3eaa7a90938c1991060",
+ "minutes": 231.3
+}
