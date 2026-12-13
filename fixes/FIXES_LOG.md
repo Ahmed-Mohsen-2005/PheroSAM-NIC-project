@@ -1281,3 +1281,18 @@ The F18 notebooks (built before fx11 / fx12, never run on test data, stopped bef
   - the shard notebooks print no per-scan result;
   - `fx10_report` was run end to end on fake shard files with the new layout (2 + 3 shards, 2880 + 960 runs): it reports both parts complete and applies T1–T7.
 - **Run notebook added:** `new_paper/notebooks/fx12-prompt-dv-hybrid-runned.ipynb`.
+
+## Entry F23 · 13 December 2026 · fx10c: pictures of the final test (visualisation only, no rule)
+
+- **Why:** the paper needs a qualitative figure. The fx10 test saved scores but not masks.
+- **What:** `fixes/notebooks/fx10c_test_figures.ipynb` (builder `fixes/code/build_fx10c_figures.py`).
+  - It reuses the frozen fx10a cells unchanged: test set, DA5 + fallback, Part A, score with DV, V1.
+  - It recomputes, on 5 test scans, the masks of: DV (ours), MedSAM2 fair, nnU-Net DA5, MedSAM + DA5 box.
+  - It draws them against the true outline.
+- **The 5 scans**, picked from the fx10 per-scan results (after the test, for display only):
+  - I2CVB Case17: our largest gain over MedSAM2;
+  - BMC Case07 and HK Case40: typical gains;
+  - BIDMC Case04: MedSAM2 better than ours, nnU-Net empty, fallback window;
+  - BIDMC Case03: our lowest Dice.
+- **Check built in:** the recomputed Dice of every drawn mask is compared with the fx10a per-scan files and printed. A difference above 0.002 prints a warning.
+- **Nothing is chosen or changed by this notebook.** The fx10 results are final.
