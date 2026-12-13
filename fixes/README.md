@@ -95,3 +95,8 @@ Rebuild with `python fixes/code/build_fx7_notebook.py`. The run is saved as `new
 - **Tested:** end to end on synthetic stand-ins (no real data).
 - **Checked:** the forward–backward marginals match brute-force enumeration on small random chains (error < 1e-14).
 - **Settings:** every choice (κ, τ, tuning) is made on the weakened RUNMC scans; the 12 development scans are only used for reporting.
+
+## Paper
+
+- `PAPER_OUTLINE.md`: the paper outline after the final test (fx10), with contributions C1–C6, every table, and an inventory of every experiment on all branches, each number with its source.
+- `PAPER_STORY.md`: the earlier story, written before the test.
