@@ -157,6 +157,16 @@ for name, over in VARIANTS.items():
     check(f"variant {name} runs, feasible, budget", r["evals"] <= 80 and len(r["archive"]) >= 1 and all(U.feasible(inst, it["idx"]) for it in r["archive"]))
 r = U.random_theta(inst, np.random.default_rng(0), ref, budget=60); check("random theta runs", r["evals"] == 60 and all(U.feasible(inst, it["idx"]) for it in r["archive"]))
 r = U.grid_theta(inst, ref); check("coarse grid runs", r["evals"] == 1 + int(np.prod([len(v) for v in U.COARSE.values()])))
+rf = U.full_grid(inst, ref); n_full = int(np.prod([len(v) for v in U.COMPONENTS.values()]))
+check("full grid: every theta decoded (1 + 8100)", rf["evals"] == 1 + n_full and n_full == 8100, str(rf["evals"]))
+check("full grid archive feasible and non-dominated", all(U.feasible(inst, it["idx"]) for it in rf["archive"]) and
+      all(not U.dominates(a["J"], b["J"]) for a in rf["archive"] for b in rf["archive"] if a is not b))
+_r = np.random.default_rng(3); ok_fg = True
+for _ in range(40):
+    th = {c: v[int(_r.integers(len(v)))] for c, v in U.COMPONENTS.items()}
+    i1, _p = U.decode(inst, th, ref, U.DEFAULT); i2 = U.decode_with(inst, U.effective_precision(inst, th, ref, U.DEFAULT), th, ref)
+    ok_fg &= np.array_equal(i1, i2)
+check("full grid's cached decoding == decode() (40 random theta)", ok_fg)
 r = U.dv_fixed_point(inst, ref); check("DV fixed point feasible", U.feasible(inst, r["idx"]))
 r = U.sa_slices(inst, np.random.default_rng(0), ref, budget=200); check("slice SA feasible and >= start", U.feasible(inst, r["idx"]) and r["f"] >= U.j_scalar(U.evaluate(inst, ref)) - 1e-12)
 
@@ -184,8 +194,9 @@ ref = U.dv_solve(inst, inst.mu, inst.G_hat)
 t = time.time(); U.dv_solve(inst, inst.mu, inst.G_hat); t_dv = time.time() - t
 t = time.time(); r = U.ua_moaco(inst, np.random.default_rng(0), ref, budget=300); t_ua = time.time() - t
 t = time.time(); U.grid_theta(inst, ref); t_grid = time.time() - t
+t = time.time(); rf = U.full_grid(inst, ref); t_full = time.time() - t
 print(f"     timing (L=45, 19 outlines/slice, 256-d appearance): DV {1000 * t_dv:.1f} ms | UA-MOACO budget 300 {t_ua:.1f} s "
-      f"({r['distinct']} distinct, archive {len(r['archive'])}) | coarse grid (487 decodes) {t_grid:.1f} s")
+      f"({r['distinct']} distinct, archive {len(r['archive'])}) | coarse grid (487 decodes) {t_grid:.1f} s | full grid (8101 decodes) {t_full:.1f} s")
 
 
 # ---------------------------------------------------------------------------------------------- 9. picklable pieces
@@ -227,7 +238,7 @@ import pandas as pd
 SP = dict(U.SPEC_DEV, budget=60, ua_seeds=3, rand_seeds=3, abl_seeds=1, sa_seeds=1, sa_budget=80, crop_budget=40, hv_samples=2000, crop_paths=5000)
 t = time.time(); out = U.scan_protocol(inst, ref, SP, meta=dict(scan="x", group="A")); t_prot = time.time() - t
 R = pd.DataFrame(out["runs"]); Cd = pd.DataFrame(out["cands"])
-n_arms = 3 + 3 + 1 + 1 + len(U.ABLATIONS) + 1
+n_arms = 3 + 3 + 1 + 1 + 1 + len(U.ABLATIONS) + 1
 check("protocol: one row per (arm, seed)", len(R) == n_arms and R.groupby(["arm", "seed"]).size().max() == 1, f"{len(R)} vs {n_arms}")
 check("protocol: HV in [0, 1], DV's HV <= every arm's", R.hv.between(0, 1).all() and (R.hv >= R.hv_dv - 0.02).all())
 check("protocol: oracle >= every pick, DV is a candidate in every (arm, seed)", (R.dice_oracle >= R.dice_Jsc - 1e-12).all()

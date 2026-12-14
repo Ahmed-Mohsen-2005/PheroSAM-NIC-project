@@ -277,17 +277,27 @@ def effective_precision(inst, theta, parent_idx, cfg):
     return np.clip(np.where(inst.ok, peff, 0.0), -1.0, 2.0)
 
 
-def decode(inst, theta, parent_idx, cfg):
-    peff = effective_precision(inst, theta, parent_idx, cfg)
-    G = theta["s_G"] * inst.G_hat; ex = extent_of(parent_idx); L = inst.L
+def extent_args(inst, theta, parent_idx):
+    """First / last gland slice fixed by theta's offsets relative to the parent (None = free)."""
+    ex = extent_of(parent_idx); L = inst.L
     start = None if (theta["lo"] is None or ex is None) else int(np.clip(ex[0] + theta["lo"], 0, L - 1))
     end = None if (theta["hi"] is None or ex is None) else int(np.clip(ex[1] + theta["hi"], 0, L - 1))
     if start is not None and end is not None and end - start + 1 < MIN_LEN: start = end = None
     if start is not None and not inst.has_cand[start]: start = None
     if end is not None and not inst.has_cand[end]: end = None
+    return start, end
+
+
+def decode_with(inst, peff, theta, parent_idx):
+    G = theta["s_G"] * inst.G_hat; start, end = extent_args(inst, theta, parent_idx)
     idx = dv_solve(inst, peff, G, start, end)
     if idx is None: idx = dv_solve(inst, peff, G)
-    return idx, peff
+    return idx
+
+
+def decode(inst, theta, parent_idx, cfg):
+    peff = effective_precision(inst, theta, parent_idx, cfg)
+    return decode_with(inst, peff, theta, parent_idx), peff
 
 
 # ======================================================================================================================
@@ -530,6 +540,23 @@ def grid_theta(inst, ref_idx, rng=None, **over):
     return dict(archive=arch.items, evals=n)
 
 
+def full_grid(inst, ref_idx, rng=None, **over):
+    """Every theta of COMPONENTS (8100 combinations) decoded exactly around DV's answer: the exhaustive reference for
+    the colony (F24 amendment 1). peff depends only on (w_coh, z_end, z_mid), so it is computed 75 times, not 8100."""
+    import itertools
+    cfg = dict(DEFAULT, **over); act = active_objectives(cfg); comp = restricted_components(cfg)
+    arch = Archive(act, cfg["archive_max"], rng or np.random.default_rng(0), True, True); n = 1; cache = {}
+    arch.add(ref_idx, evaluate(inst, ref_idx, cfg["calibrated"]), None)
+    for w, ze, zm in itertools.product(comp["w_coh"], comp["z_end"], comp["z_mid"]):
+        th = dict(w_coh=w, z_end=ze, z_mid=zm, s_G=1.0, lo=None, hi=None); peff = effective_precision(inst, th, ref_idx, cfg)
+        for sg, lo, hi in itertools.product(comp["s_G"], comp["lo"], comp["hi"]):
+            th.update(s_G=sg, lo=lo, hi=hi); idx = decode_with(inst, peff, th, ref_idx); n += 1
+            if idx is None: continue
+            k = tuple(int(x) for x in idx)
+            if k not in cache: cache[k] = evaluate(inst, idx, cfg["calibrated"]); arch.add(idx, cache[k], None)
+    return dict(archive=arch.items, evals=n, distinct=len(cache))
+
+
 def dv_fixed_point(inst, ref_idx, w_coh=0.1, iters=10):
     """Deterministic alternation: prototype from the current solution -> exact DV on mu + coherence bonus -> repeat."""
     cfg = dict(DEFAULT, uncertainty=False); idx = np.asarray(ref_idx).copy(); n = 0
@@ -721,10 +748,10 @@ def intensity_stats(img2d, masks, ring=3):
 # The per-scan protocol (one call per scan in a worker process). Every arm starts from DV's answer and uses the same
 # decoder, objective vector and archive rules; HV is computed on one box per scan with shared Monte-Carlo samples.
 # ======================================================================================================================
-SPEC_DEV = dict(budget=300, ua_seeds=10, rand_seeds=10, grid=True, dvfp=True, ablations=True, abl_seeds=5, sa_seeds=5,
+SPEC_DEV = dict(budget=300, ua_seeds=10, rand_seeds=10, grid=True, full_grid=True, dvfp=True, ablations=True, abl_seeds=5, sa_seeds=5,
                 sa_budget=1000, crops=True, crop_len=6, crop_top=3, crop_paths=20000, crop_budget=150, hv_samples=20000)
-SPEC_SOURCE = dict(SPEC_DEV, grid=False, dvfp=False, ablations=False, sa_seeds=0, crops=False)
-SPEC_FINAL = dict(SPEC_DEV, ua_seeds=5, rand_seeds=5, ablations=False, sa_seeds=0, crops=False)
+SPEC_SOURCE = dict(SPEC_DEV, grid=False, full_grid=False, dvfp=False, ablations=False, sa_seeds=0, crops=False)
+SPEC_FINAL = dict(SPEC_DEV, ua_seeds=5, rand_seeds=5, full_grid=False, ablations=False, sa_seeds=0, crops=False)
 
 
 def key_str(idx): return ",".join(str(int(x)) for x in idx)
@@ -775,6 +802,9 @@ def scan_protocol(inst, ref_idx, spec, meta=None):
         record("random theta", s, r["archive"], time.time() - t, r["evals"]); add_cands("random theta", s, r["archive"])
     if spec["grid"]:
         t = time.time(); r = grid_theta(inst, ref_idx); record("coarse grid", 0, r["archive"], time.time() - t, r["evals"])
+    if spec.get("full_grid", False):
+        t = time.time(); r = full_grid(inst, ref_idx); record("full theta grid", 0, r["archive"], time.time() - t, r["evals"])
+        runs[-1].update(distinct=r["distinct"])
     if spec["dvfp"]:
         t = time.time(); r = dv_fixed_point(inst, ref_idx); idx = r["idx"]
         record("DV fixed point (coherence)", 0, [dict(idx=idx, J=evaluate(inst, idx), key=tuple(idx.tolist()))], time.time() - t, r["evals"])

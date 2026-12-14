@@ -254,7 +254,7 @@ UA0_TITLE = r"""
 # UA-MOACO, notebook ua0: fx6's DA5 nnU-Net maps for the 158 Prostate158 exams (the untouched final test)
 
 **Rules:** `fixes/FIXES_LOG.md`, entry F24, written before running.
-- Prostate158 (Charité, 158 exams) was never used by any fx method, is not in MedSAM's training data, and is the **final test** of UA-MOACO.
+- Prostate158 (Charité, 158 exams) was never used by any fx method, is not in MedSAM's training data, and is the **final test** of UA-MOACO. (The older E1 pipeline was evaluated on it once: DP-old 0.784; disclosed in F24 amendment 1.)
 - This notebook loads **fx6's saved DA5 model** (trained on the 30 RUNMC scans only; no training here) and predicts every exam.
 - Maps are saved as `p158_prob/<id>.npy` (float16, our orientation), the format of fx6's `dev_prob/` and fx10_0's `test_prob/`.
 - **It prints no Dice and no other result.** The final test is read once, in ua3_report.
@@ -489,23 +489,31 @@ rep.to_csv(OUT / "ua_dv_reproduction.csv", index=False)
 """ % json.dumps(DV_EXPECTED)
 
 UA1_DIAG = r"""
-# ---- D3: can the new label-free signals tell DV's false slices from its gland slices? (pooled over the 76 shifted scans) ----
+# ---- D3 (F24 amendment 1): do the new label-free signals tell DV's false slices from its TRUE END slices? ----
+# Primary: false slices on DV's path vs the first 2 and last 2 gland slices on DV's path (end zone).
+# Secondary: false slices vs all gland slices on the path (easier: middle slices are typical).
 rows = []
 for n, x in INST.items():
     if META[n]["role"] != "dev": continue
     P, ref = PROB[n], REF[n]; on = np.nonzero(ref)[0]; gt_on = P.gt[P.d_of].any((1, 2))
     a = x.area[on, ref[on]]; V = x.app[on, ref[on]].astype(float); S = (a[:, None] * V).sum(0)
     mid = on[len(on) // 3: max(len(on) // 3 + 1, 2 * len(on) // 3)]; ref_int = np.median(x.intensity[mid, ref[mid], 0])
+    gl = [t for t in on if gt_on[t]]; ends = set(gl[:2] + gl[-2:])
     for i, t in enumerate(on):
         loo = S - a[i] * V[i]; cos = float(V[i] @ loo / max(np.linalg.norm(loo) * np.linalg.norm(V[i]), 1e-9))
-        rows.append(dict(scan=n, site=META[n]["site"], gland=bool(gt_on[t]), coherence=cos, intensity_ratio=x.intensity[t, ref[t], 0] / max(ref_int, 1e-6),
+        rows.append(dict(scan=n, site=META[n]["site"], gland=bool(gt_on[t]), end_zone=bool(t in ends), coherence=cos, intensity_ratio=x.intensity[t, ref[t], 0] / max(ref_int, 1e-6),
                          contrast=x.intensity[t, ref[t], 2], mu=x.mu[t, ref[t]], sig_cal=-x.sig_cal[t, ref[t]]))
 DIAG = pd.DataFrame(rows); DIAG.to_csv(OUT / "ua_false_slice_signals.csv", index=False)
-AUCS = {c: roc_auc_score(DIAG.gland, DIAG[c]) for c in ("coherence", "intensity_ratio", "contrast", "mu", "sig_cal")}
-print(f"DV path: {len(DIAG)} slices, {int((~DIAG.gland).sum())} false slices | AUC (gland vs false slice):",
-      {k: round(v, 3) for k, v in AUCS.items()})
-D3 = bool(AUCS["coherence"] >= 0.6)
-print(f"D3 (appearance coherence AUC >= 0.6): {AUCS['coherence']:.3f} -> {'MET' if D3 else 'NOT MET'}")
+SIGNALS = ("coherence", "intensity_ratio", "contrast", "mu", "sig_cal")
+EZ = DIAG[~DIAG.gland | DIAG.end_zone]
+AUC_END = {c: roc_auc_score(EZ.gland, EZ[c]) for c in SIGNALS}
+AUC_ALL = {c: roc_auc_score(DIAG.gland, DIAG[c]) for c in SIGNALS}
+print(f"DV path: {len(DIAG)} slices, {int((~DIAG.gland).sum())} false slices, {int(EZ.gland.sum())} true end slices")
+print("AUC, false vs TRUE END slices (primary):", {k: round(v, 3) for k, v in AUC_END.items()})
+print("AUC, false vs all gland slices (secondary):", {k: round(v, 3) for k, v in AUC_ALL.items()})
+print("per hospital, coherence (end zone):", {h: round(roc_auc_score(g.gland, g.coherence), 3) for h, g in EZ.groupby("site") if 0 < g.gland.sum() < len(g)})
+D3 = bool(AUC_END["coherence"] >= 0.6)
+print(f"D3 (coherence AUC >= 0.6, false vs true end slices): {AUC_END['coherence']:.3f} -> {'MET' if D3 else 'NOT MET'}")
 """
 
 UA1_RUN = r"""
@@ -538,11 +546,12 @@ PER["UA-MOACO + selector"] = sc[("dice", "UA-MOACO")].reindex(PER.index)
 PER["random theta + selector"] = sc[("dice", "random theta")].reindex(PER.index)
 PER["switch rate UA"] = sc[("switched", "UA-MOACO")].reindex(PER.index)
 fixed = RUNS[RUNS.scan.isin(PER.index)].groupby(["scan", "arm"]).agg(dice_Jsc=("dice_Jsc", "mean"), oracle=("dice_oracle", "mean"), hv=("hv", "mean")).unstack("arm")
-for arm in ["UA-MOACO", "random theta", "coarse grid", "DV fixed point (coherence)", "slice SA (J_sc)"] + ["abl: " + k for k in U.ABLATIONS]:
+for arm in ["UA-MOACO", "random theta", "coarse grid", "full theta grid", "DV fixed point (coherence)", "slice SA (J_sc)"] + ["abl: " + k for k in U.ABLATIONS]:
     PER[f"{arm} | fixed pick"] = fixed[("dice_Jsc", arm)].reindex(PER.index)
     PER[f"{arm} | HV"] = fixed[("hv", arm)].reindex(PER.index)
 PER["UA-MOACO | archive oracle (labels)"] = fixed[("oracle", "UA-MOACO")].reindex(PER.index)
 PER["DV | HV"] = RUNS[RUNS.arm == "UA-MOACO"].groupby("scan").hv_dv.first().reindex(PER.index)
+PER["full theta grid | archive oracle (labels)"] = fixed[("oracle", "full theta grid")].reindex(PER.index)
 # HD95 and the slice errors for DV and every distinct selector choice (labels; masks from the outlines)
 t0 = time.time(); MROWS = []
 for n in PER.index:
@@ -565,27 +574,35 @@ def line(a, b, what):
 TAB = [line("UA-MOACO + selector", "DV", "Dice"), line("random theta + selector", "DV", "Dice"),
        line("UA-MOACO + selector", "random theta + selector", "Dice"), line("UA-MOACO + selector", "UA-MOACO | fixed pick", "Dice"),
        line("UA-MOACO | fixed pick", "DV", "Dice"), line("UA-MOACO | HV", "random theta | HV", "HV"), line("UA-MOACO | HV", "coarse grid | HV", "HV"),
-       line("UA-MOACO | HV", "DV | HV", "HV")]
+       line("UA-MOACO | HV", "DV | HV", "HV"),
+       line("UA-MOACO | HV", "full theta grid | HV", "HV (exhaustive reference)"),
+       line("UA-MOACO | fixed pick", "full theta grid | fixed pick", "Dice, fixed pick (exhaustive reference)"),
+       line("UA-MOACO | archive oracle (labels)", "full theta grid | archive oracle (labels)", "archive oracle Dice (exhaustive reference)")]
 TAB += [line("UA-MOACO | HV", f"abl: {k} | HV", "HV (ablation)") for k in U.ABLATIONS]
 TAB += [line("UA-MOACO | fixed pick", f"abl: {k} | fixed pick", "Dice, fixed pick (ablation)") for k in U.ABLATIONS]
 TAB = pd.DataFrame(TAB); TAB["p_holm"] = U.holm(TAB.p_wilcoxon.values); TAB.to_csv(OUT / "ua_dev_tests.csv", index=False)
+def tab(comp): return TAB[TAB.comparison == comp].iloc[0]
 print(TAB.round(4).to_string(index=False))
 hd = MEAS.pivot_table(index="scan", columns="arm", values="hd95", aggfunc="mean")
 fs = MEAS.pivot_table(index="scan", columns="arm", values="false_slices", aggfunc="mean")
 print("\nMean per hospital (Dice):"); print(PER.groupby("site")[["DV", "UA-MOACO + selector", "random theta + selector", "UA-MOACO | archive oracle (labels)"]].mean().round(4).to_string())
 print("\nHD95 (mm) mean / false slices per scan:", {a: (round(hd[a].mean(), 2), round(fs[a].mean(), 2)) for a in hd.columns})
-ranks, p_f, cd = U.friedman_nemenyi(PER[["DV", "UA-MOACO + selector", "random theta + selector", "UA-MOACO | fixed pick", "coarse grid | fixed pick",
+ev = RUNS[RUNS.scan.isin(PER.index)].groupby("arm").agg(evaluations=("evals", "mean"), seconds=("seconds", "mean"))
+print("\nEvaluations (decodes) and seconds per run:", ev.loc[[a for a in ("UA-MOACO", "random theta", "coarse grid", "full theta grid") if a in ev.index]].round(1).to_dict("index"))
+ranks, p_f, cd = U.friedman_nemenyi(PER[["DV", "UA-MOACO + selector", "random theta + selector", "UA-MOACO | fixed pick", "coarse grid | fixed pick", "full theta grid | fixed pick",
                                           "DV fixed point (coherence) | fixed pick", "slice SA (J_sc) | fixed pick"]])
 print(f"\nFriedman p {p_f:.2e} | Nemenyi CD {cd:.3f} | mean ranks (1 = best):", ranks.round(2).to_dict())
 CROPS.to_csv(OUT / "ua_small_exact.csv", index=False)
 gaps = CROPS.groupby("method").agg(instances=("gap", "size"), mean_gap=("gap", "mean"), share_optimal=("gap", lambda g: float((g < 1e-9).mean())))
 print("\nD5: small exact instances (brute-force optimum of J_sc; gap = optimum - method):"); print(gaps.round(5).to_string())
-d1 = TAB.iloc[0]; d4 = TAB.iloc[5]
+d1 = tab("UA-MOACO + selector - DV"); d4 = tab("UA-MOACO | HV - random theta | HV"); fg = tab("UA-MOACO | HV - full theta grid | HV")
 D1 = bool(d1["mean"] >= 0.01 and d1.ci_low > 0)
 D4 = bool(d4.ci_low > 0)
 RULES = dict(D1=D1, D2=D2, D3=D3, D4=D4, D5="reported")
 print(f"\nD1 (UA-MOACO + selector - DV, LOHO: mean >= +0.01 and CI > 0): {d1['mean']:+.4f} [{d1.ci_low:+.4f}, {d1.ci_high:+.4f}] -> {'MET' if D1 else 'NOT MET'}")
 print(f"D4 (UA-MOACO - random theta, hypervolume CI > 0): {d4['mean']:+.4f} [{d4.ci_low:+.4f}, {d4.ci_high:+.4f}] -> {'MET' if D4 else 'NOT MET'}")
+print(f"Colony vs exhaustive grid (8100 decodes; reported, no threshold): HV {fg['mean']:+.4f} [{fg.ci_low:+.4f}, {fg.ci_high:+.4f}] "
+      f"with {ev.loc['UA-MOACO', 'evaluations']:.0f} vs {ev.loc['full theta grid', 'evaluations']:.0f} evaluations")
 print("GO for Prostate158 (ua2)" if D1 else "NO-GO by D1: ua2 may still be run, but only after the team logs the decision in FIXES_LOG (F24)")
 """
 
@@ -608,7 +625,8 @@ UA2_TITLE = r"""
 # UA-MOACO, notebook ua2: the final test on Prostate158 (run once)
 
 **Rules:** `fixes/FIXES_LOG.md`, entry **F24**, rules **P1–P5**, written before any UA-MOACO result.
-- Prostate158 is a new hospital (Charité). No fx method, setting or model has used it, and it is not in MedSAM's training data.
+- Prostate158 is a new hospital (Charité), not in MedSAM's training data. No fx method, setting or model has used it.
+- **Disclosure (F24 amendment 1):** the earlier v1.1 pipeline (E1, phase-2 branch) was evaluated on it once (DP-old 0.784), and the team saw that number. No fx or UA-MOACO choice used per-exam Prostate158 results.
 - **Everything is frozen in ua1** (`ua_freeze.joblib` / `.json`):
   - the V1 precision model, the G scale, the shape prior;
   - the error model and its scale, U_REF;

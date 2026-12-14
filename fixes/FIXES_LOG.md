@@ -1428,3 +1428,25 @@ Run: `new_paper/notebooks/fx10c-runned.ipynb` (code identical to `fixes/notebook
   - ua1: 1–1.5 h on T4 ×2;
   - ua2: 1–1.5 h;
   - ua0: under 30 min.
+
+## F24 amendment 1 · 14 December 2026 · before any UA-MOACO run (no ua0 / ua1 / ua2 output exists)
+
+Three changes after a critical review of F24. They replace the matching parts of F24; everything else stands.
+
+1. **D3 is now tested where it matters.** The old test compared DV's false slices with *all* gland slices on DV's path. Middle slices are typical, so that test could pass by detecting "end slice" rather than "not gland".
+   - **New D3:** on DV's path, coherence AUC ≥ 0.6 for the gland label, using only the false slices and the **true end slices** (first 2 and last 2 gland slices of the path), pooled over the 76 shifted scans.
+   - The all-slices AUC and per-hospital AUCs are printed as secondary.
+2. **Exhaustive reference for the colony.** The θ space has 5·5·3·3·6·6 = **8100** combinations, so it can be enumerated.
+   - **New arm "full theta grid":** every θ decoded exactly around DV's answer, same archive rules. It costs about 11 s per scan, and runs on the development cohort only.
+   - **Reported, no threshold:** UA-MOACO vs the full grid on HV, fixed-pick Dice and archive-oracle Dice, plus the evaluations used (300 vs 8101).
+   - **Claim rule:** the colony may claim efficiency ("the same front with ~96 % fewer decodes") only if its HV is not below the full grid's (CI upper bound > 0). Otherwise the paper says that enumeration is enough on this θ space.
+   - P1–P5 are unchanged.
+3. **Disclosure.** The v1.1 pipeline E1 (phase-2 branch) was evaluated once on Prostate158 (DP-old 0.784), and the team saw that number. No fx or UA-MOACO setting used per-exam Prostate158 results. The paper states this next to the final test.
+
+- **Code:** the core now has `full_grid` and `decode_with`, which the new arm uses. Core SHA-256 is now **`e9cd0839343205ed…`** and replaces the F24 value.
+  - Tests: 75 checks pass, including "full grid decodes all 8100 θ" and "cached decoding = decode()".
+- **Notebooks:** ua1 and ua2 were rebuilt.
+  - ua1 has the new D3 cell and the full-grid rows.
+  - ua2 has the new core and the disclosure.
+  - ua0 changed in one markdown line (the disclosure); its code is identical. ua3 is unchanged.
+- **Checks:** order check clean; mock ua1 → ua2 → ua3 ran end to end again without errors.

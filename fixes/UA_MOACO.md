@@ -1,6 +1,6 @@
 # UA-MOACO: Uncertainty-Aware Multi-Objective Ant Colony Optimisation with an exact inner decoder
 
-This file is the method record behind FIXES_LOG **F24**: the audit, the offline evidence, the specification, the positioning and the paper plan. The F24 rules govern; if this file and F24 differ, F24 wins. **This file states no result of ua1 / ua2: none exists yet.**
+This file is the method record behind FIXES_LOG **F24** (and its amendment 1): the audit, the offline evidence, the specification, the positioning and the paper plan. The F24 rules govern; if this file and F24 differ, F24 wins. **This file states no result of ua1 / ua2: none exists yet.**
 
 ---
 
@@ -50,7 +50,7 @@ All numbers below come from the fx10a outline banks (CSV), so they are post hoc.
 **Reading.**
 - The archive holds much better answers (0.877 vs 0.835), but the existing label-free signals cannot pick them reliably (+0.005, CI crosses 0).
 - The design therefore adds **new information**: 3D appearance coherence from the MedSAM embeddings, and T2 intensity at the ends.
-- D3 tests whether the new signal separates false slices at all. D1 is the go / no-go.
+- D3 tests whether the new signal separates false slices from the **true end slices** (amendment 1), not merely from typical middle slices. D1 is the go / no-go.
 - If D3 fails, UA-MOACO is reported as a negative result with its full ablation, which is still a finding: "an exact solver fails on the end slices, and the uncertainty-aware colony cannot fix it without new evidence".
 
 ## 3 · Specification
@@ -123,14 +123,15 @@ return selector(archive, x_DV)          # DV if no predicted gain above the marg
 - One evaluation: O(L · D) for COH plus O(L) for the rest.
 - One run of budget B: O(B · (I L n̄² + L D)).
 - Measured: B = 300 at L = 45, n̄ = 19, D = 256 takes **0.5 s** on one CPU core (DV itself takes < 1 ms).
-- The coarse grid (487 decodes) takes 0.9 s.
+- The coarse grid (487 decodes) takes 0.9 s; the full grid (8101 decodes, precision term cached per (w_coh, z_end, z_mid)) takes 11 s.
 
 ## 4 · Evaluation design (fixed in F24)
 
 - **Arms on the same decoder, objectives and archive:**
   - UA-MOACO;
   - **random θ** (same budget): isolates the colony;
-  - **coarse exhaustive θ grid** (487);
+  - **coarse θ grid** (487);
+  - **full θ grid**: all 8100 θ decoded exactly (amendment 1), the exhaustive reference for the colony;
   - **deterministic DV fixed point** on the coherence surrogate;
   - **slice-level SA on J_sc** (budget 1000), the strongest fx10 metaheuristic moved to the new objective.
 - **Baseline:** exact DV.
@@ -180,7 +181,10 @@ return selector(archive, x_DV)          # DV if no predicted gain above the marg
 
 | Risk | Answer |
 |---|---|
-| The 64 former test scans are reused for development | They are labelled post hoc. Estimates are LOHO. The claim rests on Prostate158, which is untouched and frozen before the run. |
+| The 64 former test scans are reused for development | They are labelled post hoc. Estimates are LOHO. The claim rests on Prostate158, with the pipeline frozen before the run. |
+| Prostate158 was seen before | The older E1 pipeline was evaluated on it once (DP-old 0.784). This is disclosed in F24 amendment 1 and in the paper; no fx or UA-MOACO choice used per-exam Prostate158 results. |
+| False slices may be annotation convention (apex, base, seminal vesicles differ by hospital) | Not measurable from our data. Stated as a limit; the per-hospital tables show where the gap sits. |
+| "Why a colony if the θ space can be enumerated?" | The full 8100-θ grid is an arm (amendment 1). The colony claims only efficiency, and only if its HV is not below the grid's; otherwise the paper says enumeration is enough. |
 | "The selector does all the work, not the colony" | Random θ + the same selector (P4). Fixed pick vs selector (P5). The no-Pareto and single-pheromone ablations. |
 | "A metaheuristic cannot beat an exact solver" | It does not try to on F. The exact small instances show the gaps; DV's own F is never beaten and never claimed. |
 | Small effect (offline +0.005 with existing signals) | D1 is a go / no-go at +0.01. A negative result is reported with the full ablation. |
