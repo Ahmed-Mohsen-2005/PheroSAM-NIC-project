@@ -1450,3 +1450,108 @@ Three changes after a critical review of F24. They replace the matching parts of
   - ua2 has the new core and the disclosure.
   - ua0 changed in one markdown line (the disclosure); its code is identical. ua3 is unchanged.
 - **Checks:** order check clean; mock ua1 → ua2 → ua3 ran end to end again without errors.
+
+## Entry F25 · 14 December 2026 · ua1 result: D1 NOT MET → NO-GO; ua2 is not run, Prostate158 stays unread
+
+- **Run:** `ua1_develop`, Kaggle T4 ×2, one version, **98.4 min** (Part A 30.7 min, protocol 61.2 min, selector 0.7 min, measures 3.3 min).
+  - Code cells identical to the branch notebook (33 of 33). Core SHA-256 `e9cd0839343205ed…` (= amendment 1). No error in any cell.
+  - Protocol complete: 136 of 136 scans, 8,648 runs, 64,946 archive candidates.
+  - **DV reproduction:** on the 64 former test scans, core DV = fx10a on 64 of 64 (mean 0.8350, max |diff| 0.0000).
+  - Precision models as in fx10a: V0 outline AUC 0.911, V1 0.914 on the development cohort.
+- **All numbers below are development numbers on 76 shifted scans (12 development + 64 former test scans, so post hoc), per-scan seed means, LOHO.** Source: the ua1 output folder `ua1_develop/` (`ua_dev_tests.csv`, `ua_per_scan_dev.csv`, `ua_calibration.csv`, `ua_small_exact.csv`, `ua_selector_loho.csv`, `ua_freeze.json`) and the notebook log.
+
+### Rules
+
+| Rule | Result | Verdict |
+|---|---|---|
+| **D1** UA-MOACO + selector − DV ≥ +0.01, CI > 0 | **+0.0031 [−0.0102, +0.0145]**; better 46, worse 21; Wilcoxon p 0.015; Holm p 0.36; hospital-cluster CI [−0.0105, +0.0132] | **NOT MET** |
+| **D2** calibrated coverage at z = 1 on shifted outlines in [0.60, 0.76], closer to 0.683 than raw | **0.636** (raw ensemble spread 0.291); interval ECE 0.070 (raw 0.390) | MET |
+| **D3** coherence AUC ≥ 0.6, false slices vs true end slices (DV path: 1,644 slices, 429 false, 304 true end) | **0.720** | MET |
+| **D4** UA-MOACO − random θ, hypervolume CI > 0 | **+0.0495 [+0.0343, +0.0650]**, 61 / 15 | MET |
+| **D5** small exact instances (gap = brute-force optimum of J_sc − method) | mean gap: DV 0.00058 (optimal on 88 %, 152 instances), UA-MOACO 0.00007 (98.5 %), random θ 0.00001 (98.9 %), slice SA 0.00006 (98.5 %; 456 each) | reported |
+
+### Main comparisons (Dice unless marked)
+
+| Arm | Mean Dice (76) | − DV, 95 % CI | Holm p |
+|---|---|---|---|
+| DV | 0.8314 | – | – |
+| UA-MOACO + selector (D1 arm) | 0.8345 | +0.0031 [−0.0102, +0.0145] | 0.36 |
+| random θ + the same selector | 0.8398 | +0.0084 [+0.0006, +0.0171]; cluster CI [−0.0049, +0.0153] | 0.46 |
+| UA-MOACO, fixed pick (best J_sc, no selector) | 0.8394 | +0.0080 [+0.0022, +0.0149]; cluster CI [+0.0022, +0.0131]; 46 / 21 | 0.065 |
+| full θ grid (8,100 θ), fixed pick | 0.8385 | – | – |
+| coarse grid (487), fixed pick | 0.8393 | – | – |
+| DV fixed point (coherence) | 0.8323 | – | – |
+| slice SA on J_sc, fixed pick | 0.8355 | – | – |
+| archive oracle, UA-MOACO (labels; a limit) | 0.8785 | – | – |
+| archive oracle, full θ grid (labels; a limit) | 0.8715 | – | – |
+
+- **The selector hurts.** Selector − fixed pick: −0.0049 [−0.0167, +0.0053]. It switches away from DV on 83 % of scans; LOHO mean gain per margin is at most +0.0034 (margin 0 frozen; 4 of 5 held-out hospitals chose 0).
+  - On the 12 original development scans (not post hoc): DV 0.8123, fixed pick 0.8363, selector **0.8042**.
+- **Per hospital** (DV / fixed pick / selector / archive oracle):
+  - BIDMC (10) 0.774 / 0.785 / **0.762** / 0.848;
+  - BMC (28) 0.858 / 0.873 / 0.876 / 0.910;
+  - HK (10) 0.883 / 0.886 / 0.884 / 0.907;
+  - I2CVB (17) 0.757 / 0.759 / 0.756 / 0.814;
+  - UCL (11) 0.886 / 0.888 / **0.871** / 0.901.
+- **Error type:** HD95 DV 9.82 → selector 8.00 mm (random θ + selector 8.09); false slices per scan 5.64 → 3.44 (3.87). With the true score, DV has 2.41 mm and 0 false slices.
+- **Friedman** p 0.004, Nemenyi CD 1.204 over 8 arms. Mean ranks: coarse grid 4.03, UA-MOACO + selector 4.13, random θ + selector 4.16, full grid 4.25, UA fixed pick 4.36, slice SA 4.68, DV fixed point 5.11, **DV 5.28**. Only coarse grid vs DV exceeds the CD.
+- **D3, secondary:**
+  - On the same end-zone test, μ alone (the existing V1 precision) reaches AUC 0.736 and σ_cal 0.715. So coherence (0.720) passes the rule but adds **no separation beyond the existing signal**.
+  - T2 intensity ratio: 0.550; contrast: 0.515.
+  - All gland slices (secondary): coherence 0.880.
+  - Per hospital, coherence: BIDMC 0.642, BMC 0.773, HK 0.762, I2CVB 0.772, UCL 0.724.
+- **D2, per hospital** (coverage at z = 1): BIDMC 0.665, BMC 0.661, HK 0.693, I2CVB 0.577, UCL 0.726. EM scale 1.057.
+- **Shift indicator u_s** (median): source 1.01, BMC 1.10, UCL 1.18, HK 1.31, I2CVB 2.04, BIDMC 3.01. U_REF 0.0517.
+
+### Colony vs exhaustive grid (amendment 1 claim rule)
+
+- HV, UA-MOACO − full θ grid: **+0.0332 [+0.0172, +0.0492]**, 55 / 21, with 300 vs 8,101 decodes (1.3 s vs 34.7 s per run on Kaggle). The claim rule's condition (CI upper bound > 0) holds.
+- **Why the colony can exceed an exhaustive grid:** the grid decodes every θ once around **DV's** answer. The colony decodes around its **own archive members** (parent = an archive member with probability 0.7, so the coherence prototype and the end zones move), and applies end operators. Its reachable set is therefore larger than the grid's.
+  - The paper must say this. The HV gain is **iterated decoding plus local search**, not better sampling of the same 8,100 points.
+  - Local search alone accounts for little: the no-LS ablation loses 0.0075 HV.
+- **In Dice the colony and the grid tie:**
+  - fixed pick +0.0008 [−0.0039, +0.0072], Holm 1.0;
+  - archive oracle +0.0070 [+0.0034, +0.0109], Holm 0.36.
+- **Allowed wording:** "the colony reaches a larger Pareto front than enumerating the 8,100 θ around DV's answer, with 96 % fewer decodes". **Not allowed:** any Dice claim for the colony over the grid or over random θ.
+
+### Ablations (UA-MOACO − ablation; HV on the four label-free objectives)
+
+- **Clear HV losses when removed** (Holm p ≤ 0.002):
+  - exact decoder +0.164;
+  - Pareto archive +0.103;
+  - coherence +0.086;
+  - anatomy +0.062;
+  - diversity +0.044;
+  - local search +0.0075.
+  - Removing an objective lowers HV on that axis by construction, so the coherence and anatomy rows show that those objectives are active, not that they help Dice.
+- **No effect:**
+  - fixed ρ +0.002;
+  - single pheromone +0.002;
+  - fixed operators +0.000;
+  - neutral / conservative heuristic within ±0.003;
+  - "explore" heuristic −0.009 (CI below 0; Holm 0.41).
+- **Raw σ: −0.033, not comparable.** That ablation computes LCB with the raw spread, so its own objective values (and its HV) are on a different scale.
+- **No uncertainty: +0.013 (Holm 0.07).**
+- **Fixed-pick Dice:** no ablation changes it beyond ±0.002 (all Holm p ≥ 0.17), except no exact decoder: +0.0080 [+0.0023, +0.0149], Holm 0.057.
+  - **The uncertainty and the shift-aware heuristic do not change Dice.**
+
+### Decision (operator, 14 December 2026)
+
+- **ua2 is not run. Prostate158 stays unread.**
+- Reasons:
+  1. D1 failed.
+  2. Random θ with the same selector matches or beats the colony on Dice.
+  3. The selector loses to the fixed pick.
+  4. So the expected P1 outcome is a fail, and running it would spend the one-time Prostate158 test on a method that did not pass development.
+- Prostate158 is kept for a future method that passes its own pre-registered development rule.
+- ua0's DA5 maps (Kaggle output `notebook-ua0`, checked 14 December 2026: 158 exams, no empty map, smallest DA5 prostate 25,651 voxels, no Dice printed) remain available for that.
+
+### What this adds to the paper (development evidence, post hoc, never test)
+
+1. **It confirms fx10's main finding with a stronger reference set.** The colony's archive holds answers worth 0.879 (labels), +0.047 over DV, but no label-free selector reaches them. The error is in the score.
+2. **Uncertainty and coherence change the error type.** False slices drop 5.64 → 3.44 per scan and HD95 drops 9.82 → 8.00 mm, with no reliable Dice gain (+0.003; the fixed pick +0.008, below the pre-set +0.01).
+3. **The fixed label-free pick beats DV** (+0.0080, cluster CI above 0, Holm 0.065). This is exploratory. It may not be promoted to a primary result, because D1 named the selector arm before the run.
+4. **A per-outline error model calibrated on one hospital keeps 0.64 coverage at five new hospitals**, against 0.29 for the ensemble spread (D2).
+
+- **Files:** the ua1 output stays on Kaggle and on the operator's machine. It is not committed (28 MB, including the freeze).
+- **Docs updated:** `UA_MOACO.md` § 9, `SIMPLE_EXPLANATION_UA_MOACO.md` ("What ua1 found"), `README.md` (UA-MOACO section), `PAPER_OUTLINE.md` (§ 7 item 6, A4 row, open item 8).

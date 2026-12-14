@@ -265,6 +265,21 @@ Tell this history briefly; it explains every design choice. The full list is in 
    - the cautious score κ (F20 E4, F4);
    - leave-one-hospital-out tuning, which hurt BIDMC (F9);
    - per-slice precision-model variants (F12).
+6. **A richer search does not fix it: UA-MOACO (F24 rules, F25 result; development, 76 shifted scans, 64 of them post hoc, LOHO).**
+   - **Setup:** an uncertainty-aware multi-objective colony chooses the settings of a surrogate that DV solves exactly. The objectives are F, a lower-confidence score, 3D appearance coherence and anatomy. A learned selector picks from the Pareto archive or abstains to DV.
+   - **The archive contains far better answers:** oracle (labels) 0.879 vs DV 0.831.
+   - **A label-free choice gains little:**
+     - the selector +0.003 [−0.010, +0.015]; the registered rule D1 (+0.01) was not met;
+     - the fixed best-J_sc pick +0.008 [+0.002, +0.015], exploratory.
+   - **Why:** the new appearance signal separates false from true end slices with AUC 0.720, no better than V1's μ (0.736).
+   - **What it did change:**
+     - false slices 5.6 → 3.4 per scan;
+     - HD95 9.8 → 8.0 mm;
+     - a calibrated per-outline error model holds 0.64 coverage at five new hospitals (nominal 0.68; ensemble spread 0.29).
+   - **Search side:**
+     - the colony's front beats random θ (HV +0.050) and the exhaustive 8,100-θ grid (+0.033, 27× fewer decodes, by decoding around its own archive members);
+     - Dice ties with both.
+   - **Use:** a short subsection or supplement, labelled development and post hoc. Prostate158 was not run (F25), so no test number exists.
 
 ## 8. Discussion (≈1 page)
 
@@ -364,6 +379,7 @@ Tell this history briefly; it explains every design choice. The full list is in 
 | fx11 | F20 | DV vs NIC, noise study, consensus, κ | DV 0.812 ≈ SA 0.814 > ACO 0.797; 0 % of NIC runs above DV's F | E3, E4 not adopted |
 | fx12 | F22 | prompt colony + DV hybrid | hybrid 0.830 vs DV 0.812 (R1 PASSED, Holm p 0.24); colony ≈ random (R3 NOT PASSED) | hybrid chosen for the test |
 | **fx10a / fx10b** | fx10 report | **one-shot test, 64 scans** | Tables 1–3 above | T1, T4, T7 PASSED; T2, T3, T5, T6 NOT PASSED |
+| ua0 / ua1 (`ua-moaco`) | F24, F25 | UA-MOACO development, 76 shifted scans (64 post hoc), LOHO | selector − DV +0.0031 [−0.0102, +0.0145]; fixed pick +0.0080; archive oracle 0.879 vs DV 0.831; coverage 0.636; HV vs random θ +0.050 | D1 NOT MET; D2–D4 MET; ua2 (Prostate158) not run |
 
 ## Appendix B: mistakes found and corrected (for the supplement; shows rigour)
 
@@ -397,6 +413,7 @@ Tell this history briefly; it explains every design choice. The full list is in 
 7. Choose the venue:
    - *Soft Computing* or *Neural Computing and Applications* (Springer journals);
    - or EvoApplications (Springer LNCS) for a shorter version.
+8. Decide whether UA-MOACO (§ 7 item 6, F25) goes in the main text as one subsection or in the supplement only. It is development evidence and must be labelled post hoc either way.
 
 ---
 

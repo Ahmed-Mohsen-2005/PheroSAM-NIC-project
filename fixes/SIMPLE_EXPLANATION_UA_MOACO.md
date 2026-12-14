@@ -1,6 +1,8 @@
 # UA-MOACO: the new phase after the final test, in simple words
 
-*14 December 2026. Branch `ua-moaco`. Sources: `fixes/FIXES_LOG.md` (F24 and its amendment 1), `fixes/UA_MOACO.md` (the technical version), the fx10 report, and the new code in `fixes/code/`. **No UA-MOACO notebook has run on real data yet**, so this file contains no UA-MOACO result. Numbers marked **(post hoc)** were computed after the final test, on the same 64 scans. They guided the design, but they are not test results.*
+*14 December 2026. Branch `ua-moaco`. Sources: `fixes/FIXES_LOG.md` (F24, its amendment 1, and **F25, the result**), `fixes/UA_MOACO.md` (the technical version), the fx10 report, and the new code in `fixes/code/`. Numbers marked **(post hoc)** were computed after the final test, on the same 64 scans. They are development numbers, not test results.*
+
+> **Update after the run (F25):** the development notebook ua1 ran on 14 December. **UA-MOACO did not pass its main rule (D1).** By the team's decision, the final test on Prostate158 was **not** run, so that hospital stays unused. What happened and what it means is in **"What ua1 found"**, right after section 0. Sections 1–14 describe the plan as it was written before the run.
 
 ---
 
@@ -28,6 +30,62 @@
 - The diagnosis is solid: we measured where the error is.
 - That this method fixes it is uncertain. My estimate is about **1 chance in 4** that it passes the development rule, and **about 1 in 8** for a clean win on Prostate158.
 - If it fails, we still have a strong, honest paper (section 11).
+
+**What happened:** it failed the main rule, as the odds suggested. The paper keeps the honest story (next section).
+
+---
+
+## What ua1 found (14 December 2026, F25)
+
+*All numbers are on the 76 development scans, always predicting a hospital the method did not learn from. 64 of these scans are post hoc.*
+
+### The short version
+
+- UA-MOACO + judge: **0.835** Dice. DV: **0.831**. The gain is **+0.003**, and it could just as well be below zero. The rule asked for +0.01 and a sure gain: **not met.**
+- Ants and random settings give the **same Dice**, so the ants did not help the final result.
+- **The judge made things worse.** Simply taking the answer with the best label-free score, with no judge, gives **0.839** (+0.008, and surely above 0). But that is still below +0.01, and it was not the method we registered, so we cannot call it a win.
+- **The pile contains much better answers:** if we could pick the best one using the labels, we would get **0.879**. Without labels we cannot find them.
+- **So we did not run the final test.** Prostate158 stays unused, for a future method that first passes development.
+
+### The five development rules
+
+| Rule | Question | Result | Pass? |
+|---|---|---|---|
+| **D1** | UA-MOACO + judge better than DV by +0.01? | +0.003 (range −0.010 to +0.015) | ✗ |
+| D2 | Is the error estimate honest at new hospitals? | truth inside "prediction ± error" for **64 %** of outlines (target 68 %; the old way: 29 %) | ✓ |
+| D3 | Does the appearance signal tell wrong slices from real end slices? | AUC **0.72** (needed 0.6) | ✓ |
+| D4 | Do the ants build a better pile than random settings? | yes, clearly (hypervolume +0.05) | ✓ |
+| D5 | How close to the true best on tiny puzzles? | all methods within 0.0006 | reported |
+
+### Why it failed, in plain words
+
+1. **The judge could not tell good answers from bad ones.** It left DV's answer on 83 % of scans, but its choices were often wrong. At BIDMC and UCL it lost more than 0.01 against DV.
+2. **The new "looks like gland" signal is not really new.** It passed D3 (0.72). But the old quality prediction μ, which DV already uses, separates wrong slices from real end slices just as well (**0.74**). The brightness signal was close to a coin flip (0.55). So the judge got no new information to work with, and that was the whole point of the method.
+3. **The ants are not needed for Dice.** Random settings, the coarse grid, all 8,100 settings and the ants all reach about 0.839 with the simple pick.
+
+### What did work (worth reporting)
+
+- **Fewer wrong slices:** 5.6 → 3.4 per scan. The boundary error (HD95) drops from 9.8 to 8.0 mm.
+- **An honest error estimate:** learned on one hospital, it stays roughly honest at five new hospitals (64 % instead of 68 %). The old spread was badly overconfident (29 %).
+- **The ants build a better pile than trying all 8,100 settings,** with 27× fewer tries. The reason is that the ants also build on their own earlier answers, not only on DV's, so they reach answers the grid never sees. But the better pile does not turn into better Dice.
+- **The exact solver stays the engine:** on tiny puzzles every method is within 0.0006 of the true best.
+- **Which parts matter for the pile:** the exact solver inside, the Pareto archive, keeping diversity, and the end moves. These do not matter: one pheromone per goal, adaptive evaporation, adaptive move choice, and the "be careful on unusual scans" rule.
+
+### Per hospital (Dice)
+
+| Hospital (scans) | DV | best-score pick | UA-MOACO + judge | best in pile (labels) |
+|---|---|---|---|---|
+| BIDMC (10) | 0.774 | 0.785 | 0.762 | 0.848 |
+| BMC (28) | 0.858 | 0.873 | 0.876 | 0.910 |
+| HK (10) | 0.883 | 0.886 | 0.884 | 0.907 |
+| I2CVB (17) | 0.757 | 0.759 | 0.756 | 0.814 |
+| UCL (11) | 0.886 | 0.888 | 0.871 | 0.901 |
+
+### What this means for the paper
+
+- UA-MOACO becomes **supporting evidence**, not the headline. It is a pre-registered attempt that failed honestly, and it makes the main story stronger: *"when an exact solver exists, the remaining error lives in the score."* Even a much richer search finds answers worth +0.047, but without labels we can only reach +0.003 to +0.008 of that.
+- Two results are worth keeping: the honest error estimate (D2), and the drop in wrong slices.
+- **What would be needed before spending Prostate158:** a label-free signal that spots wrong end slices clearly better than μ does today (AUC well above 0.74), checked hospital by hospital on the 76 scans. The search part is already good enough.
 
 ---
 
@@ -224,13 +282,13 @@ The claim is about **real overlap with the true outline (Dice)** at new hospital
 
 ## 10. How sure am I? (honest odds)
 
-| Statement | My confidence | Why |
+| Statement | My confidence (before) | What happened (F25) |
 |---|---|---|
-| The error is in the score, mostly at the ends | ~90 % | measured (section 2) |
-| Better answers exist in the pile | ~90 % | measured: 0.877 vs 0.835 |
-| D1 passes (+0.01, sure) | ~25 % | today's signals give +0.005; the new signals must double that, in every hospital |
-| P1 passes on Prostate158, given D1 passed | ~45 % | a new scanner; quality unknown |
-| The ants themselves matter (not just the judge) | ~15 % | 8,100 settings can be tried directly |
+| The error is in the score, mostly at the ends | ~90 % | confirmed: the pile holds 0.879, DV 0.831 |
+| Better answers exist in the pile | ~90 % | confirmed: +0.047 with labels |
+| D1 passes (+0.01, sure) | ~25 % | **failed:** +0.003 |
+| P1 passes on Prostate158, given D1 passed | ~45 % | not run |
+| The ants themselves matter (not just the judge) | ~15 % | for the pile, yes; for Dice, no |
 
 **Five things that could go wrong:**
 1. **The ants may not be needed.** Trying all 8,100 settings is cheap. We now measure this directly.
@@ -245,7 +303,7 @@ The claim is about **real overlap with the true outline (Dice)** at new hospital
 
 | Outcome | What we write |
 |---|---|
-| D1 ✗ | **Honest negative paper:** "an exact solver beats 8 nature-inspired algorithms; the remaining error is in the score, half of it at the gland's ends; an uncertainty-aware colony with a safe judge could not fix it without stronger signals." Still publishable, with full ablations and tiny-puzzle results. |
+| **D1 ✗ (this is what happened)** | **Honest negative paper:** "an exact solver beats 8 nature-inspired algorithms; the remaining error is in the score, half of it at the gland's ends; an uncertainty-aware colony with a safe judge could not fix it without stronger signals." Still publishable, with full ablations and tiny-puzzle results. |
 | D1 ✓, P1 ✗ | Development gain that does not transfer to the new hospital. Reported as is. |
 | D1 ✓, P1 ✓, P4 ✗ | **The method works, but the gain comes from the new goals and the judge, not the ants.** We say "try all settings" is enough. |
 | D1 ✓, P1 ✓, P4 ✓ | Best case: UA-MOACO improves on the exact method at a new hospital, and the ants matter. |
@@ -256,12 +314,12 @@ The claim is about **real overlap with the true outline (Dice)** at new hospital
 
 ## 12. How to run it on Kaggle
 
-| Step | Notebook | GPU | Inputs to add | Time |
-|---|---|---|---|---|
-| 1 | `ua0_p158_da5` | T4 | finished **fx6** output, **v1-1-taskb4** | 20–35 min |
-| 1 | `ua1_develop` (at the same time) | T4 ×2 | **v1-1-taskb1**, **nic-ph2-step1**, finished **fx6**, finished **fx10_0** | 1.2–1.6 h |
-| 2 | `ua2_final_p158` (only after reading D1) | T4 ×2 | v1-1-taskb1, nic-ph2-step1, v1-1-taskb4, finished **ua0**, finished **ua1** | 1–1.3 h |
-| 3 | `ua3_report` | CPU | finished **ua2**, finished **ua1** | under 1 min |
+| Step | Notebook | GPU | Inputs to add | Time | Status (14 Dec) |
+|---|---|---|---|---|---|
+| 1 | `ua0_p158_da5` | T4 | finished **fx6** output, **v1-1-taskb4** | 20–35 min | **done** (7 min of maps; 158 exams, none empty) |
+| 1 | `ua1_develop` (at the same time) | T4 ×2 | **v1-1-taskb1**, **nic-ph2-step1**, finished **fx6**, finished **fx10_0** | 1.2–1.6 h | **done** (98 min; F25) |
+| 2 | `ua2_final_p158` (only after reading D1) | T4 ×2 | v1-1-taskb1, nic-ph2-step1, v1-1-taskb4, finished **ua0**, finished **ua1** | 1–1.3 h | **not run** (D1 failed) |
+| 3 | `ua3_report` | CPU | finished **ua2**, finished **ua1** | under 1 min | **not run** |
 
 - **Internet on** for all notebooks; upload the `.ipynb` files from the branch `ua-moaco`.
 - Run with **Save Version → Save & Run All**. Only a saved version's output can be added as an input.
@@ -292,6 +350,7 @@ The claim is about **real overlap with the true outline (Dice)** at new hospital
 | `fixes/SIMPLE_EXPLANATION_UA_MOACO.md` | this file |
 | `fixes/UA_MOACO.md` | the technical version: formulas, pseudocode, comparison with published methods, reviewer risks, paper plan |
 | `fixes/FIXES_LOG.md`, entry **F24** + **amendment 1** | the rules, written before running |
+| `fixes/FIXES_LOG.md`, entry **F25** | the ua1 result, every number, and the decision not to run the final test |
 | `fixes/code/ua_moaco_core.py` | the method itself (one file, copied into every notebook) |
 | `fixes/code/test_ua_moaco_core.py` | the 75 checks |
 | `fixes/code/build_ua_notebooks.py` | builds the four notebooks from the frozen fx10a code |

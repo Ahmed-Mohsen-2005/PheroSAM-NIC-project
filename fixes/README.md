@@ -96,6 +96,21 @@ Rebuild with `python fixes/code/build_fx7_notebook.py`. The run is saved as `new
 - **Checked:** the forward–backward marginals match brute-force enumeration on small random chains (error < 1e-14).
 - **Settings:** every choice (κ, τ, tuning) is made on the weakened RUNMC scans; the 12 development scans are only used for reporting.
 
+## UA-MOACO (branch `ua-moaco`; rules FIXES_LOG F24 + amendment 1, result F25)
+
+The colony chooses the settings θ of an exactly solvable surrogate, DV decodes each θ, and a learned selector picks from the Pareto archive or abstains to DV. Docs: `UA_MOACO.md` (technical), `SIMPLE_EXPLANATION_UA_MOACO.md` (plain words).
+
+| Notebook | What | Inputs on Kaggle | Time | Status |
+|---|---|---|---|---|
+| `notebooks/ua0_p158_da5.ipynb` | DA5 maps for the 158 Prostate158 exams; no Dice | fx6 output, `v1-1-taskb4` | 7 min (+ setup) | done, 14 Dec 2026 |
+| `notebooks/ua1_develop.ipynb` | development on 76 shifted scans, LOHO: D1–D5, ablations, full θ grid, freeze | `v1-1-taskb1`, `nic-ph2-step1`, fx6 output, fx10_0 output | 98 min | done, 14 Dec 2026: **D1 not met** (+0.0031 [−0.0102, +0.0145]); D2–D4 met |
+| `notebooks/ua2_final_p158.ipynb` | the frozen pipeline on Prostate158, once | as ua1 + `v1-1-taskb4`, ua0 and ua1 outputs | ~1–1.3 h | **not run** (F25 decision) |
+| `notebooks/ua3_report.ipynb` | P1–P5 | ua2 + ua1 outputs | < 1 min | not run |
+
+- **Rebuild:** `python fixes/code/build_ua_notebooks.py`.
+- **Test the core:** `python fixes/code/test_ua_moaco_core.py` (75 checks).
+- **Core hash:** every notebook checks `ua_moaco_core.py` against SHA-256 `e9cd0839343205ed…`.
+
 ## Paper
 
 - `PAPER_OUTLINE.md`: the paper outline after the final test (fx10), with contributions C1–C6, every table, and an inventory of every experiment on all branches, each number with its source.

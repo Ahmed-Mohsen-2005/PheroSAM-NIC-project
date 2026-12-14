@@ -1,6 +1,8 @@
 # UA-MOACO: Uncertainty-Aware Multi-Objective Ant Colony Optimisation with an exact inner decoder
 
-This file is the method record behind FIXES_LOG **F24** (and its amendment 1): the audit, the offline evidence, the specification, the positioning and the paper plan. The F24 rules govern; if this file and F24 differ, F24 wins. **This file states no result of ua1 / ua2: none exists yet.**
+This file is the method record behind FIXES_LOG **F24** (and its amendment 1): the audit, the offline evidence, the specification, the positioning and the paper plan. The F24 rules govern; if this file and F24 differ, F24 wins.
+
+**Status (14 December 2026, F25):** ua1 ran. **D1 was not met (+0.0031 [−0.0102, +0.0145]); D2, D3 and D4 were met.** ua2 / ua3 were not run, so Prostate158 stays unread. The development result and what it means are in **§ 9**. Sections 1–8 are the design as registered, unchanged except where marked "F25".
 
 ---
 
@@ -184,8 +186,8 @@ return selector(archive, x_DV)          # DV if no predicted gain above the marg
 | The 64 former test scans are reused for development | They are labelled post hoc. Estimates are LOHO. The claim rests on Prostate158, with the pipeline frozen before the run. |
 | Prostate158 was seen before | The older E1 pipeline was evaluated on it once (DP-old 0.784). This is disclosed in F24 amendment 1 and in the paper; no fx or UA-MOACO choice used per-exam Prostate158 results. |
 | False slices may be annotation convention (apex, base, seminal vesicles differ by hospital) | Not measurable from our data. Stated as a limit; the per-hospital tables show where the gap sits. |
-| "Why a colony if the θ space can be enumerated?" | The full 8100-θ grid is an arm (amendment 1). The colony claims only efficiency, and only if its HV is not below the grid's; otherwise the paper says enumeration is enough. |
-| "The selector does all the work, not the colony" | Random θ + the same selector (P4). Fixed pick vs selector (P5). The no-Pareto and single-pheromone ablations. |
+| "Why a colony if the θ space can be enumerated?" | The full 8100-θ grid is an arm (amendment 1). The colony claims only efficiency, and only if its HV is not below the grid's; otherwise the paper says enumeration is enough. **F25:** HV +0.033 over the grid with 300 vs 8101 decodes, because the colony decodes around its own archive members (a larger reachable set); Dice ties. |
+| "The selector does all the work, not the colony" | Random θ + the same selector (P4). Fixed pick vs selector (P5). The no-Pareto and single-pheromone ablations. **F25:** neither does: random θ + selector ≥ the colony on Dice, and the selector is 0.005 below the fixed pick. |
 | "A metaheuristic cannot beat an exact solver" | It does not try to on F. The exact small instances show the gaps; DV's own F is never beaten and never claimed. |
 | Small effect (offline +0.005 with existing signals) | D1 is a go / no-go at +0.01. A negative result is reported with the full ablation. |
 | Calibration without guarantees | Coverage, interval ECE and per-hospital coverage are reported (D2). No conformal guarantee is claimed. |
@@ -193,7 +195,7 @@ return selector(archive, x_DV)          # DV if no predicted gain above the marg
 | Cost | 0.5 s per run on a CPU core vs < 1 ms for DV; the protocol cost per scan is reported. |
 | One organ, one modality | Stated as a limit. The method needs only outlines, a precision model and embeddings, so it transfers in principle; this is not claimed. |
 
-## 7 · Manuscript plan (no numbers until ua1 / ua3 exist)
+## 7 · Manuscript plan (as registered; superseded by § 9.4 after F25)
 
 - **Title (working):** *Uncertainty-aware multi-objective ant colonies with an exact inner decoder for label-free foundation-model segmentation under hospital shift.*
 - **Contributions:** the three numbered points of § 5, plus the negative result of fx10 (no metaheuristic beats exact DV on F) as the motivation.
@@ -224,7 +226,58 @@ return selector(archive, x_DV)          # DV if no predicted gain above the marg
 
 ## 8 · Run order
 
-1. `ua0_p158_da5` (inputs: fx6 output, v1-1-taskb4).
-2. `ua1_develop` (inputs: v1-1-taskb1, nic-ph2-step1, fx6 output, fx10_0 output). Read D1–D5 and log them in F24.
-3. If D1 is met, or the team logs a decision: `ua2_final_p158` (inputs: as ua1 + v1-1-taskb4 + ua0 + ua1 outputs).
-4. `ua3_report` (inputs: ua2 + ua1 outputs). Log P1–P5 in F24 and write the paper's results from them.
+1. `ua0_p158_da5` (inputs: fx6 output, v1-1-taskb4). **Done** 14 Dec 2026: 158 DA5 maps, none empty, no Dice printed.
+2. `ua1_develop` (inputs: v1-1-taskb1, nic-ph2-step1, fx6 output, fx10_0 output). **Done** 14 Dec 2026, 98 min; D1–D5 in F25.
+3. If D1 is met, or the team logs a decision: `ua2_final_p158` (inputs: as ua1 + v1-1-taskb4 + ua0 + ua1 outputs). **Not run** (D1 not met; decision in F25).
+4. `ua3_report` (inputs: ua2 + ua1 outputs). **Not run.**
+
+## 9 · Development result (ua1, F25): NO-GO
+
+All numbers: 76 shifted scans (12 development + 64 former test scans, so post hoc), per-scan seed means, LOHO. Full tables in FIXES_LOG F25.
+
+### 9.1 Rules
+
+| Rule | Result | Verdict |
+|---|---|---|
+| D1 UA-MOACO + selector − DV | +0.0031 [−0.0102, +0.0145]; 46 better / 21 worse; Holm 0.36 | **not met** |
+| D2 coverage at z = 1, shifted | 0.636 (raw 0.291) | met |
+| D3 coherence AUC, false vs true end slices | 0.720 | met |
+| D4 HV, UA-MOACO − random θ | +0.0495 [+0.0343, +0.0650] | met |
+| D5 exact small instances, mean gap | DV 0.00058, UA-MOACO 0.00007, random θ 0.00001, slice SA 0.00006 | reported |
+
+### 9.2 What failed, and why
+
+1. **The selector.**
+   - It moves away from DV on 83 % of scans and ends 0.005 below the fixed label-free pick.
+   - It loses at BIDMC (−0.012 vs DV) and UCL (−0.014).
+   - On the 12 original development scans it scores 0.804 vs DV 0.812.
+   - Its LOHO gain is at most +0.0034 at any margin. With 76 scans, the 27 label-free features do not predict which archive member is better.
+2. **The new evidence is not new enough.**
+   - Coherence separates false from true end slices with AUC 0.720.
+   - V1's μ alone does 0.736 on the same test, and σ_cal 0.715; the T2 intensity ratio does 0.550.
+   - So D3 passed its threshold, but the appearance signal carries **no separation beyond μ**. This is the reason the selector cannot exploit the archive.
+3. **The colony is not needed for Dice.**
+   - Random θ + selector: 0.8398.
+   - Colony + selector: 0.8345.
+   - Fixed picks: colony 0.8394, random θ 0.8396, coarse grid 0.8393, full grid 0.8385.
+
+### 9.3 What held
+
+1. **Calibration transfers** (D2): one hospital's error model covers 0.64 at five new hospitals; the ensemble spread covers 0.29. I2CVB is the weakest at 0.58.
+2. **The error type changes:** false slices 5.64 → 3.44 per scan; HD95 9.82 → 8.00 mm.
+3. **The fixed pick (best J_sc) beats DV:** +0.0080 [+0.0022, +0.0149]; hospital-cluster CI [+0.0022, +0.0131]; Holm 0.065.
+   - It is below the +0.01 bar and was not the registered arm, so it is exploratory.
+4. **The archive contains much better answers:** oracle 0.879 vs DV 0.831.
+5. **Search quality on the new objectives:**
+   - the colony's front exceeds random θ (D4) and the exhaustive θ grid (+0.033 HV with 96 % fewer decodes; reason in F25);
+   - every method is within 0.0006 of the brute-force optimum on small instances, and DV itself is optimal on 88 % (it optimises F, not J_sc).
+6. **Ablations (HV):** exact decoder, Pareto archive, diversity and local search matter. Pheromone per objective, adaptive ρ, adaptive operators and the shift-aware heuristic do not. No ablation changes Dice.
+
+### 9.4 Consequence for the paper
+
+- **UA-MOACO is not a contribution claim.** It is a pre-registered negative result that strengthens the fx10 story: "when an exact solver exists, the remaining error lives in the score".
+- Two pieces of evidence, both development and post hoc:
+  1. A richer, uncertainty-aware multi-objective search with an exact decoder builds a front with a +0.047 oracle gain, yet a label-free choice from it gains only +0.003 to +0.008.
+  2. The calibrated error model transfers across hospitals.
+- Suggested place: one subsection of the analysis (§ 7 of `PAPER_OUTLINE.md`) plus a supplement table. Prostate158 is not used.
+- **What would have to change before Prostate158 is spent:** a label-free signal that separates false end slices better than μ (AUC clearly above 0.74 on the end-zone test), validated by LOHO on the 76 scans. The search side is already strong enough (D4, D5).
