@@ -1306,3 +1306,125 @@ Run: `new_paper/notebooks/fx10c-runned.ipynb` (code identical to `fixes/notebook
   - **BIDMC Case04:** nnU-Net finds nothing (fallback window). Ours and MedSAM2 both spill outside the gland on the middle slice; MedSAM2 is better overall.
   - **BIDMC Case03:** on the middle slice all methods look good. The 3D errors are at the ends: ours chooses "no organ" on an early slice and over-segments a late one. **A middle slice alone can hide 3D errors.**
 - **For the paper:** use the 3-slice detail figures, or a row per scan with 3 slices. Also rotate the images: the rectum is on the right, while the usual convention puts it at the bottom. Try `ROT = 3` (90° clockwise) and re-run only the last cell.
+
+## Entry F24 · 14 December 2026 · UA-MOACO: rules written before any UA-MOACO run (development D1–D5, final test P1–P5)
+
+- **Why:**
+  - fx10 left **+0.098 Dice** between DV (0.835) and DV with the true score (0.933) on the 64 test scans.
+  - The search is not the bottleneck: only 1 of 320 SA runs beat DV's F, and prompts add at most +0.009.
+  - The gap is in the **objective**: DV draws 6.03 false slices per scan, and with the true extent alone DV reaches 0.890 (post hoc, offline).
+  - UA-MOACO adds the information DV's objective lacks, and searches the trade-off with an ant colony whose every answer is decoded **exactly** by DV. The information it adds:
+    - a calibrated per-outline error;
+    - 3D appearance coherence (MedSAM embeddings);
+    - T2 intensity;
+    - the shape prior as its own objective.
+- **What it is not:** it does not claim to beat DV on F. DV is exact for F; UA-MOACO's claim is about Dice on new hospitals.
+- **Method:** `fixes/UA_MOACO.md` (specification, pseudocode, complexity).
+- **Code:**
+  - core `fixes/code/ua_moaco_core.py` (SHA-256 `50b3d108e86e…`, checked by every notebook);
+  - tests `fixes/code/test_ua_moaco_core.py`: 72 checks, all pass. Among them:
+    - core DV = fx10a `dv_idx`, F = `NewScore.parts`, T = `build_dv`, ShapePrior = `shape_term`, each on the real fx10a cells;
+    - DV ratio-only = brute force;
+    - every heuristic ≤ brute force on small instances;
+    - parallel = sequential.
+
+### Data roles (fixed)
+- **Source:** 30 RUNMC scans + 30 weakened copies.
+  - They train V1, the G scale and the shape prior (as fx10a), and the error model.
+  - Their source-scan candidates also train the selector.
+- **Development cohort:** 76 shifted scans, the 12 development scans + **the 64 former test scans**.
+  - fx10a/b read those 64 on 13 December, so every number on them is **post hoc**. It is reported as development, never as a test.
+  - All estimates on shifted scans are **leave-one-hospital-out (LOHO)** over BMC, BIDMC, HK, I2CVB and UCL.
+- **Final test: Prostate158** (158 exams, Charité).
+  - No fx method has used it, and it is not in MedSAM's training data.
+  - It is run **once** (ua2) with everything frozen by ua1, and read once (ua3).
+
+### Fixed settings (no tuning on any shifted scan)
+- **Objectives:**
+  - F (fx10's, unchanged);
+  - LCB: Dice-ratio with (μ − σ_cal)₊;
+  - COH: area-weighted leave-one-out cosine of MedSAM appearance vectors;
+  - ANAT: −shape_term.
+- **J_sc** = F + 0.1·COH + 0.1·ANAT. It is used only for the fixed pick, the slice-level baselines and the exact small instances.
+- **σ_cal:**
+  - an HGB error model of |precision − μ| on V1's features + μ + spread, trained on source rows with out-of-fold V1;
+  - scaled so that 68.27 % of source out-of-fold errors are ≤ σ;
+  - floor 0.01.
+- **Shift indicator:** u_s = median σ_cal on DV's path / the median of that over the 30 RUNMC scans.
+- **θ:**
+  - w_coh ∈ {0, .05, .1, .2, .4};
+  - z_end ∈ {0, .5, 1, 1.5, 2};
+  - z_mid ∈ {0, .5, 1};
+  - s_G ∈ {.85, 1, 1.15};
+  - first / last slice offset ∈ {free, −2..2}.
+- **Colony:**
+  - budget 300 evaluations, 10 ants, ρ₀ 0.1 in [0.02, 0.3], τ in [0.1, 1];
+  - archive 24 with crowding truncation;
+  - local search p 0.5, 6 end operators chosen by probability matching;
+  - heuristic "adaptive" (target z* = clip(2(u_s − 1), 0, 2));
+  - parent = DV with probability 0.3.
+  - All values are in `DEFAULT` of the core and were fixed before any run.
+- **Selector:**
+  - HGB regression of each archive member's Dice gain over DV, from 27 label-free features;
+  - switch if the best predicted gain > margin, else keep DV;
+  - margin ∈ {0, .0025, .005, .01, .02, .03}, chosen by inner LOHO (ties → larger margin);
+  - trained on UA-MOACO archive members only, then applied unchanged to the random-θ archives.
+- **Seeds:**
+  - development: UA-MOACO 10, random θ 10, each of 14 ablations 5, slice SA 5 (budget 1000);
+  - Prostate158: UA-MOACO 5, random θ 5.
+
+### Development rules (ua1; 76 shifted scans, per-scan seed means, LOHO)
+- **D1 (go / no-go):** UA-MOACO + selector − DV: mean ≥ **+0.01** Dice and paired bootstrap 95 % CI above 0.
+  - If not met, Prostate158 may still be run only after the team writes the decision here (no silent run).
+- **D2:** calibrated coverage at z = 1 on shifted outlines in [0.60, 0.76], and closer to 0.683 than the raw ensemble spread's coverage.
+- **D3:** on DV's path, the appearance coherence separates gland slices from false slices with AUC ≥ 0.6.
+- **D4:** hypervolume, UA-MOACO − random θ (same budget, decoder and archive): CI above 0.
+- **D5:** small exact instances (6 slices around each end of DV's gland, 3 outlines per slice, brute force): the optimality gap of DV, UA-MOACO, random θ and slice SA is reported. No threshold.
+- **Also reported:**
+  - the 14 ablations (HV and fixed-pick Dice);
+  - the coarse grid (487 decodes), the DV fixed point and slice SA;
+  - HD95, false and missed slices;
+  - the per-hospital table;
+  - Friedman / Nemenyi;
+  - the archive oracle (labels, a limit).
+
+### Final rules on Prostate158 (ua3; per-exam seed means; Holm over the four tests marked H)
+- **P1 (primary, H):** UA-MOACO + selector − DV, all four required:
+  - mean ≥ **+0.01** Dice;
+  - bootstrap CI above 0;
+  - Wilcoxon p_Holm < 0.05;
+  - more exams better than worse, sign test p < 0.05.
+- **P2 (safety):** HD95, UA-MOACO + selector − DV: upper CI < **+1 mm**.
+- **P3 (safety):** exams with Dice < 0.5: UA-MOACO + selector ≤ DV.
+- **P4 (colony, H×2):** UA-MOACO + selector vs random θ + the same selector, on Dice; and UA-MOACO vs random θ on hypervolume. Each needs CI > 0 and p_Holm < 0.05.
+- **P5 (selector, H):** selector vs the fixed label-free pick (best J_sc): CI > 0 and p_Holm < 0.05.
+- **Claims:**
+  - UA-MOACO improves on exact DV on a new hospital only if P1, P2 and P3 hold.
+  - The colony matters only if P4 holds.
+  - Any rule not met is reported as not met, with its numbers.
+
+### Notebooks (builder `fixes/code/build_ua_notebooks.py`)
+- **`ua0_p158_da5`** (GPU): fx6's saved DA5 model predicts the 158 exams. No training, no Dice.
+- **`ua1_develop`** (GPU): fx10a cells 3–34 verbatim, except:
+  - the output folder;
+  - the cohort (dev12 + 64, DA5 from fx6 and fx10_0);
+  - Part A, which adds the UA descriptors and keeps the RUNMC problems;
+  - two AUC labels.
+  - Then the new cells: calibration (D2), instances with the DV reproduction check against fx10a's 64 values, D3, the protocol (4 worker processes, resume, 11 h guard), the nested-LOHO selector (D1), measures, the D1–D5 report, and the freeze (`ua_freeze.joblib`: plain sklearn models only; `ua_freeze.json`).
+- **`ua2_final_p158`** (GPU): the same frozen cells on Prostate158.
+  - B4's loader with DA5 lead and the frozen fallback window;
+  - Part A on P158 only;
+  - V1, the error model, the selector, U_REF and the shape profiles are loaded from the freeze, not trained;
+  - the core's hash is checked against the freeze;
+  - nothing is printed per exam.
+- **`ua3_report`** (CPU): P1–P5 exactly as written above.
+
+### Checks before handing over (14 December 2026)
+- Every code cell parses; no name is used at top level before it is defined (all four notebooks).
+- **ua1 → ua2 → ua3 ran end to end on a mock cohort**, with the real fx10a cells and the new cells executed as written. Only data and GPU models were mocked:
+  - 35 scans across 5 hospitals + source; 8 mock Prostate158 exams.
+  - Results: no errors; core DV = `dv_idx` on every scan; instance Dice = mask Dice on every scan; resume files written; the freeze loaded in ua2; ua3 applied P1–P5.
+- **Timing of the protocol** (CPU, measured locally at L = 40, 18 outlines per slice): 40 s per development scan (28 s of it ablations), 10 s per source scan, 6 s per Prostate158 exam. Expected run times:
+  - ua1: 1–1.5 h on T4 ×2;
+  - ua2: 1–1.5 h;
+  - ua0: under 30 min.
