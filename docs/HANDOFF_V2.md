@@ -78,7 +78,7 @@ Remote: `origin`. **The journal paper lives on `V2`; everything older lives on t
 | `fixes` | `bd0db4f` | fx1–fx12, the test results, the current paper draft |
 | `ua-moaco` | `cbb1264` | UA-MOACO code and log entries F24 and F25; not merged |
 | `failed-experiments` | `c8b397f` | an earlier version of the new paper: the X0 notebook, old E1 per-run files, decision-log notes |
-| **`V2`** | see `git log` | **started empty:** both plans, this handoff, the journal log, the J0 and J1 notebooks with their code, and the pilot |
+| **`V2`** | see `git log` | **started empty:** the plan, this handoff, the journal log, the J0 and J1 notebooks with their code, and the pilot |
 
 ### A note on the logs
 
@@ -287,11 +287,6 @@ Sources disagree on Kaggle's session limit (9 or 12 hours). Check it in the acco
 3. Do a systematic novelty search for ShiftColony.
 4. Copy the J4–J6 rules into the log before those runs.
 5. Settle three details before building J4: the constants α, β, γ, ρ and c; how "no longer hard" is measured for δ; and how each failure type is scored for its colony.
-
-**Small slips in `JOURNAL_PLAN_V2.md` to correct**
-- Sections 10 and 13 still say "verifier"; it now means U2 and U3.
-- J4's first arm says "DA5 only"; the W-Net uses its own image changes, listed in section 5 above.
-- Section 9 lists test-time flips as a later option; J1 already uses them.
 
 ### For the course paper
 1. Compile `new_paper/paper/` on Overleaf; it has never been compiled.

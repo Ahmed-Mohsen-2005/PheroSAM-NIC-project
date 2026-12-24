@@ -2,6 +2,8 @@
 
 *Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F28.*
 
+*F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
+
 ## Entry F26 · 24 December 2026 · exploratory offline pilot: NIC learns the fitness (no rule; not evidence for a claim)
 
 *(F24 and F25 are on the `ua-moaco` branch.)*

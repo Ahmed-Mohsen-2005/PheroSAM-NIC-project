@@ -1,6 +1,6 @@
 # Journal plan V2: ShiftColony
 
-*24 December 2026. Status: **approved, with one condition: far fewer GPU hours**. Sections 5, 7, 8, 11, 12 and 14 were rewritten for that. No experiment has been run. It replaces the architecture and experiments of `JOURNAL_PLAN.md`; the pilot results there still stand.*
+*24 December 2026. **The only journal plan**: it merges the first plan and V2. Status: approved, on condition of few GPU hours. J0 and J1 are built and have not run on real data yet. No later step is built.*
 
 **Labels:** "measured" = we have the number. "Estimate" = a planning guess. "Proposal" = untested.
 
@@ -47,9 +47,9 @@ We will therefore report both protocols, always labelled:
 | Limit | Evidence (measured) | Part that targets it |
 |---|---|---|
 | One training hospital | the proposer scores 0.367 on BIDMC development scans | multi-hospital training |
-| False slices at the gland's ends | true extent: 0.835 → 0.890 | verifier with 3D context |
-| Weak precision estimate | true precision and volume: 0.933 | verifier |
-| Candidate outlines have a ceiling | best per-slice choice 0.932 | extra candidates from the verifier's own map |
+| False slices at the gland's ends | true extent: 0.835 → 0.890 | U3, the 3D network |
+| Weak precision estimate | true precision and volume: 0.933 | U2 + U3 |
+| Candidate outlines have a ceiling | best per-slice choice 0.932 | extra candidates from q, the average of U2 and U3 |
 | Searching harder does not help | six failed attempts | the ants get a different job |
 
 ## 4. Approaches considered
@@ -59,8 +59,8 @@ We will therefore report both protocols, always labelled:
 | A. Better NIC search for boxes or slices | simple | failed six times; the exact solver already wins | rejected |
 | B. NIC tunes the fitness only (V1 plan) | works in the pilot | gain of only about +0.015 | kept as a small part |
 | C. **NIC generates virtual hospitals for training** | targets the real cause, hospital shift; no exact solver exists | GPU cost; must beat random augmentation | **chosen** |
-| D. Replace nnU-Net with W-Net or Mamba | easy to explain | not our novelty; W-Net has no evidence under hospital shift | baseline only |
-| E. Several touching organs | ants have a natural job | new data and labels; does not help reach 0.90 | second paper |
+| D. Replace nnU-Net with W-Net or Mamba | easy to explain | not our novelty; W-Net has no evidence under hospital shift (appendix B) | not planned; we only use the W shape |
+| E. Several touching organs | ants have a natural job | new data and labels; does not help reach 0.90 | second paper (appendix D) |
 
 ## 5. Architecture
 
@@ -166,7 +166,7 @@ This rests on a few searches. A systematic check comes before writing any "first
 ### 6.5 Where GSK fits
 GSK tunes about 15 continuous numbers in F_w: the weights for U1, U2 and MedSAM, the volume scale and the end-slice weights. It maximises the **Dice after decoding**, on real and virtual hospitals.
 
-**Our change to its acceptance rule:** accept y over x only if mean(d) > c·SE(d), where d is the per-scan Dice difference. DE gets the same rule, so the test is fair. If DE wins, we use DE. The pilot gave GSK no advantage, so it is a supporting part and not the headline.
+**Our change to its acceptance rule:** accept y over x only if mean(d) > c·SE(d), where d is the per-scan Dice difference. DE gets the same rule, so the test is fair. If DE wins, we use DE. The pilot gave GSK no advantage, so it is a supporting part and not the headline (appendices A and C).
 
 ### 6.6 Theory for the paper
 1. The decoder is exact for its score.
@@ -201,7 +201,7 @@ GSK tunes about 15 continuous numbers in F_w: the weights for U1, U2 and MedSAM,
 
 ## 8. Experiments and gates
 
-Rules are copied into `FIXES_LOG.md` before each run. "CI" is a 95 % paired bootstrap interval. Every table shows P1, P2, HD95, false and missed slices, and all six hospitals separately.
+Rules are copied into `journal/LOG.md` before each run (J0, J1 and J3 are there already, entry F27). "CI" is a 95 % paired bootstrap interval. Every table shows P1, P2, HD95, false and missed slices, and all six hospitals separately.
 
 | Step | Question | Runs | Pass rule | If it fails |
 |---|---|---|---|---|
@@ -215,7 +215,7 @@ Rules are copied into `FIXES_LOG.md` before each run. "CI" is a 95 % paired boot
 *(J2, the 15 nnU-Net models, was removed to save time.)*
 
 **The six arms in J4** (same number of chains, same training time):
-1. no extra shifts (DA5 only)
+1. no extra shifts (only the W-Net's standard image changes)
 2. random chains
 3. Bayesian search (TPE)
 4. genetic algorithm
@@ -246,7 +246,7 @@ Arm 6 against arm 5 tests our equations. Arm 6 against arm 2 tests whether searc
 
 **Honest outlook:** P1 ≥ 0.90 looks realistic but is not certain. P2 ≥ 0.90 is a hard target. J1 will tell us early, before the expensive steps.
 
-**Legitimate ways to push further, if J5 is just short:** a larger nnU-Net preset, longer training, test-time flips, or more public training scans. Extra data goes in a separate table, because it breaks the comparison with published work.
+**Legitimate ways to push further, if J5 is just short:** a larger nnU-Net preset, longer training, two models per network, or more public training scans. Extra data goes in a separate table, because it breaks the comparison with published work.
 
 **Not allowed:** dropping difficult scans, choosing settings on the hospital being tested, reporting only the best seed, or mixing P1 with P2.
 
@@ -255,7 +255,7 @@ Arm 6 against arm 5 tests our equations. Arm 6 against arm 2 tests whether searc
 | Result | Paper we can still write |
 |---|---|
 | J4 passes, J5 below 0.90 | the ShiftColony method paper, with a smaller performance claim |
-| J4 fails, J5 passes | a medical-imaging paper: verifier + exact decoder; the ants become an honest negative result |
+| J4 fails, J5 passes | a medical-imaging paper: W-Net + exact decoder; the ants become an honest negative result |
 | Both fail | the current paper, plus the lesson on where NIC does and does not help |
 
 ## 11. Kaggle notebooks and GPU time
@@ -299,7 +299,7 @@ Arm 6 against arm 5 tests our equations. Arm 6 against arm 2 tests whether searc
 
 ## 13. Contributions, if the gates pass
 1. **ShiftColony:** an ant colony that generates hard but solvable virtual hospitals, with a new pheromone signal.
-2. **A W-shaped proposer–verifier** joined to an exact Dice decoder.
+2. **A light W-shaped network** (find, then correct in 2.5D and 3D) joined to an exact Dice decoder.
 3. **A noise-aware acceptance rule** for population algorithms that tune a segmentation score from few scans.
 4. **A careful evaluation:** six hospitals, two clearly separated protocols, a MedSAM-free arm and one external test.
 
@@ -313,6 +313,67 @@ Arm 6 against arm 5 tests our equations. Arm 6 against arm 2 tests whether searc
 5. As few GPU hours as possible at the same quality.
 
 **Built now:** `j0_data_protocol` and `j1_wnet_baseline`. J1 decides whether the rest is worth the GPU time.
+
+## Appendix A. The pilot: NIC tunes the score (measured, post hoc)
+
+**Question:** if NIC tunes the fitness parameters to maximise the Dice *after* DV, does an unseen hospital improve?
+
+**Setup:** 17 parameters on top of the V1 precision model; ratio-only DV (the outline overlaps were not saved, so no smoothness term); 3000 evaluations; 3 seeds; 76 shifted scans (12 development + the 64 former test scans). **All numbers are post hoc development numbers.** Files: `fixes/pilot_fitness_learning/`.
+
+**Leave one hospital out (train on the others):**
+
+| Method | Dice | vs V1+DV on the same training data |
+|---|---|---|
+| V1 + DV | 0.8138 | – |
+| Same 17 parameters, trained by MSE | 0.7549 | −0.059 [−0.080, −0.040] |
+| Random search | 0.8247 | +0.011 [+0.002, +0.022] |
+| GSK | 0.8276 | **+0.014 [+0.005, +0.025]**, 52 better / 24 worse |
+| DE | 0.8290 | **+0.015 [+0.007, +0.024]**, 51 / 25 |
+| GSK, robust objective | 0.8273 | +0.014 [+0.004, +0.024], 57 / 19 |
+| DE, robust objective | 0.8288 | +0.015 [+0.008, +0.023], 55 / 21 |
+| Our first modified GSK (DS-GSK) | 0.8280 | +0.014 [+0.005, +0.025], 59 / 17 |
+| True precision and volume (labels) | 0.9325 | +0.119 |
+
+**Train on RUNMC only:** no reliable gain. GSK −0.007, DE −0.004, and robust DE +0.005 [+0.000, +0.010].
+
+**What it means:**
+1. **The idea has a signal.** Every evolved fitness beat its own baseline on unseen hospitals, with hospital-level intervals above zero for GSK, DE and DS-GSK.
+2. **The gain is small:** about 0.015 of a 0.119 gap. The current features limit it, so new information is needed (sections 5 and 6).
+3. **It needs several training hospitals.** One hospital is not enough.
+4. **The absolute level barely moves.** V1 trained on RUNMC only scores 0.8244 on the same scans. The evolved multi-hospital fitness is only +0.003 to +0.005 above that, and those intervals include zero.
+5. **Changing the GSK equation did not help.** DS-GSK − robust GSK = +0.0007 [−0.002, +0.003]. We must not claim a new optimiser from this.
+6. Eight variants were compared on the same scans without correction, and the MSE baseline is simple. This justifies an experiment, not a claim.
+
+## Appendix B. W-Net: what the papers support
+
+| Paper | What it is | Useful here? |
+|---|---|---|
+| [Xia & Kulis 2017](https://arxiv.org/abs/1711.08506) | two U-Nets as an unsupervised autoencoder, natural images | No |
+| [Chen et al. 2018](https://arxiv.org/abs/1807.04459), Bridged U-Net | two linked U-Nets, **prostate MRI** (PROMISE12) | Closest. 89.56 vs 86.73 for a plain U-Net on only 5 validation scans; no nnU-Net comparison; no hospital-shift test |
+| [Galdran et al. 2020](https://arxiv.org/abs/2009.01907), Little W-Net | second U-Net sees the image + the first output, retinal vessels | **Best pattern for our second stage.** Small gain over U-Net (+0.4 Dice on DRIVE) |
+| [nnU-Net Revisited 2024](https://arxiv.org/abs/2404.09556) | careful benchmark | many claimed gains over U-Net vanish against a well-tuned one |
+
+**Decision:** no published W-Net replaces nnU-Net. We borrow only the W shape: find, then correct.
+
+## Appendix C. GSK: the base algorithm
+
+**Base GSK** (Mohamed, Hadi and Mohamed). Every dimension is updated in one of two ways:
+- **Number of junior dimensions:** D_junior = D·(1 − G/G_max)^K. The rest are senior.
+- **Junior:** x_i + k_f[(x_better − x_worse) ± (x_random − x_i)], using the nearest neighbours in rank.
+- **Senior:** x_i + k_f[(x_best-group − x_worst-group) ± (x_middle − x_i)].
+- **Usual settings:** k_f = 0.5, k_r = 0.9, K = 10, p = 0.1. Secondary papers disagree on some of these.
+
+The schedule and the groups were checked in later open papers. The exact difference terms are the ones used in the pilot, and **they must be checked against the original paper**, because the publisher's site refused our requests.
+
+**Rule for claims:** *Journal of Heuristics* states that renaming known ideas is not a contribution. A changed equation must solve a problem specific to our task and win in an ablation. GSK must be compared with DE, CMA-ES, random search and a gradient fit.
+
+**Close earlier work to cite:** decision-focused learning ([survey](https://arxiv.org/abs/2307.13565)), and evolution used to build its losses ([IJCNN 2025](https://people.cs.nott.ac.uk/pszjds/research/files/dls_ijcnn2025.pdf)).
+
+## Appendix D. A separate second paper: touching organs
+
+Several organs that touch each other constrain one another, so DV is no longer exact and an ant colony has a real job. We measured 17.5 % overlap between MedSAM's pancreas and duodenum outlines (B2). This needs new data and labels, so it stays out of this paper.
+
+**Extra public prostate data:** check the source hospital first. Much of ProstateX, PI-CAI and MSD prostate comes from Radboud, one of our six hospitals, and PI-CAI's whole-gland masks are partly AI-generated.
 
 ## 15. Sources
 [SAML](https://arxiv.org/abs/2007.02035) · [HCDG](https://arxiv.org/abs/2109.05742) · [DCA-Net](https://arxiv.org/abs/2109.08852) · [Mamba-Sea](https://arxiv.org/abs/2504.17515) · [RankSEG](https://arxiv.org/abs/2206.13086) · [AdverIN](https://arxiv.org/abs/2304.02720) · [AutoAugment](https://arxiv.org/abs/1805.09501) · [DACE / CEPS](https://arxiv.org/abs/2501.02906) · [Bridged U-Net](https://arxiv.org/abs/1807.04459) · [nnU-Net Revisited](https://arxiv.org/abs/2404.09556)
