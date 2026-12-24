@@ -1,0 +1,320 @@
+# Journal plan V2: ShiftColony
+
+*24 December 2026. Status: **approved, with one condition: far fewer GPU hours**. Sections 5, 7, 8, 11, 12 and 14 were rewritten for that. No experiment has been run. It replaces the architecture and experiments of `JOURNAL_PLAN.md`; the pilot results there still stand.*
+
+**Labels:** "measured" = we have the number. "Estimate" = a planning guess. "Proposal" = untested.
+
+## 1. Summary
+
+**Goal:** mean Dice of at least 0.90 on hospitals the system never trained on, with a new nature-inspired contribution.
+
+**Main idea:** an ant colony does not search for the prostate. It searches for **the ways a new hospital can break the model**, builds those "virtual hospitals" from the training scans, and the model trains on them.
+
+**Four parts:**
+1. A light first U-Net that finds the prostate, trained on several hospitals.
+2. A second stage that looks closely at the cropped prostate (2.5D and 3D), which gives the network a W shape.
+3. **ShiftColony**, the new ant colony that generates hard but solvable virtual hospitals. This is the main contribution.
+4. An exact Dice decoder. A population algorithm (GSK or DE) tunes its few parameters.
+
+**No plan can guarantee 0.90.** This one tests the cheapest and strongest levers first, and stops early if they fail.
+
+## 2. An important finding about the published 0.90
+
+| Source | Average Dice, train on 5 hospitals, test on the 6th |
+|---|---|
+| SAML, as quoted by DCA-Net | 0.8716 |
+| DCA-Net | 0.8816 |
+| Best before Mamba-Sea, as quoted by its authors | 0.8861 |
+| Mamba-Sea | 0.9002 |
+
+**The benchmark is easier than our test.** SAML, which created it, keeps **only the slices that contain prostate**, and HCDG says it does the same. Our 0.835 is on the **whole scan**, so it also pays for every false slice outside the gland (6.03 per scan, measured).
+
+When our current system is told the true first and last slice, it scores **0.890** (measured, post hoc, 64 scans, one training hospital). That is close to the benchmark's setting, though not identical.
+
+We will therefore report both protocols, always labelled:
+
+| Protocol | Slices used | Target |
+|---|---|---|
+| **P1, benchmark** | only slices with prostate | **≥ 0.90**, comparable with published work |
+| **P2, whole scan** | every slice, as in a real hospital | **≥ 0.88**, stretch 0.90 |
+
+- P1 uses the labels to choose the slices. The paper must say so.
+- We have not confirmed the slice rule in Mamba-Sea's own text, because the paper would not load. Checking it is the first task in J0.
+- Claiming 0.90 without naming the protocol would be misleading.
+
+## 3. What limits us today
+
+| Limit | Evidence (measured) | Part that targets it |
+|---|---|---|
+| One training hospital | the proposer scores 0.367 on BIDMC development scans | multi-hospital training |
+| False slices at the gland's ends | true extent: 0.835 → 0.890 | verifier with 3D context |
+| Weak precision estimate | true precision and volume: 0.933 | verifier |
+| Candidate outlines have a ceiling | best per-slice choice 0.932 | extra candidates from the verifier's own map |
+| Searching harder does not help | six failed attempts | the ants get a different job |
+
+## 4. Approaches considered
+
+| Approach | For | Against | Decision |
+|---|---|---|---|
+| A. Better NIC search for boxes or slices | simple | failed six times; the exact solver already wins | rejected |
+| B. NIC tunes the fitness only (V1 plan) | works in the pilot | gain of only about +0.015 | kept as a small part |
+| C. **NIC generates virtual hospitals for training** | targets the real cause, hospital shift; no exact solver exists | GPU cost; must beat random augmentation | **chosen** |
+| D. Replace nnU-Net with W-Net or Mamba | easy to explain | not our novelty; W-Net has no evidence under hospital shift | baseline only |
+| E. Several touching organs | ants have a natural job | new data and labels; does not help reach 0.90 | second paper |
+
+## 5. Architecture
+
+```
+TRAINING (labels from the training hospitals only)
+
+  training scans ──► ShiftColony (ants) ──► virtual hospitals ──► train U2 and U3
+
+TESTING (no labels)
+
+  scan ─► U1 (whole image) ─► crop ─┬─► U2 (2.5D, sharp) ─┐
+                                    └─► U3 (3D)          ─┴─► average = q(x)
+                                                                  │
+          MedSAM outlines (optional extra candidates) ───────────►│
+                                                                  ▼
+                                                    score F_w ─► exact decoder ─► 3D mask
+```
+
+### 5.1 U1: find the prostate
+- A 2.5D U-Net (five neighbouring slices) on the whole image at 256 × 256.
+- It only has to find the gland, so it trains quickly.
+
+### 5.2 U2 and U3: draw it precisely
+- Both see only the area around the prostate, enlarged. **This is the crop improvement.**
+- U2 is 2.5D, for sharp edges. U3 is 3D, for the start and end of the gland. Their average is q(x). **This is the 2D + 3D improvement.**
+- Both also receive U1's rough mask. In training we use a **damaged copy of the true mask** instead (moved, resized, taken from a nearby slice, or removed). So U2 and U3 learn to correct mistakes, and no out-of-fold U1 maps are needed. This is what removes most of the training hours.
+- **Loss:** Dice + cross-entropy with extra weight near the prostate's edge. **This is the boundary improvement.**
+- **Precision:** p̂(M) = mean of q inside M. **Volume:** Ĝ = Σ q(x).
+
+### 5.3 The exact decoder
+F_w(M) = 2 Σ_t p̃_t |M_t| / (Σ_t |M_t| + e^g Ĝ) + 0.1·Smooth, solved exactly by our DV.
+
+**New candidates:** we add thresholded versions of q to the MedSAM outlines, so MedSAM's shapes no longer set the ceiling.
+
+**A fact we must be honest about:** for a score built only from q, the best possible mask is simply {q > λ*/2}, where λ* is the best score. No other candidate can beat it on that score. This is close to known results (RankSEG). So MedSAM helps only by (a) giving votes to U2, or (b) adding evidence that q does not contain. The ablation without MedSAM decides whether it stays.
+
+### 5.4 The MedSAM problem
+MedSAM was trained on collections that include **all six of our hospitals** (measured, task A1). So no MedSAM result on these six is truly "unseen".
+- Every main table has a **MedSAM-free** row.
+- If that row is as good, MedSAM is removed from the final method.
+- Prostate158 is not in MedSAM's published list, so it remains the clean test.
+
+## 6. The new contribution: ShiftColony
+
+### 6.1 What an ant builds
+An ant builds a **chain of 1 to 5 MRI changes**, applied in order. Each step chooses a change and one of 3 strengths:
+
+bias field · contrast curve · noise · blur · thicker slices · resolution change · ghosting · frequency-style change · bright endorectal-coil pattern · field-of-view crop
+
+Order matters: blurring and then adding noise is not the same as the reverse. A chain is therefore a path in a graph, which is what ants are designed for. There are about 25 million possible chains (30 + 30² + … + 30⁵), and no useful gradient through the choice of steps.
+
+### 6.2 The new fitness: solvable regret
+Ordinary adversarial augmentation rewards *any* damage, so it can destroy the image. We reward damage that **some model can still handle**:
+
+R(s) = mean over scans i of [ max_m D_m(i, s) − mean_m D_m(i, s) ]
+
+- D_m(i, s) is the Dice of model m on scan i after chain s. The pool holds small **specialist** models that did not train on scan i's hospital (section 7). It mixes 2.5D, 3D and a different training seed, because models that fail together would hide useful chains.
+- Easy chain: all models do well, so R is near 0.
+- Destroyed image: all models fail, so R is near 0.
+- **Hard but solvable: some succeed and others fail, so R is high.** These are the useful virtual hospitals.
+
+Because few scans are used, the ants rank chains by a cautious value: R_low(s) = R(s) − c·SE(s).
+
+### 6.3 The modified ant equations
+**Three colonies**, one per failure type: extra slices, missed slices, wrong boundary. Each uses only the scans' errors of its own type, so R becomes R_c.
+
+**Choosing the next step** (colony c, from change i to change j):
+
+P_c(j | i) ∝ [τ_c(i,j)]^α · [η(j)]^β · [1 + Σ_{c'≠c} τ_{c'}(i,j)]^(−γ)
+
+The last factor is **repulsion**: colonies avoid each other's paths, so the virtual hospitals stay varied. η(j) prefers mild changes.
+
+**Updating the pheromone:**
+
+τ_c(i,j) ← clip( (1−ρ)·τ_c(i,j) + ρ·Σ_{s ∈ best} w_s·1[(i,j) ∈ s], τ_min, τ_max )
+
+w_s = max(R_low,c(s), 0) / Σ_{s'} max(R_low,c(s'), 0), and no deposit when every value is 0.
+
+**Moving target:** after the model retrains, old pheromone is out of date. We partly reset it:
+
+τ_c ← (1−δ)·τ_c + δ·τ_0, with δ = the share of the archive that is no longer hard
+
+**What is new and what is not:**
+
+| Part | Status |
+|---|---|
+| Max–min pheromone limits, several colonies | known |
+| Adversarial and automatic augmentation | known (AdverIN, AutoAugment) |
+| Co-evolving problems and solvers | known in other fields (CEPS, DACE) |
+| **Solvable regret as the pheromone signal** | we found no earlier use |
+| **Ants building ordered MRI shift chains, with colonies split by failure type** | we found no earlier use |
+| **Partial reset driven by how much the model has learned** | we found no earlier use in this setting |
+
+This rests on a few searches. A systematic check comes before writing any "first" claim.
+
+### 6.4 The training loop
+1. Train U2 and U3 with standard augmentation.
+2. Run the ants against the current models (150 chains per fold, on a fixed sample of scans).
+3. Keep an archive of the best chains from all rounds.
+4. Fine-tune U2 and U3: 50 % normal scans, 50 % scans changed by archive chains.
+5. Repeat steps 2–4 once more. Two rounds in total.
+
+### 6.5 Where GSK fits
+GSK tunes about 15 continuous numbers in F_w: the weights for U1, U2 and MedSAM, the volume scale and the end-slice weights. It maximises the **Dice after decoding**, on real and virtual hospitals.
+
+**Our change to its acceptance rule:** accept y over x only if mean(d) > c·SE(d), where d is the per-scan Dice difference. DE gets the same rule, so the test is fair. If DE wins, we use DE. The pilot gave GSK no advantage, so it is a supporting part and not the headline.
+
+### 6.6 Theory for the paper
+1. The decoder is exact for its score.
+2. If the score's error is at most ε for every mask, the decoded mask loses at most 2ε Dice.
+3. Solvable regret is zero both for chains that every model solves perfectly and for chains where every model scores 0. This follows from the definition and explains why destroyed images are not rewarded.
+
+## 7. Data and leakage control
+
+**All six hospitals (116 scans) become development data for leave-one-hospital-out testing.** We have already seen them, so we cannot call them an untouched test.
+
+**Three folds for every development step.** Each fold hides two hospitals and trains on the other four:
+
+| Fold | Hidden (test) hospitals | Scans |
+|---|---|---|
+| 0 | RUNMC + BIDMC | 42 |
+| 1 | BMC + HK | 42 |
+| 2 | I2CVB + UCL | 32 |
+
+- Every hospital is tested once by a model that never saw it.
+- This is **harder** than published work (4 training hospitals instead of 5), so it does not flatter us.
+- Only the final system is trained in the published way: 6 runs, each hiding one hospital.
+
+**Specialists for the ants.** Three pairs of hospitals × three model types = 9 short trainings. When fold f is hidden, scans of pair g are judged by specialists trained on the third pair g'. So the ants never use a hidden hospital, and no model judges its own training scans.
+
+**The archives can be reused.** The colony of fold f never saw either of its two hidden hospitals, so its chains are also clean for both of the final runs that hide one of them. We need 3 colonies, not 6.
+
+**No model selection on hidden hospitals.** Training length is fixed, and the last averaged weights are used.
+
+**Prostate158:** used once, at the very end, with everything frozen. The old E1 pipeline ran on it once, which the paper will disclose.
+
+**Also in J0:** look for duplicate patients across hospitals, and record each hospital's labelling style.
+
+## 8. Experiments and gates
+
+Rules are copied into `FIXES_LOG.md` before each run. "CI" is a 95 % paired bootstrap interval. Every table shows P1, P2, HD95, false and missed slices, and all six hospitals separately.
+
+| Step | Question | Runs | Pass rule | If it fails |
+|---|---|---|---|---|
+| **J0** data and protocol | Is the setup correct? | CPU | published slice rule confirmed; no leakage; metric tests pass | fix first |
+| **J1** W-Net baseline | Is the light network good enough? | U1, U2, U3 on 3 folds; **one** nnU-Net on fold 0 as a quality check | (a) P1 hospital mean **≥ 0.87**; (b) on fold 0, W-Net ≥ nnU-Net − 0.01 in P2 | (a) improve the network first; (b) use nnU-Net in its place and accept the extra hours |
+| **J3** second stage | Does the W help? | none: read from J1's outputs | U2+U3 − U1 **≥ +0.01** in P2, CI above 0 | keep U1 alone; attach the ants to it |
+| **J4** ShiftColony (**the key test**) | Do the ants beat other ways of choosing shifts? | 6 arms, 3 folds, 2 seeds, **short fine-tuning** from one shared start | ours − random chains **≥ +0.01** in P2, CI above 0, better in at least 4 of 6 hospitals | the main contribution fails; see section 10 |
+| **J5** full system | Do we reach 0.90? | winning recipe, 6 leave-one-hospital-out runs; decoder tuning | **P1 ≥ 0.90** and P2 ≥ 0.88 | report the real number; choose the venue to match |
+| **J6** external test | Does it hold on new data? | one frozen model, once | ours − nnU-Net: CI above 0 | reported as it is |
+
+*(J2, the 15 nnU-Net models, was removed to save time.)*
+
+**The six arms in J4** (same number of chains, same training time):
+1. no extra shifts (DA5 only)
+2. random chains
+3. Bayesian search (TPE)
+4. genetic algorithm
+5. standard MMAS with "damage" as the reward
+6. **ShiftColony**
+
+Arm 6 against arm 5 tests our equations. Arm 6 against arm 2 tests whether searching matters at all.
+
+**Ablations of ShiftColony:** no solvable regret; no repulsion; one colony; no reset; no cautious ranking; one round instead of two.
+
+**System ablations:** no MedSAM; no U2; no thresholded candidates; simple 0.5 threshold instead of DV; fixed w; GSK vs DE vs CMA-ES vs a gradient fit.
+
+**Outside baselines:** nnU-Net 2D on the same 3 folds (compared with **our 3-fold result**, so both train on the same hospitals), MedSAM2 from its saved runs, and published numbers under P1, marked "as reported". A re-run of a published method is added only if there is time; reviewers may ask for it.
+
+**Statistics:** paired Wilcoxon with Holm correction, a scan-level bootstrap and a hospital-level bootstrap. With six hospitals, the hospital-level interval will be wide, and we will say so.
+
+## 9. Where the Dice should come from
+
+| Lever | Why we expect help | Confidence |
+|---|---|---|
+| Training on several hospitals | removes the largest known weakness | high |
+| Averaging 2.5D and 3D models | they make different mistakes | medium–high |
+| Cropping around the prostate | sharper edges, fewer distractions | medium–high |
+| The P1 protocol for benchmark comparison | removes false slices from the metric | certain, but it is a protocol and not an improvement |
+| Correcting a rough mask (U2, U3) | sees the image and the neighbouring slices | medium |
+| ShiftColony | trains on the failures themselves | **unknown; this is the research question** |
+| Decoder tuning | about +0.015 in the pilot | medium, small |
+
+**Honest outlook:** P1 ≥ 0.90 looks realistic but is not certain. P2 ≥ 0.90 is a hard target. J1 will tell us early, before the expensive steps.
+
+**Legitimate ways to push further, if J5 is just short:** a larger nnU-Net preset, longer training, test-time flips, or more public training scans. Extra data goes in a separate table, because it breaks the comparison with published work.
+
+**Not allowed:** dropping difficult scans, choosing settings on the hospital being tested, reporting only the best seed, or mixing P1 with P2.
+
+## 10. If a gate fails
+
+| Result | Paper we can still write |
+|---|---|
+| J4 passes, J5 below 0.90 | the ShiftColony method paper, with a smaller performance claim |
+| J4 fails, J5 passes | a medical-imaging paper: verifier + exact decoder; the ants become an honest negative result |
+| Both fail | the current paper, plus the lesson on where NIC does and does not help |
+
+## 11. Kaggle notebooks and GPU time
+
+| Notebook | Content | GPU hours (estimate) |
+|---|---|---|
+| `j0_data_protocol` | data checks, duplicates, P1/P2 metrics and their tests | 0 (CPU) |
+| `j1_wnet_baseline` | `PART = "wnet"`: 9 small trainings | ~3 |
+| same notebook | `PART = "nnunet"`: one nnU-Net, the quality check | ~6–7 |
+| `j4_shiftcolony` | specialists, the ants and four other searches, short fine-tuning, gate J4 | ~20 |
+| `j5_full_system` | 6 final runs, two more nnU-Net folds, MedSAM outlines, decoder tuning | ~25 |
+| `j6_final_test` | final model, nnU-Net on all six hospitals, Prostate158 once | ~9 |
+| `j7_report` | tables, figures, statistics | 0 (CPU) |
+
+**Total: about 65 GPU hours instead of about 250** (or 320 with separate 2D and 3D nnU-Nets).
+
+**Where the saving comes from:**
+
+| Change | Effect on quality |
+|---|---|
+| 3 folds instead of 15 pairs during development | the final result still uses the full published protocol |
+| Light W-Net instead of nnU-Net for our own models | **a real risk**, so J1 checks it against one nnU-Net |
+| Damaged masks instead of out-of-fold U1 maps | removes a whole set of trainings; no leakage |
+| Short fine-tuning in J4 instead of full training per arm | the same for every arm, so the comparison is fair |
+| Image changes done on the GPU, two jobs at once on T4 x2 | none |
+
+- The only measured time is 5.7 h for one nnU-Net. All other hours are guesses. The smoke mode prints a real projection before you spend anything.
+- **Two improvements are not included:** the larger nnU-Net (ResEnc) and 250 epochs. They cost the most and their gain is the least certain. They stay as a last push if J5 is just short of 0.90.
+
+## 12. Timeline and venue (estimate, one Kaggle account)
+
+| Weeks | Work |
+|---|---|
+| 1 | J0, J1, literature check → **first decision** |
+| 2 | J4 → **second decision** |
+| 3 | J5, ablations |
+| 4 | freeze, then J6 once |
+| 4–7 | writing |
+
+**Venues:** *Neural Computing and Applications* or *Soft Computing* if J4 and J5 pass; *Memetic Computing* if J4 is the strongest result; *Medical Image Analysis* or *IEEE TMI* only if P1 clearly beats 0.90 **and** Prostate158 confirms it.
+
+## 13. Contributions, if the gates pass
+1. **ShiftColony:** an ant colony that generates hard but solvable virtual hospitals, with a new pheromone signal.
+2. **A W-shaped proposer–verifier** joined to an exact Dice decoder.
+3. **A noise-aware acceptance rule** for population algorithms that tune a segmentation score from few scans.
+4. **A careful evaluation:** six hospitals, two clearly separated protocols, a MedSAM-free arm and one external test.
+
+**Working title:** *ShiftColony: Ant-Colony Generation of Solvable Virtual Hospitals for Generalisable Prostate MRI Segmentation*
+
+## 14. What was approved
+1. Training on several hospitals; the six hospitals become development data.
+2. The main NIC contribution is ShiftColony. GSK is a supporting part.
+3. 0.90 is claimed under P1, with P2 always shown next to it.
+4. The extra improvements: cropping, 2D + 3D, varied models for R, edge-weighted loss.
+5. As few GPU hours as possible at the same quality.
+
+**Built now:** `j0_data_protocol` and `j1_wnet_baseline`. J1 decides whether the rest is worth the GPU time.
+
+## 15. Sources
+[SAML](https://arxiv.org/abs/2007.02035) · [HCDG](https://arxiv.org/abs/2109.05742) · [DCA-Net](https://arxiv.org/abs/2109.08852) · [Mamba-Sea](https://arxiv.org/abs/2504.17515) · [RankSEG](https://arxiv.org/abs/2206.13086) · [AdverIN](https://arxiv.org/abs/2304.02720) · [AutoAugment](https://arxiv.org/abs/1805.09501) · [DACE / CEPS](https://arxiv.org/abs/2501.02906) · [Bridged U-Net](https://arxiv.org/abs/1807.04459) · [nnU-Net Revisited](https://arxiv.org/abs/2404.09556)
+
+Read from search summaries, not full papers: SAML, HCDG, DCA-Net, Mamba-Sea, RankSEG, AdverIN, AutoAugment, DACE. Full texts must be read before citing.
