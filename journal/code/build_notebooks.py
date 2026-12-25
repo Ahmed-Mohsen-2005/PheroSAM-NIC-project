@@ -1,4 +1,4 @@
-"""Builds every notebook after J1 (j1c, j4a-e, j5a-e, j6a-c, j7). Run from the repo root: python journal/code/build_notebooks.py
+"""Builds every notebook after J1 (j1c, j1d, j4a-e, j5a-e, j6a-c, j7). Run from the repo root: python journal/code/build_notebooks.py
 J0 and J1 already ran, so they are not rebuilt here (build_j_notebooks.py made them)."""
 import json
 from pathlib import Path
@@ -45,10 +45,32 @@ else:
 if ok:
     B = OUT / "base"; B.mkdir(exist_ok=True); [shutil.copy(p, B / p.name) for p in (OUT if use_mm else OLD).glob("u?_f?.pt")]; (B / "base.json").write_text(json.dumps(dict(mm=use_mm))); (new if use_mm else old).to_csv(B / "base_scores.csv", index=False); print("base for J4:", sorted(p.name for p in B.iterdir()))""")])
 
+# ------------------------------------------------------------------ J1d
+save("j1d_mirror.ipynb", [head("J1d: the correct mirror", "The scans are stored sideways, so the random mirror swapped front and back of the body. Here it swaps left and right. Nothing else changes.\n\n**Rule: log entry F35.** The last cell applies it and copies the winning models to `base/`. **From now on, J4 uses J1d as Input instead of J1c, whichever wins.**",
+    "the finished **J1c** (full run), and your scans dataset if Google Drive blocks the download.", "smoke 10 min; full about 2.5 h."), GPU, *NETS,
+  setup("j1d_out", extra='OLD = find("base.json", "J1c (SMOKE = False)"); OLDSET = net_settings(json.loads((OLD / "base.json").read_text())); assert OLDSET["flip"] == "x", "Add J1c as Input, not J1d"\nC.update(OLDSET, flip="y", **(dict(it=dict(u1=40, u2=40, u3=40)) if SMOKE else {})); os.environ["J_CFG"] = json.dumps(C); print("J1c models:", OLD, OLDSET)'), DATA,
+  ("code", """
+folds = [2] if SMOKE else [0, 1, 2]; stages = ["u3", "u2", "u1"]
+ok = run_jobs("wnet.py", [["train", "--stage", s, "--fold", f] for s in stages for f in folds if not (OUT / f"{s}_f{f}.pt").exists()], OUT)
+ok = ok and run_jobs("wnet.py", [["test", "--fold", f] for f in folds if not (OUT / f"scores_f{f}.csv").exists()], OUT)"""),
+  ("code", MAIN + """
+assert ok, "Not finished: add this output as Input and run again"
+new = pd.concat([pd.read_csv(p) for p in sorted(OUT.glob("scores_f*.csv"))]); new = new[new.method == MAIN]; old = pd.read_csv(OLD / "base_scores.csv"); old = old[old.method == MAIN]
+keys = ["P1", "P2", "false_slices", "missed_slices", "hd95"]; print("J1c"); print(old.groupby("site")[keys].mean().round(3).to_string()); print("\\nJ1d"); print(new.groupby("site")[keys].mean().round(3).to_string())
+print("\\nHospital mean  J1c", hospital_mean(old).round(4).to_dict(), "\\nHospital mean  J1d", hospital_mean(new).round(4).to_dict())
+if SMOKE: use = True; print("SMOKE RUN: these numbers mean nothing. Set SMOKE = False.")
+else:
+    assert len(new) == len(old) == 116, "Every scan must be there"
+    d = hospital_mean(new) - hospital_mean(old); c1, c2 = compare(new, old, "P1"), compare(new, old, "P2"); use = bool(d.P2 >= 0 and d.P1 >= -.005)
+    print(f"\\n(a) P2, hospital mean: {d.P2:+.4f} (needs >= 0)\\n(b) P1, hospital mean: {d.P1:+.4f} (needs >= -0.005)"); print("P2 scan by scan:", line(c2)); print("P1 scan by scan:", line(c1))
+    print("Rule F35:", "ADOPT J1d. Run J4a again, with J1d as Input" if use else "KEEP J1c. The old J4a stays valid"); print("May we write 'the correct mirror improves Dice'?", "yes" if c2["lo"] > 0 else "no")
+B = OUT / "base"; B.mkdir(exist_ok=True); [shutil.copy(p, B / p.name) for p in (OUT if use else OLD).glob("u?_f?.pt")]; (B / "base.json").write_text(json.dumps(dict(OLDSET, flip="y" if use else "x"))); (new if use else old).to_csv(B / "base_scores.csv", index=False); print("base for J4:", sorted(p.name for p in B.iterdir()))""")])
+
 # ------------------------------------------------------------------ J4
-BASE = 'BASE = find("base.json", "J1c"); MM = json.loads((BASE / "base.json").read_text())["mm"]; C.update(mm=MM); print("base models:", BASE, "| step for thin slices:", MM)\n'
-save("j4a_specialists.ipynb", [head("J4a: train the specialists (the judges of the ants)", "Nine small networks: three per pair of hospitals. They judge the chains in J4b and J4c. **Rules: log entry F30.**", "**J1c**.", "smoke 5 min; full about 1 h."), GPU, *NETS, src("ants.py"),
-  setup("j4a_out", extra=BASE + 'os.environ["J_CFG"] = json.dumps(C); os.environ["A_CFG"] = json.dumps(dict(spec_steps=dict(a=30, b=30, c=30)) if SMOKE else {})'), DATA,
+BASE = 'BASE = find("base.json", "J1d"); NET = net_settings(json.loads((BASE / "base.json").read_text())); C.update(NET); print("base models:", BASE, "| settings:", NET)\n'
+MATCH = 'S = SPEC / "spec.json"; assert (json.loads(S.read_text())["flip"] if S.exists() else "x") == NET["flip"], "This J4a output was trained with the other mirror. Run J4a again with J1d as Input, and add only the new one."\nN = OUT / "net.json"; assert (json.loads(N.read_text()) == NET) if N.exists() else not list(OUT.glob("scores_*.csv")), "Remove the old output of this notebook from the Inputs: it used other settings"\nN.write_text(json.dumps(NET))\n'
+save("j4a_specialists.ipynb", [head("J4a: train the specialists (the judges of the ants)", "Nine small networks: three per pair of hospitals. They judge the chains in J4b and J4c. **Rules: log entry F30.**", "**J1d**.", "smoke 5 min; full about 1 h."), GPU, *NETS, src("ants.py"),
+  setup("j4a_out", extra=BASE + 'os.environ["J_CFG"] = json.dumps(C); os.environ["A_CFG"] = json.dumps(dict(spec_steps=dict(a=30, b=30, c=30)) if SMOKE else {})\nS = OUT / "spec.json"; assert S.exists() or not list(OUT.glob("*.pt")) or NET["flip"] == "x", "Remove the old J4a output from the Inputs: it used the other mirror"\nif S.exists(): assert json.loads(S.read_text())["flip"] == NET["flip"], "Remove the old J4a output from the Inputs: it used the other mirror"\nS.write_text(json.dumps(NET))'), DATA,
   ("code", 'run_jobs("ants.py", [["spec", "--pair", g, "--model", m] for m in "cab" for g in range(3) if not (OUT / f"spec_g{g}_{m}.pt").exists()], OUT)\nprint(sorted(p.name for p in OUT.glob("*.pt")))'),
   ("markdown", "## Do the specialists disagree?\nThe ants need networks that fail in different ways. This is a look, not a rule: with no change, Dice should be good; with a strong change it should fall, and the best network should stay clearly above the mean."),
   ("code", """
@@ -61,8 +83,8 @@ for f in range(1 if SMOKE else 3):
 print(pd.DataFrame(rows).groupby("change", sort=False).mean().round(3).to_string())""")])
 
 def j4(name, seed): save(name, [head(f"J4 ShiftColony, seed {seed}", "Six arms on three folds: `shiftcolony`, `random`, `none`, `mmas`, `ga`, `tpe`. Every arm starts from the same base, gets the same training time, and is tested on the hidden hospitals. **Rules: log entry F30.**\n\nIf the session stops early, add this notebook's own output as Input and run again: finished jobs are skipped.",
-    "**J1c** and **J4a** (for the smoke run, their smoke outputs also work).", "smoke 15 min (it prints the expected full time); full about 4-6 h."), GPU, *NETS, src("ants.py"),
-  setup(f"j4_out_s{seed}", extra=BASE + 'SPEC = find("spec_g0_a.pt", "J4a"); A = dict(base=str(BASE), spec=str(SPEC))\nif SMOKE: A.update(budget=[24, 24], ft=dict(u2=30, u3=30), spec_ft=20)\nos.environ["J_CFG"], os.environ["A_CFG"] = json.dumps(C), json.dumps(A)'), DATA,
+    "**J1d** and **J4a** (for the smoke run, their smoke outputs also work).", "smoke 15 min (it prints the expected full time); full about 4-6 h."), GPU, *NETS, src("ants.py"),
+  setup(f"j4_out_s{seed}", extra=BASE + 'SPEC = find("spec_g0_a.pt", "J4a")\n' + MATCH + 'A = dict(base=str(BASE), spec=str(SPEC))\nif SMOKE: A.update(budget=[24, 24], ft=dict(u2=30, u3=30), spec_ft=20)\nos.environ["J_CFG"], os.environ["A_CFG"] = json.dumps(C), json.dumps(A)'), DATA,
   ("code", f"""
 SEED = {seed}; jobs = [(a, f) for a in ("shiftcolony", "random", "none", "mmas", "ga", "tpe") for f in range(3)]
 if SMOKE: jobs = [("shiftcolony", 2), ("tpe", 2), ("ga", 2), ("random", 2)]
@@ -78,8 +100,8 @@ else:
     R = pd.concat([pd.read_csv(p).assign(arm=p.stem.split("_")[1]) for p in OUT.glob("scores_*.csv")]); print("Hospital mean of this seed (the rule is applied in J4d, on both seeds)"); print(R.groupby(["arm", "site"])[["P1", "P2", "false_slices", "missed_slices"]].mean().groupby("arm").mean().round(4).to_string())""")])
 j4("j4b_ants_seed0.ipynb", 0); j4("j4c_ants_seed1.ipynb", 1)
 
-save("j4d_decision.ipynb", [head("J4d: do the ants win? (the key decision)", "Reads both seeds, applies rule F30 and writes `j4_choice.json` with the chains that J5 and J6 will use.", "**J1c**, **J4b** and **J4c** (full runs).", "a few minutes.", "None"), CPU, src("jobs.py"), src("jdata.py"),
-  setup("j4d_out", False, "MM = json.loads((find(\"base.json\", \"J1c\") / \"base.json\").read_text())[\"mm\"]"),
+save("j4d_decision.ipynb", [head("J4d: do the ants win? (the key decision)", "Reads both seeds, applies rule F30 and writes `j4_choice.json` with the chains that J5 and J6 will use.", "**J1d**, **J4b** and **J4c** (full runs).", "a few minutes.", "None"), CPU, src("jobs.py"), src("jdata.py"),
+  setup("j4d_out", False, "NET = net_settings(json.loads((find(\"base.json\", \"J1d\") / \"base.json\").read_text()))"),
   ("code", MAIN + """
 pd.set_option("display.width", 220)
 files = {p.name: p for s in (0, 1) for p in IN.rglob(f"j4_out_s{s}/scores_*.csv")}; R = pd.concat([pd.read_csv(p).assign(arm=n.split("_")[1], seed=int(n[-5])) for n, p in files.items()]); R.to_csv(OUT / "j4_all_scores.csv", index=False)
@@ -94,7 +116,7 @@ arm = "shiftcolony" if gate else "random" if r["lo"] > 0 else "none"
 arch = {f"f{f}": [json.loads(next(IN.rglob(f"archive_shiftcolony_f{f}_s{s}.json")).read_text()) for s in (0, 1)] for f in range(3)}; arch = {k: a + b for k, (a, b) in arch.items()}
 use = lambda k: arch[k] if arm == "shiftcolony" else "random" if arm == "random" else None
 chains = {**{s: use(f"f{f}") for f, pair in enumerate(FOLDS) for s in pair}, "final": sum(arch.values(), []) if arm == "shiftcolony" else use("f0")}      # a hidden hospital gets the chains of its own fold
-(OUT / "j4_choice.json").write_text(json.dumps(dict(arm=arm, passed=gate, mm=MM, chains=chains))); print("J5 will use:", arm)"""),
+(OUT / "j4_choice.json").write_text(json.dumps(dict(arm=arm, passed=gate, **NET, chains=chains))); print("J5 will use:", arm)"""),
   ("markdown", "## What did the ants find?\nThe best chains, and how often each change is used by each arm."),
   ("code", """
 import re
@@ -103,8 +125,8 @@ best = L.sort_values("regret", ascending=False).groupby("arm").head(5); print(be
 from collections import Counter
 use = {a: Counter(re.sub(r" \\d$", "", s) for c in g.sort_values("regret", ascending=False).head(72).chain for s in c.split(" > ")) for a, g in L.groupby("arm")}; print("\\nChanges in the 72 best chains of each arm"); print(pd.DataFrame(use).fillna(0).astype(int).to_string())""")])
 
-save("j4e_ablations.ipynb", [head("J4e: ablations of ShiftColony (only if J4 passes)", "Removes one idea at a time: `no_regret`, `one_colony`, `no_repulsion`, `no_reset`, `no_caution`, `one_round`. Seed 0 only. It explains the result and changes no decision (F30).", "**J1c**, **J4a** and **J4b**.", "about 5-7 h."), GPU, *NETS, src("ants.py"),
-  setup("j4e_out", extra=BASE + 'SPEC = find("spec_g0_a.pt", "J4a"); A = dict(base=str(BASE), spec=str(SPEC))\nif SMOKE: A.update(budget=[24, 24], ft=dict(u2=30, u3=30), spec_ft=20)\nos.environ["J_CFG"], os.environ["A_CFG"] = json.dumps(C), json.dumps(A)'), DATA,
+save("j4e_ablations.ipynb", [head("J4e: ablations of ShiftColony (only if J4 passes)", "Removes one idea at a time: `no_regret`, `one_colony`, `no_repulsion`, `no_reset`, `no_caution`, `one_round`. Seed 0 only. It explains the result and changes no decision (F30).", "**J1d**, **J4a** and **J4b**.", "about 5-7 h."), GPU, *NETS, src("ants.py"),
+  setup("j4e_out", extra=BASE + 'SPEC = find("spec_g0_a.pt", "J4a")\n' + MATCH + 'A = dict(base=str(BASE), spec=str(SPEC))\nif SMOKE: A.update(budget=[24, 24], ft=dict(u2=30, u3=30), spec_ft=20)\nos.environ["J_CFG"], os.environ["A_CFG"] = json.dumps(C), json.dumps(A)'), DATA,
   ("code", """
 jobs = [(a, f) for a in ("no_regret", "one_colony", "no_repulsion", "no_reset", "no_caution", "one_round") for f in range(3)]; jobs = [j for j in jobs if j[1] == 2][::2] if SMOKE else jobs      # the smoke output of J1c has fold 2 only
 run_jobs("ants.py", [["arm", "--arm", a, "--fold", f, "--seed", 0] for a, f in jobs if not (OUT / f"scores_{a}_f{f}_s0.csv").exists()], OUT)
@@ -112,7 +134,7 @@ files = list(OUT.glob("scores_*.csv")) + [p for a in ("shiftcolony", "random") f
 print(R.groupby(["arm", "site"])[["P1", "P2"]].mean().groupby("arm").mean().round(4).to_string())""")])
 
 # ------------------------------------------------------------------ J5
-CHOICE = 'CH = find("j4_choice.json", "J4d"); Q = json.loads((CH / "j4_choice.json").read_text()); use = {k: v for k, v in Q["chains"].items()}; (OUT / "chains.json").write_text(json.dumps(use)); print("training chains:", Q["arm"], "| step for thin slices:", Q["mm"])\nC.update(mm=Q["mm"], chains=str(OUT / "chains.json"), it=dict(u1=30, u2=30, u3=30) if SMOKE else dict(u1=4000, u2=10000, u3=8000)); os.environ["J_CFG"] = json.dumps(C)\n'
+CHOICE = 'CH = find("j4_choice.json", "J4d"); Q = json.loads((CH / "j4_choice.json").read_text()); use = {k: v for k, v in Q["chains"].items()}; (OUT / "chains.json").write_text(json.dumps(use)); print("training chains:", Q["arm"], "| settings:", net_settings(Q))\nC.update(net_settings(Q), chains=str(OUT / "chains.json"), it=dict(u1=30, u2=30, u3=30) if SMOKE else dict(u1=4000, u2=10000, u3=8000)); os.environ["J_CFG"] = json.dumps(C)\n'
 def j5(name, part, sites): save(name, [head(f"J5 final system, part {part}: hide {', '.join(sites)}", "Each run hides one hospital and trains U1, U2 and U3 on the other five, with the chains that J4d chose. **Rules: log entry F31.** The rule is applied in J5c.", "**J4d**.", "smoke 10 min; full about 3-4 h."), GPU, *NETS,
   setup(f"j5_out_{part}", extra=CHOICE), DATA,
   ("code", f"""
@@ -161,14 +183,14 @@ nn("j5d_nnunet_fold1.ipynb", 1); nn("j5e_nnunet_fold2.ipynb", 2)
 
 # ------------------------------------------------------------------ J6
 save("j6a_train_final.ipynb", [head("J6a: train the final system on all six hospitals", "One U1, U2 and U3 on all 116 scans, with the frozen settings. No score is printed. **Rules: log entry F32.**", "**J4d**.", "smoke 5 min; full about 1.5 h."), GPU, *NETS, setup("j6a_out", extra=CHOICE), DATA,
-  ("code", 'run_jobs("wnet.py", [["train", "--stage", u, "--hide", "none"] for u in ("u2", "u3", "u1") if not (OUT / f"{u}_final.pt").exists()], OUT); (OUT / "final.json").write_text(json.dumps(dict(mm=Q["mm"], arm=Q["arm"]))); print(sorted(p.name for p in OUT.glob("*.pt")))')])
+  ("code", 'run_jobs("wnet.py", [["train", "--stage", u, "--hide", "none"] for u in ("u2", "u3", "u1") if not (OUT / f"{u}_final.pt").exists()], OUT); (OUT / "final.json").write_text(json.dumps(dict(net_settings(Q), arm=Q["arm"]))); print(sorted(p.name for p in OUT.glob("*.pt")))')])
 save("j6b_nnunet_final.ipynb", [head("J6b: train nnU-Net on all six hospitals", "The opponent of the final test. It keeps the trained model for J6c. A stopped run starts from zero.", "none.", "smoke 20 min; full about 6-7 h."), GPU, src("jobs.py"), src("jdata.py"), src("nnunet_run.py"), setup("j6b_out"), DATA,
   ("code", 'from nnunet_run import NN\nif not (OUT / "done.json").exists():\n    N = NN(OUT, 610, 1 if SMOKE else 100); N.train(T); [p.unlink() for p in (OUT / "nnunet").rglob("checkpoint_best.pth")]; (OUT / "done.json").write_text(json.dumps(dict(scans=len(T))))\nprint([str(p) for p in OUT.rglob("checkpoint_final.pth")])')])
 save("j6c_final_test.ipynb", [head("J6c: the final test on Prostate158 (run ONCE)", "158 exams that no step of this project has used. **Rules: log entry F32.**\n\n- `SMOKE = True` uses six-hospital scans in place of Prostate158, to check the code. Its numbers mean nothing.\n- Before the real run: write in `journal/LOG.md` that everything is frozen, then set `SMOKE = False` and `FROZEN = True`.", "**J5c**, **J6a** and **J6b**.", "smoke 15 min; full about 1-1.5 h."), GPU, *NETS, src("tune.py"), src("nnunet_run.py"),
   setup("j6c_out", extra="""FROZEN = False           # set True only after the freeze is written in the log
 assert SMOKE or FROZEN, "Freeze everything and log it first, then set FROZEN = True"
 MOD, NND, TUN = find("final.json", "J6a"), find("done.json", "J6b"), json.loads((find("j5_choice.json", "J5c") / "j5_choice.json").read_text())
-C.update(mm=json.loads((MOD / "final.json").read_text())["mm"]); os.environ["J_CFG"] = json.dumps(C)"""), DATA,
+C.update(net_settings(json.loads((MOD / "final.json").read_text()))); os.environ["J_CFG"] = json.dumps(C)"""), DATA,
   ("code", MAIN + """
 import wnet
 from tune import final_mask
@@ -188,7 +210,7 @@ if SMOKE: print("SMOKE RUN: these are not Prostate158 scans and the numbers mean
 else: c = compare(ours[ours.method == MAIN], nnu); print("ours - nnU-Net (P2):", line(c)); print("Rule J6 (F32):", verdict(c["lo"] > 0))""")])
 
 # ------------------------------------------------------------------ J7
-save("j7_report.ipynb", [head("J7: tables and figures for the paper", "Collects every score file it finds and writes the tables (CSV and LaTeX) and two figures. It can run at any time and shows what is ready.", "**J1 run 3**, **J1 run 4**, **J1c**, **J4d**, **J4e**, **J5c**, **J5d**, **J5e**, **J6c**: whatever is finished.", "a few minutes.", "None"), CPU, src("jobs.py"), src("jdata.py"), setup("j7_out", False),
+save("j7_report.ipynb", [head("J7: tables and figures for the paper", "Collects every score file it finds and writes the tables (CSV and LaTeX) and two figures. It can run at any time and shows what is ready.", "**J1 run 3**, **J1 run 4**, **J1d**, **J4d**, **J4e**, **J5c**, **J5d**, **J5e**, **J6c**: whatever is finished.", "a few minutes.", "None"), CPU, src("jobs.py"), src("jdata.py"), setup("j7_out", False),
   ("code", MAIN + """
 import matplotlib.pyplot as plt
 pd.set_option("display.width", 220); KEYS = ["P1", "P2", "hd95", "false_slices", "missed_slices"]

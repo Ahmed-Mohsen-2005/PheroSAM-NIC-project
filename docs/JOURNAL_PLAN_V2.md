@@ -262,17 +262,18 @@ Arm 6 against arm 5 tests our equations. Arm 6 against arm 2 tests whether searc
 
 ## 11. Kaggle notebooks and GPU time
 
-All notebooks are in `journal/notebooks/`. No session should need more than about 7 hours (estimate); Kaggle's limit is 12. Exact rules: log entries F29-F32.
+All notebooks are in `journal/notebooks/`. No session should need more than about 7 hours (estimate); Kaggle's limit is 12. Exact rules: log entries F29-F32 and F35. J1c and the first J4a are done (F33, F34).
 
 | # | Notebook | Content | Add as Input | Accelerator | Kaggle hours |
 |---|---|---|---|---|---|
 | – | `j0`, `j1` | **done** | – | – | measured: W-Net 2.4, nnU-Net 5 |
 | 1 | `j1c_thickness` | reads thin slices with a step; picks the base models | J1 run 3 | T4 x2 | ~2.5 |
-| 2 | `j4a_specialists` | nine small judges for the ants | J1c | T4 x2 | ~1 |
-| 3 | `j4b_ants_seed0` | six arms, three folds, seed 0 | J1c, J4a | T4 x2 | ~4-6 |
-| 4 | `j4c_ants_seed1` | the same with seed 1 | J1c, J4a | T4 x2 | ~4-6 |
-| 5 | `j4d_decision` | **do the ants win?** Chooses the chains for J5 | J1c, J4b, J4c | None | minutes |
-| 6 | `j4e_ablations` | only if J4 passes | J1c, J4a, J4b | T4 x2 | ~5-7 |
+| 1b | `j1d_mirror` | corrects the mirror direction (F35); from here on J4 uses J1d as input, whichever wins | J1c | T4 x2 | ~2.5 |
+| 2 | `j4a_specialists` | nine small judges for the ants; **run again if J1d is adopted** | J1d | T4 x2 | 0.5 (measured) |
+| 3 | `j4b_ants_seed0` | six arms, three folds, seed 0 | J1d, J4a | T4 x2 | ~4-6 |
+| 4 | `j4c_ants_seed1` | the same with seed 1 | J1d, J4a | T4 x2 | ~4-6 |
+| 5 | `j4d_decision` | **do the ants win?** Chooses the chains for J5 | J1d, J4b, J4c | None | minutes |
+| 6 | `j4e_ablations` | only if J4 passes | J1d, J4a, J4b | T4 x2 | ~5-7 |
 | 7 | `j5a_final_part1` | final system: hide RUNMC, BMC, I2CVB | J4d | T4 x2 | ~3-4 |
 | 8 | `j5b_final_part2` | final system: hide UCL, BIDMC, HK | J4d | T4 x2 | ~3-4 |
 | 9 | `j5c_decision` | **do we reach 0.90?** Fusion tuning | J4d, J5a, J5b | T4 x2 | ~1 |

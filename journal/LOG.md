@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F35.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F36.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -151,3 +151,19 @@ Mean over the three folds, 16 training scans per fold, strongest version of each
 - **a and b have almost the same mean Dice** in every row (they differ only in the seed). Most visible differences are between 2.5D and 3D. Agreement scan by scan was not measured.
 - The two strongest changes, bias field and contrast, already exist in a weaker form in the normal training changes. This may leave the ants little to add. J4 tests it; the F30 rule is unchanged.
 - **Next:** J4b in smoke mode, then in full.
+
+## Entry F35 · 25 December 2026 · rule for J1d, the mirror direction (written before running)
+
+**Why.** The scans are stored sideways: the rectum is on the right of the picture. The random mirror (training) and the mirrored second prediction (test) flip left and right in the picture, which is **front and back** in the body. The intended mirror is left and right in the body, so it must flip the picture up and down. Checked in `wnet.py` (`theta`, `flip_avg`) and on the J0 picture. All W-Net runs so far (J1, J1c, J4a) have the front-back mirror. Their results are valid, because training and testing used the same one.
+
+**What changes.** Only the mirror axis, in training and in the mirrored prediction. Same seeds, same order of random numbers, same steps, slice step on (F33). All nine networks are trained again, on the three folds.
+
+**Rule: adopt J1d if both hold** (hospital means over all 116 scans, main output, J1d - J1c):
+- (a) P2 does not fall: difference >= 0;
+- (b) P1 falls by no more than 0.005.
+
+Otherwise keep J1c. The bar is low on purpose: the correct mirror is the natural choice, so it only must not be worse. **We may write "the correct mirror improves Dice" only if** the 95 % bootstrap interval of the paired P2 difference is above 0.
+
+**Consequences.** If adopted, J4a is trained again (its judges used the old mirror) before J4b. If not, J4a stays valid. The rules F30-F32 do not change. J4b does not start in full mode before this result.
+
+**Limits, to disclose:** one seed, and a third training round on the same 116 scans (J1, J1c, J1d). nnU-Net's own recipe mirrors on more than one axis, so a large gain is not expected.

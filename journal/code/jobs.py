@@ -8,11 +8,15 @@ def hours(): return (time.time() - T0) / 3600
 
 def find(name, hint):
     """Folder of an earlier output that contains the file `name`."""
-    ps = sorted(IN.rglob(name), key=lambda p: ("smoke" in p.parts[-2] or "smoke" in p.parts[-3], str(p))) if IN.exists() else []      # full runs before smoke runs
+    ps = sorted(IN.rglob(name), key=lambda p: ("smoke" in p.parts[-2] or "smoke" in p.parts[-3], "j1d_out" not in str(p), str(p))) if IN.exists() else []      # full runs before smoke runs, J1d before J1c
     assert ps, f"'{name}' not found. Add Input > Notebooks > {hint}, then run again."
     p = ps[0]
     if "smoke" in p.parts[-2] or "smoke" in p.parts[-3]: print(f"WARNING: {p} comes from a SMOKE run. Fine for a smoke test, wrong for a full run.")
     return p.parent
+
+def net_settings(d):
+    """The two network settings that J1c and J1d decided: slice step and mirror."""
+    return dict(mm=d["mm"], flip=d.get("flip", "x"))
 
 def resume(out):
     """Copy the finished parts of an earlier, stopped run of the same notebook."""

@@ -1,7 +1,7 @@
 """W-Net: U1 finds the prostate on the whole slice; U2 (2.5D) and U3 (3D) redraw it on an enlarged crop.
    python wnet.py train --stage u1|u2|u3 --fold 0|1|2        python wnet.py test --fold 0|1|2
    Instead of --fold: --hide RUNMC (train on the other five hospitals) or --hide none (train on all six).
-   With the default settings this file behaves exactly as in J1. New options: mm (J1c), chains (J4-J6)."""
+   With the default settings this file behaves exactly as in J1. New options: mm (J1c), flip (J1d), chains (J4-J6)."""
 import argparse, json, os, time
 from pathlib import Path
 import numpy as np, pandas as pd, torch, torch.nn as nn, torch.nn.functional as F
@@ -9,7 +9,7 @@ from jdata import CACHE, FOLDS, SITES, load_case, resize, score
 
 CFG = dict(ctx=5, size=256, size3=160, depth3=16, ch=[32, 64, 128, 256, 320, 320], ch3=[32, 64, 128, 256, 320], lr=1e-3,
            it=dict(u1=4000, u2=8000, u3=6000), bs=dict(u1=16, u2=16, u3=2), margin=1.5, out="./j1_out", smoke=False,
-           mm=False, chains=None)      # mm: read thin slices with a step (F29). chains: file with the training chains of each run
+           mm=False, flip="x", chains=None)      # mm: read thin slices with a step (F29). flip: "x" = front-back mirror (J1, J1c), "y" = left-right mirror (J1d, F35). chains: file with the training chains of each run
 CFG.update(json.loads(os.environ.get("J_CFG", "{}")))
 def step_of(sz): return np.maximum(1, (3.5 / np.asarray(sz) + .5).astype(int)) if CFG["mm"] else np.ones_like(np.asarray(sz), dtype=int)   # slices to jump: about 3-4.4 mm
 OUT = Path(CFG["out"]); DEV = "cuda" if torch.cuda.is_available() else "cpu"; AMP = DEV == "cuda"
@@ -59,9 +59,10 @@ def theta(c, rng, aug):
     """Affine matrices for crops c = (B, 3), optionally with random zoom, turn, shift and mirror."""
     B = len(c); z = np.exp(rng.uniform(-.25, .25, B)) if aug else np.ones(B); a = rng.uniform(-.35, .35, B) * (rng.random(B) < .5) if aug else np.zeros(B)
     sh = rng.uniform(-.15, .15, (B, 2)) if aug else np.zeros((B, 2)); fl = np.where(rng.random(B) < .5, -1, 1) if aug else np.ones(B)
+    fx, fy = (fl, 1) if CFG["flip"] == "x" else (1, fl)                  # the scans are stored sideways: picture up-down = body left-right
     h = c[:, 2] * z; t = np.zeros((B, 2, 3), np.float32)
-    t[:, 0, 0], t[:, 0, 1], t[:, 0, 2] = h * np.cos(a) * fl, -h * np.sin(a), c[:, 0] + sh[:, 0] * h
-    t[:, 1, 0], t[:, 1, 1], t[:, 1, 2] = h * np.sin(a) * fl, h * np.cos(a), c[:, 1] + sh[:, 1] * h
+    t[:, 0, 0], t[:, 0, 1], t[:, 0, 2] = h * np.cos(a) * fx, -h * np.sin(a) * fy, c[:, 0] + sh[:, 0] * h
+    t[:, 1, 0], t[:, 1, 1], t[:, 1, 2] = h * np.sin(a) * fx, h * np.cos(a) * fy, c[:, 1] + sh[:, 1] * h
     return torch.from_numpy(t).to(DEV)
 
 def warp(v, th, size, mode="bilinear", pad="border"):
@@ -161,8 +162,8 @@ def decode(q):
     return biggest(m)
 
 def flip_avg(net, x):
-    f = lambda v: torch.sigmoid(net(v).float())
-    with torch.autocast("cuda", torch.float16, enabled=AMP): return (f(x) + f(x.flip(-1)).flip(-1)) / 2
+    f = lambda v: torch.sigmoid(net(v).float()); d = -1 if CFG["flip"] == "x" else -2
+    with torch.autocast("cuda", torch.float16, enabled=AMP): return (f(x) + f(x.flip(d)).flip(d)) / 2
 
 def back(p, th, size):
     """Put a crop back into the full slice (0 outside the crop)."""
