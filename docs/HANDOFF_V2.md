@@ -15,7 +15,7 @@
 - A new, larger journal paper has started. The plan is approved: `docs/JOURNAL_PLAN_V2.md`.
 - **Update, 25 December: J0, J1 and J3 passed** (P1 0.884, P2 0.863; entry F28 in `journal/LOG.md`). The steps below and sections 8 to 10 were written before these runs.
 
-**Next: run J1c in smoke mode, then in full** (rule F29; order and inputs in section 11 of the plan).
+**J1c passed and is adopted** (P1 0.895, P2 0.873; F33). **Next: run J4a in smoke mode, then in full** (rules F30; order and inputs in section 11 of the plan). Attach the scans as a Kaggle dataset: Google Drive blocks the download.
 
 **Done (the original steps)**
 1. Use branch `V2`. The J0 and J1 pass rules are in `journal/LOG.md`, pushed before any run.
@@ -88,7 +88,7 @@ Remote: `origin`. **The journal paper lives on `V2`; everything older lives on t
 
 ### A note on the logs
 
-F26 and F27 were also added to `fixes/FIXES_LOG.md` on one computer, but not committed on `fixes`. The copy in `journal/LOG.md` is the one to use. Write new journal entries there, starting at F33.
+F26 and F27 were also added to `fixes/FIXES_LOG.md` on one computer, but not committed on `fixes`. The copy in `journal/LOG.md` is the one to use. Write new journal entries there, starting at F34.
 
 `new_paper/README.md` is a stray old copy; the real one is `new_paper/paper/README.md`. Leave it out of commits.
 

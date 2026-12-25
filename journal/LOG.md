@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F33.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F34.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -109,3 +109,24 @@ Mean of the 12 best chains on 30 artificial problems, 240 tests each: random 0.6
 - Prostate158, 158 exams, **once**, after everything above is frozen and logged. The notebook refuses to run until `FROZEN = True`. Its smoke mode uses RUNMC scans, never Prostate158.
 - **J6 passes if** ours − nnU-Net in P2 has a 95 % bootstrap interval above 0. The result is reported whatever it is.
 - To disclose: the old E1 pipeline was run on Prostate158 once.
+
+## Entry F33 · 25 December 2026 · result of J1c (rule F29)
+
+File: `journal/output/j1c-full.ipynb` (`SMOKE = False`, J1 run 3 as input, scans from a private Kaggle dataset because Google Drive blocked the download). All 12 jobs finished; 2.4 h.
+
+**ADOPT J1c. Both parts of the rule hold.**
+- (a) P1 on the I2CVB + BIDMC scans: **+0.0387 [+0.0228, +0.0567]**, better on 26 of 31 scans (rule: at least +0.01, interval above 0).
+- (b) P2, mean of the other four hospitals: **-0.0007** (rule: no worse than -0.01).
+
+| Main output | RUNMC | BMC | I2CVB | UCL | BIDMC | HK | Mean |
+|---|---|---|---|---|---|---|---|
+| P1, J1 | 0.921 | 0.918 | 0.800 | 0.899 | 0.854 | 0.912 | 0.884 |
+| **P1, J1c** | 0.923 | 0.919 | **0.858** | 0.899 | 0.862 | 0.906 | **0.895** |
+| P2, J1 | 0.914 | 0.868 | 0.757 | 0.895 | 0.854 | 0.888 | 0.863 |
+| **P2, J1c** | 0.917 | 0.869 | **0.814** | 0.896 | 0.859 | 0.880 | **0.873** |
+
+- Most of the gain is in I2CVB (P1 +0.058). BIDMC gains little (+0.008). HK loses a little (-0.006 in P1, -0.008 in P2).
+- I2CVB now misses fewer slices (2.0 to 0.6 per scan) but adds more false ones (5.7 to 7.4).
+- **Limits:** one seed. The idea came from J1's results on these hospitals, so this is a development result, not a test (see F29).
+- **Mirror direction, noted and left unchanged:** the scans are stored sideways, so the training and test-time mirror swaps front and back, not left and right. It is the same in every J4 arm.
+- **Next:** J4a, starting from the J1c models.
