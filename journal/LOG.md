@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F34.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F35.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -130,3 +130,24 @@ File: `journal/output/j1c-full.ipynb` (`SMOKE = False`, J1 run 3 as input, scans
 - **Limits:** one seed. The idea came from J1's results on these hospitals, so this is a development result, not a test (see F29).
 - **Mirror direction, noted and left unchanged:** the scans are stored sideways, so the training and test-time mirror swaps front and back, not left and right. It is the same in every J4 arm.
 - **Next:** J4a, starting from the J1c models.
+
+## Entry F34 · 25 December 2026 · J4a, the nine specialists (rules F30; J4a has no pass rule)
+
+File: `journal/output/j4a-specialist-runned.ipynb` (`SMOKE = False`, full J1c run and the scans dataset as inputs). All 9 trainings finished in 29 min (0.5 h).
+
+Mean over the three folds, 16 training scans per fold, strongest version of each change. a and b are 2.5D, c is 3D.
+
+| Change | a | b | c | Best | Regret |
+|---|---|---|---|---|---|
+| none | 0.831 | 0.831 | 0.812 | 0.853 | 0.028 |
+| bias field | 0.753 | 0.757 | 0.710 | 0.794 | 0.054 |
+| contrast curve | 0.769 | 0.767 | 0.789 | 0.832 | **0.056** |
+| bright coil | 0.795 | 0.800 | 0.802 | 0.840 | 0.041 |
+| random chains (10 per fold) | 0.791 | 0.789 | 0.759 | 0.820 | 0.041 |
+| blur, thicker slices, low resolution | 0.810-0.823 | 0.809-0.825 | 0.799-0.813 | 0.834-0.845 | 0.024-0.027 |
+
+- **Usable:** the judges work on unchanged scans, and regret differs between changes, so the ants have a signal.
+- **The signal is small:** regret is already 0.028 with no change, and the largest single change gives 0.056. Blur, thicker slices and low resolution are not above the no-change level.
+- **a and b have almost the same mean Dice** in every row (they differ only in the seed). Most visible differences are between 2.5D and 3D. Agreement scan by scan was not measured.
+- The two strongest changes, bias field and contrast, already exist in a weaker form in the normal training changes. This may leave the ants little to add. J4 tests it; the F30 rule is unchanged.
+- **Next:** J4b in smoke mode, then in full.
