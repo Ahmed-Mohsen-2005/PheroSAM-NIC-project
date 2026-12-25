@@ -15,7 +15,7 @@
 - A new, larger journal paper has started. The plan is approved: `docs/JOURNAL_PLAN_V2.md`.
 - **Update, 25 December: J0, J1 and J3 passed** (P1 0.884, P2 0.863; entry F28 in `journal/LOG.md`). The steps below and sections 8 to 10 were written before these runs.
 
-**Next: settle the open J4 details (section 10, item 5), log the J4 rule, then build J4.**
+**Next: run J1c in smoke mode, then in full** (rule F29; order and inputs in section 11 of the plan).
 
 **Done (the original steps)**
 1. Use branch `V2`. The J0 and J1 pass rules are in `journal/LOG.md`, pushed before any run.
@@ -88,7 +88,7 @@ Remote: `origin`. **The journal paper lives on `V2`; everything older lives on t
 
 ### A note on the logs
 
-F26 and F27 were also added to `fixes/FIXES_LOG.md` on one computer, but not committed on `fixes`. The copy in `journal/LOG.md` is the one to use. Write new journal entries there, starting at F29.
+F26 and F27 were also added to `fixes/FIXES_LOG.md` on one computer, but not committed on `fixes`. The copy in `journal/LOG.md` is the one to use. Write new journal entries there, starting at F33.
 
 `new_paper/README.md` is a stray old copy; the real one is `new_paper/paper/README.md`. Leave it out of commits.
 
@@ -283,7 +283,7 @@ Sources disagree on Kaggle's session limit (9 or 12 hours). Check it in the acco
 | Real data, a GPU, real speed, real memory use | worked on T4 x2; nnU-Net training took 4.78 h (F28) |
 | Resuming a half-finished run | **never tested** |
 | W-Net quality on real scans | P1 0.884, P2 0.863 (F28) |
-| ShiftColony, F_w tuning, J4–J7 | **not written** |
+| ShiftColony, fusion tuning, J1c, J4–J7 | built; tested on tiny fake scans only, never on real data or a GPU |
 
 ## 10. Open items
 

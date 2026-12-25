@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F29.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F33.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -26,21 +26,86 @@ New journal project (`docs/JOURNAL_PLAN_V2.md`). The six hospitals are now devel
 - **J3 passes if:** main output − U1 ≥ +0.01 in P2 (scan mean), 95 % paired bootstrap interval above 0.
 - Training length is fixed and the last averaged weights are used. Nothing is chosen on hidden hospitals. A re-run with changed settings needs a new entry.
 
-## Entry F28 · 25 December 2026 · results of J0 and J1 against the F27 rules
+## Entry F28 · 25 December 2026 · results of J0 and J1 (rules F27)
 
-Files: `journal/output/` (`j0-v2`, `j1-run-1` to `j1-run-4`). Runs 1 and 2 were smoke tests. Runs 3 (W-Net, 3 folds) and 4 (nnU-Net, fold 0) are the full runs. `jdata.py` and `wnet.py` in run 3 are identical to `journal/code/`.
-- **J0: PASSED.** 116 scans, no empty label, no identical file, highest similarity between two scans 0.67 (limit 0.95), metric tests pass, same orientation in the six example pictures. Slice rule: Mamba-Sea "skip[s] 2D slices that do not contain any prostate regions during testing" and computes Dice on the 3D volume, so **P1 matches it**. SAML keeps only prostate slices; it does not say whether Dice is per scan or per slice.
-- **J1 (a): PASSED.** P1 hospital mean 0.884 (rule 0.87). P2 hospital mean 0.863.
-- **J1 (b): PASSED, worked out by hand.** Fold 0, P2: W-Net 0.884, nnU-Net 0.859 (+0.025). Run 4 did not have run 3's output as input, so the notebook did not print this rule. No interval was computed.
-- **J3: PASSED.** W-Net - U1 in P2: +0.0232 [+0.0161, +0.0307], better on 98 of 116. By hospital: BIDMC +0.075, BMC +0.027, RUNMC +0.020, UCL +0.019, HK +0.018, **I2CVB -0.004**.
+Runs: `journal/output/` (j0-v2, j1-run-1 to 4). Only `SMOKE` and `PART` were changed. No errors. One training seed.
 
-| Main output | RUNMC | BMC | I2CVB | UCL | BIDMC | HK | mean |
+**J0: PASSED.** 116 scans, no bad label, no identical file. The most similar pair scores 0.67 and shows different patients. All hospitals face the same way. Slice rule confirmed in the Mamba-Sea paper: test slices without prostate are skipped, and Dice is per 3D scan. SAML also keeps only prostate slices, but does not say how Dice is computed.
+
+**J1: PASSED.**
+
+| Rule | Result | |
+|---|---|---|
+| (a) P1 hospital mean ≥ 0.87 | **0.884** | passed |
+| (b) fold 0, P2: W-Net ≥ nnU-Net − 0.01 | 0.884 vs 0.859 | passed |
+| J3: main − U1 ≥ +0.01 in P2 | +0.0232 [+0.0161, +0.0307], better on 98 of 116 | passed |
+
+| Main output | RUNMC | BMC | I2CVB | UCL | BIDMC | HK | Mean |
 |---|---|---|---|---|---|---|---|
-| P1 | 0.921 | 0.918 | 0.800 | 0.899 | 0.854 | 0.912 | 0.884 |
-| P2 | 0.914 | 0.868 | 0.757 | 0.895 | 0.854 | 0.888 | 0.863 |
-| False slices per scan | 1.1 | 4.2 | 5.7 | 0.5 | 0.2 | 2.2 | 2.3 |
-| Missed slices per scan | 0.3 | 0.1 | 2.0 | 0.9 | 4.3 | 0.1 | 1.3 |
+| P1 | 0.921 | 0.918 | **0.800** | 0.899 | **0.854** | 0.912 | **0.884** |
+| P2 | 0.914 | 0.868 | 0.757 | 0.895 | 0.854 | 0.888 | **0.863** |
+| False slices | 1.1 | 4.2 | 5.7 | 0.5 | 0.2 | 2.2 | 2.3 |
+| Missed slices | 0.3 | 0.1 | 2.0 | 0.9 | 4.3 | 0.1 | 1.3 |
 
-- **Limits:** one seed; nnU-Net on one fold only, 2D, 100 epochs. The W-Net also samples hospitals equally and keeps the largest 3D piece; the nnU-Net run does neither. So (b) supports "good enough to build on", not "better than nnU-Net".
-- **Correction:** SAML's own table gives an average of 0.8767. The plan's 0.8716 is DCA-Net's quote of it.
-- **Next:** settle the open J4 details and log the J4 rule before building J4.
+- **Measured time:** nine W-Net trainings = 4.2 GPU-hours; one nnU-Net = 4.78 h.
+- **Published (Mamba-Sea, trains on five hospitals):** 0.9002. Its I2CVB is 0.844. Ours trains on four.
+- **Limits:** rule (b) is one fold and one seed. Per-scan files were not pushed, so failures were not studied scan by scan.
+- **Second review of the same outputs (25 December, merged from a parallel entry):** run 4 did not have run 3 as input, so rule (b) was worked out by hand from the two tables, without an interval. Gain of the main output over U1 in P2 by hospital: BIDMC +0.075, BMC +0.027, RUNMC +0.020, UCL +0.019, HK +0.018, **I2CVB -0.004**. The W-Net samples hospitals equally and keeps the largest 3D piece; the nnU-Net run does neither, so (b) does not show that the W-Net is better than nnU-Net. SAML's own table gives an average of 0.8767; the plan's 0.8716 is DCA-Net's quote of it.
+
+**A design weakness found after the run (hypothesis, not tested).** The networks count slices, not millimetres. U3 sees 16 slices: 48-58 mm in four hospitals, but 35 mm in BIDMC (2.2 mm slices) and 20 mm in I2CVB (1.25 mm slices), where the gland is about 48 and 31 mm long. These two are exactly the weakest hospitals. It cannot be the whole cause: 2D nnU-Net is also weak on BIDMC (0.828), and Mamba-Sea's two lowest domains are its third (I2CVB) and fifth.
+
+## Entry F29 · 25 December 2026 · rule for J1c, the slice-thickness fix (written before running)
+
+- **Change (only one):** scans with thin slices are read with a step, step = max(1, round(3.5 mm / slice thickness)). It is 3 for I2CVB, 2 for BIDMC and 1 for the usual spacing of the other four. U1, U2 and U3 then see neighbours 3-4.4 mm apart everywhere. At test time every slice is still predicted. Same folds, seeds, training length and decoder as J1.
+- **Adopt J1c if both hold** (main output, J1c − J1 run 3, same scans): (a) P1 on the I2CVB + BIDMC scans rises by ≥ 0.01, 95 % bootstrap interval above 0; (b) P2, hospital mean of the other four, falls by no more than 0.01.
+- Otherwise J1's models stay the base. The notebook copies the winner to `j1c_out/base/`, and J4 starts from it.
+- **Disclosure:** the idea came from looking at J1's results on hidden hospitals, so this is a development choice, not a test.
+
+## Entry F30 · 25 December 2026 · rules for J4, ShiftColony (written before running)
+
+**Shared by all arms:** the base U1 (never changed), and U2 / U3 fine-tuned from the base for 1500 / 1200 steps at a peak learning rate of 3e-4. Seeds 0 and 1, all three folds. Half of each batch gets the normal J1 changes, half gets a chain.
+
+**Specialists:** pairs of hospitals = the three folds. For each pair: two 2.5D models (different seeds, 2500 steps) and one 3D model (2000 steps), at 160 × 160, without any rough mask. When fold f is hidden, scans of pair g are judged by specialists of the third pair. No hidden hospital enters a search.
+
+**Search sample:** 4 fixed scans per training hospital (16 per fold), cropped with the true box (training hospitals only), at most 16 slices.
+
+**Chains:** 1-5 different changes out of 10, each at 3 strengths (7.8 million ordered chains).
+
+**Budget:** 240 chains in round 1 and 120 in round 2, the same for every search. Each round adds its best 12 to the archive (24 in total). Between the rounds the specialists are fine-tuned on the archive for 300 steps.
+
+| Arm | Reward | Search |
+|---|---|---|
+| `none` | – | only the normal changes |
+| `random` | – | a **fresh** random chain every time (stronger than a fixed random list) |
+| `tpe`, `ga` | solvable regret, R − SE | Bayesian (Optuna TPE), genetic |
+| `mmas` | damage = 1 − mean Dice | one standard max-min colony |
+| `shiftcolony` | regret per failure type, R_c − SE | three colonies, repulsion, partial reset |
+
+**Exact definitions, fixed here:** 1 − Dice splits exactly into three errors (extra slices, missed slices, boundary). R_c = mean over models of error c − error c of the best model, so R_1 + R_2 + R_3 = R. ρ = 0.5, α = β = γ = 1, τ in [0.05, 1], 24 ants per iteration, each colony deposits with its best 3 of the iteration and its best so far. Reset share δ = part of the archive whose R_low fell below half.
+
+**J4 passes if** (P2 per scan, averaged over the two seeds) shiftcolony − random **≥ +0.01**, 95 % bootstrap interval above 0, and better in at least 4 of 6 hospitals.
+**J5 then uses:** shiftcolony's archives if J4 passes; otherwise random chains if random − none has an interval above 0; otherwise no chains.
+Ablations (`j4e`) run only if J4 passes. They explain the result and change no decision.
+
+**Amendment 1 to F30, 25 December 2026, before any J4 run.** While testing the code on artificial search problems (no MRI scan, no Dice), the first ant version was barely better than random chains. Changes, for **both** ant arms (`mmas` and `shiftcolony`) and their ablations:
+- half of the ants edit their colony's best chain (replace, insert, remove or swap one step), the others build from pheromone;
+- τ in [0.01, 1] instead of [0.05, 1];
+- a colony learns only from its own ants.
+
+Mean of the 12 best chains on 30 artificial problems, 240 tests each: random 0.62, genetic 0.70, TPE 0.62 (8 problems), one colony 0.67 → 0.79. Three colonies with three goals (mean of each colony's 4 best): random 0.77, colonies 0.78 → 0.81 (final code). These problems were written by us, with interactions between neighbouring steps, which suits ants. So this is a code and settings check, not evidence. Repulsion made no clear difference there; ablation `no_repulsion` will decide whether we may claim it.
+
+## Entry F31 · 25 December 2026 · rules for J5, the full system (written before running)
+
+- Six runs, each hides one hospital and trains U1, U2, U3 on the other five (4000 / 10000 / 8000 steps, chains from the start in all three). A hidden hospital uses the archive of its own fold, whose colony never saw it.
+- **J5 passes if** the main output (average of U2 and U3, exact decoder) reaches hospital mean **P1 ≥ 0.90 and P2 ≥ 0.88**.
+- **Secondary: fusion tuning.** 8 numbers (weights of U1, U2, U3, slope, shift, smoothing along the scan, volume scale, end-slice limit), tuned on the other five hospitals by GSK, DE and random search with 900 evaluations each. GSK and DE accept a change only if its gain is above its standard error. The method with the best score on the **tuning** hospitals is used. It enters J6 only if tuned − main has an interval above 0 in P2.
+- **Known weakness of the tuning:** the models that made the tuning maps had seen the tested hospital in training. So its result here is optimistic, and only J6 tests it cleanly.
+- **MedSAM is left out of the final method.** This saves GPU time and keeps the result free of MedSAM's earlier contact with all six hospitals.
+- nnU-Net on folds 1 and 2 completes the three-fold baseline. It is compared with our **three-fold** result, not with J5.
+
+## Entry F32 · 25 December 2026 · rules for J6, the final test (written before running)
+
+- Train once on all six hospitals (same lengths as J5, all archives). nnU-Net 2D DA5, 100 epochs, on the same scans.
+- Prostate158, 158 exams, **once**, after everything above is frozen and logged. The notebook refuses to run until `FROZEN = True`. Its smoke mode uses RUNMC scans, never Prostate158.
+- **J6 passes if** ours − nnU-Net in P2 has a 95 % bootstrap interval above 0. The result is reported whatever it is.
+- To disclose: the old E1 pipeline was run on Prostate158 once.
