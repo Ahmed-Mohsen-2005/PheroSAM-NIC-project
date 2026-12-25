@@ -52,20 +52,20 @@ def resize(vol, size, order):
     if vol.shape[1:] == tuple(size): return vol.astype(np.float32)
     return np.stack([rs(s.astype(np.float32), size, order=order, preserve_range=True, anti_aliasing=False) for s in vol])
 
-def build_cache():
+def build_cache(cases=None, folder=CACHE):
     """All slices of all scans in two arrays (X: images, Y: labels) plus one table (first slice, number of slices)."""
-    CACHE.mkdir(parents=True, exist_ok=True)
-    if (CACHE / "index.csv").exists(): return pd.read_csv(CACHE / "index.csv")
+    folder.mkdir(parents=True, exist_ok=True)
+    if (folder / "index.csv").exists(): return pd.read_csv(folder / "index.csv")
     X, Y, rows, first = [], [], [], 0
-    for r in get_cases().itertuples():
+    for r in (get_cases() if cases is None else cases).itertuples():
         img, seg, sp, ax = load_case(r)
         lo, hi = np.percentile(img[img > 0] if (img > 0).any() else img, [0.5, 99.5]); img = np.clip(img, lo, hi)
         img = (img - img.mean()) / (img.std() + 1e-6)
         X.append(resize(img, (SIDE, SIDE), 1).astype(np.float16)); Y.append((resize(seg, (SIDE, SIDE), 0) > 0.5).astype(np.uint8))
         rows.append(dict(site=r.site, case=r.case, first=first, n=len(img), H=img.shape[1], W=img.shape[2], sz=sp[0], sy=sp[1], sx=sp[2], ax=ax, img=r.img, seg=r.seg))
         first += len(img)
-    np.save(CACHE / "X.npy", np.concatenate(X)); np.save(CACHE / "Y.npy", np.concatenate(Y))
-    T = pd.DataFrame(rows); T.to_csv(CACHE / "index.csv", index=False); return T
+    np.save(folder / "X.npy", np.concatenate(X)); np.save(folder / "Y.npy", np.concatenate(Y))
+    T = pd.DataFrame(rows); T.to_csv(folder / "index.csv", index=False); return T
 
 def dice(a, b):
     s = a.sum() + b.sum(); return 1.0 if s == 0 else float(2.0 * (a & b).sum() / s)
@@ -90,3 +90,40 @@ def test_metrics():
     s = score(p, g, (3, 1, 1)); assert s["P1"] == 1 and abs(s["P2"] - 0.8) < 1e-9 and s["false_slices"] == 1 and s["missed_slices"] == 0 and s["hd95"] == 3
     s = score(g & False, g); assert s["P1"] == s["P2"] == 0 and s["missed_slices"] == 2
     print("Metric tests passed")
+
+# ---------------------------------------------------------------- comparing two methods
+def boot(d, n=10000):
+    """95 % paired bootstrap interval of a mean difference."""
+    d = np.asarray(d, float); m = np.random.default_rng(0).choice(d, (n, len(d))).mean(1); return np.percentile(m, [2.5, 97.5])
+
+def compare(a, b, key="P2"):
+    """a, b = tables with site, case and key (one row per scan). -> mean difference a - b, scan and hospital intervals, wins, p-value."""
+    from scipy.stats import wilcoxon
+    a, b = (t.groupby(["site", "case"])[key].mean() for t in (a, b)); d = (a - b).dropna(); lo, hi = boot(d); h = d.groupby("site").mean(); hlo, hhi = boot(h)
+    return dict(diff=d.mean(), lo=lo, hi=hi, better=int((d > 0).sum()), scans=len(d), hospitals_better=int((h > 0).sum()), hospitals=len(h), hosp_lo=hlo, hosp_hi=hhi, p=wilcoxon(d).pvalue if (d != 0).any() else 1.0)
+
+def hospital_mean(t, keys=("P1", "P2")):
+    return t.groupby("site")[list(keys)].mean().mean()
+
+# ---------------------------------------------------------------- Prostate158 (final test only)
+def p158_cases():
+    """Download the 158 exams, turn them like the RUNMC scans, whole gland = both zones."""
+    import hashlib, urllib.request, nibabel as nib
+    from nibabel.orientations import io_orientation, ornt_transform
+    zips = dict(train=("https://zenodo.org/records/6481141/files/prostate158_train.zip?download=1", "a0d5361b7c4cbf3f17f7ccb9a2e1739c"),
+                test=("https://zenodo.org/records/6592345/files/prostate158_test.zip?download=1", "403b3736cb12013ed7585e07cbda6978"))
+    ref = get_cases(); ref = io_orientation(nib.load(ref[ref.site == "RUNMC"].img.iloc[0]).affine); D = CACHE / "p158"; D.mkdir(parents=True, exist_ok=True); rows = []
+    for part, (url, md5) in zips.items():
+        z = D / f"{part}.zip"; urllib.request.urlretrieve(url, z); h = hashlib.md5()
+        with open(z, "rb") as f:
+            for c in iter(lambda: f.read(1 << 22), b""): h.update(c)
+        assert h.hexdigest() == md5, f"{part}: damaged download"
+        with zipfile.ZipFile(z) as f:
+            for n in sorted(n for n in f.namelist() if n.endswith("/t2.nii.gz")): f.extract(n, D); f.extract(n.replace("t2.nii.gz", "t2_anatomy_reader1.nii.gz"), D); rows.append(D / n)
+        z.unlink()
+    out = []
+    for t2 in rows:
+        a, b = nib.load(t2), nib.load(t2.with_name("t2_anatomy_reader1.nii.gz")); assert a.shape[:3] == b.shape[:3] and np.allclose(a.affine, b.affine, atol=1e-3), t2
+        tr = ornt_transform(io_orientation(a.affine), ref); case = f"P158_{t2.parent.name}"; r = dict(site="P158", case=case, img=str(D / f"{case}.nii.gz"), seg=str(D / f"{case}_seg.nii.gz"))
+        nib.save(nib.Nifti1Image(np.asarray(a.dataobj, np.float32), a.affine).as_reoriented(tr), r["img"]); nib.save(nib.Nifti1Image((np.asarray(b.dataobj) > 0).astype(np.uint8), b.affine).as_reoriented(tr), r["seg"]); out.append(r)
+    assert len(out) == 158, len(out); return pd.DataFrame(out).sort_values("case").reset_index(drop=True)

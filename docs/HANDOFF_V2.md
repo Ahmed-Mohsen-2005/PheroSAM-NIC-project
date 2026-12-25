@@ -6,6 +6,10 @@
 
 ## 0. Start here
 
+> **Update, 25 December:** J0, J1 and J3 **passed**: P1 0.884, P2 0.863, W-Net better than nnU-Net on fold 0. See F28 in `journal/LOG.md`. The slice rule in section 10 is confirmed. The "next steps" below and sections 8 and 9 describe the state before these runs.
+>
+> **All remaining notebooks are built** (J1c, J4a-e, J5a-e, J6a-c, J7). The order, inputs and times are in section 11 of the plan, and the rules are F29-F32 in the log. They were tested on 18 tiny fake scans only. **Not tested:** real data, GPU speed and memory, real nnU-Net commands in the new helper, and the Prostate158 download. **Next: run J1c in smoke mode, then in full.** Rebuild with `python -X utf8 journal/code/build_notebooks.py`.
+
 **Where we are**
 - The course project is finished. Its paper draft is complete but has never been compiled.
 - A new, larger journal paper has started. The plan is approved: `docs/JOURNAL_PLAN_V2.md`.

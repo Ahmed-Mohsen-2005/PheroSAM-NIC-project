@@ -1,6 +1,6 @@
 # Journal plan V2: ShiftColony
 
-*24 December 2026. **The only journal plan**: it merges the first plan and V2. Status: approved, on condition of few GPU hours. J0 and J1 are built and have not run on real data yet. No later step is built.*
+*24 December 2026. **The only journal plan**: it merges the first plan and V2. Status: approved, on condition of few GPU hours. J0, J1 and J3 passed on 25 December (log entry F28). All later notebooks are built and tested on tiny fake scans only; none has run on real data.*
 
 **Labels:** "measured" = we have the number. "Estimate" = a planning guess. "Proposal" = untested.
 
@@ -39,7 +39,7 @@ We will therefore report both protocols, always labelled:
 | **P2, whole scan** | every slice, as in a real hospital | **≥ 0.88**, stretch 0.90 |
 
 - P1 uses the labels to choose the slices. The paper must say so.
-- We have not confirmed the slice rule in Mamba-Sea's own text, because the paper would not load. Checking it is the first task in J0.
+- Confirmed in Mamba-Sea's text (25 December): it skips test slices without prostate, and measures Dice per 3D scan. It also crops images to the prostate region first; our crop is found automatically.
 - Claiming 0.90 without naming the protocol would be misleading.
 
 ## 3. What limits us today
@@ -110,7 +110,7 @@ An ant builds a **chain of 1 to 5 MRI changes**, applied in order. Each step cho
 
 bias field · contrast curve · noise · blur · thicker slices · resolution change · ghosting · frequency-style change · bright endorectal-coil pattern · field-of-view crop
 
-Order matters: blurring and then adding noise is not the same as the reverse. A chain is therefore a path in a graph, which is what ants are designed for. There are about 25 million possible chains (30 + 30² + … + 30⁵), and no useful gradient through the choice of steps.
+Order matters: blurring and then adding noise is not the same as the reverse. A chain is therefore a path in a graph, which is what ants are designed for. No change is used twice in one chain, so there are about 7.8 million possible chains, and no useful gradient through the choice of steps.
 
 ### 6.2 The new fitness: solvable regret
 Ordinary adversarial augmentation rewards *any* damage, so it can destroy the image. We reward damage that **some model can still handle**:
@@ -123,6 +123,8 @@ R(s) = mean over scans i of [ max_m D_m(i, s) − mean_m D_m(i, s) ]
 - **Hard but solvable: some succeed and others fail, so R is high.** These are the useful virtual hospitals.
 
 Because few scans are used, the ants rank chains by a cautious value: R_low(s) = R(s) − c·SE(s).
+
+**The split into three failure types is exact.** 1 − Dice is the sum of three parts: pixels in extra slices, pixels in missed slices, and boundary pixels. R_c is the mean of part c over the models minus part c of the best model, so R_1 + R_2 + R_3 = R.
 
 ### 6.3 The modified ant equations
 **Three colonies**, one per failure type: extra slices, missed slices, wrong boundary. Each uses only the scans' errors of its own type, so R becomes R_c.
@@ -158,13 +160,13 @@ This rests on a few searches. A systematic check comes before writing any "first
 
 ### 6.4 The training loop
 1. Train U2 and U3 with standard augmentation.
-2. Run the ants against the current models (150 chains per fold, on a fixed sample of scans).
+2. Run the ants against the current models (240 chains in round 1, 120 in round 2, on a fixed sample of 16 scans).
 3. Keep an archive of the best chains from all rounds.
 4. Fine-tune U2 and U3: 50 % normal scans, 50 % scans changed by archive chains.
 5. Repeat steps 2–4 once more. Two rounds in total.
 
 ### 6.5 Where GSK fits
-GSK tunes about 15 continuous numbers in F_w: the weights for U1, U2 and MedSAM, the volume scale and the end-slice weights. It maximises the **Dice after decoding**, on real and virtual hospitals.
+GSK tunes 8 continuous numbers: the weights of U1, U2 and U3, a slope, a shift, the smoothing along the scan, the volume scale and the end-slice limit. It maximises the **Dice after decoding**, on real and virtual hospitals.
 
 **Our change to its acceptance rule:** accept y over x only if mean(d) > c·SE(d), where d is the per-scan Dice difference. DE gets the same rule, so the test is fair. If DE wins, we use DE. The pilot gave GSK no advantage, so it is a supporting part and not the headline (appendices A and C).
 
@@ -216,7 +218,7 @@ Rules are copied into `journal/LOG.md` before each run (J0, J1 and J3 are there 
 
 **The six arms in J4** (same number of chains, same training time):
 1. no extra shifts (only the W-Net's standard image changes)
-2. random chains
+2. random chains (a fresh one every time)
 3. Bayesian search (TPE)
 4. genetic algorithm
 5. standard MMAS with "damage" as the reward
@@ -260,17 +262,29 @@ Arm 6 against arm 5 tests our equations. Arm 6 against arm 2 tests whether searc
 
 ## 11. Kaggle notebooks and GPU time
 
-| Notebook | Content | GPU hours (estimate) |
-|---|---|---|
-| `j0_data_protocol` | data checks, duplicates, P1/P2 metrics and their tests | 0 (CPU) |
-| `j1_wnet_baseline` | `PART = "wnet"`: 9 small trainings | ~3 |
-| same notebook | `PART = "nnunet"`: one nnU-Net, the quality check | ~6–7 |
-| `j4_shiftcolony` | specialists, the ants and four other searches, short fine-tuning, gate J4 | ~20 |
-| `j5_full_system` | 6 final runs, two more nnU-Net folds, MedSAM outlines, decoder tuning | ~25 |
-| `j6_final_test` | final model, nnU-Net on all six hospitals, Prostate158 once | ~9 |
-| `j7_report` | tables, figures, statistics | 0 (CPU) |
+All notebooks are in `journal/notebooks/`. No session should need more than about 7 hours (estimate); Kaggle's limit is 12. Exact rules: log entries F29-F32.
 
-**Total: about 65 GPU hours instead of about 250** (or 320 with separate 2D and 3D nnU-Nets).
+| # | Notebook | Content | Add as Input | Accelerator | Kaggle hours |
+|---|---|---|---|---|---|
+| – | `j0`, `j1` | **done** | – | – | measured: W-Net 2.4, nnU-Net 5 |
+| 1 | `j1c_thickness` | reads thin slices with a step; picks the base models | J1 run 3 | T4 x2 | ~2.5 |
+| 2 | `j4a_specialists` | nine small judges for the ants | J1c | T4 x2 | ~1 |
+| 3 | `j4b_ants_seed0` | six arms, three folds, seed 0 | J1c, J4a | T4 x2 | ~4-6 |
+| 4 | `j4c_ants_seed1` | the same with seed 1 | J1c, J4a | T4 x2 | ~4-6 |
+| 5 | `j4d_decision` | **do the ants win?** Chooses the chains for J5 | J1c, J4b, J4c | None | minutes |
+| 6 | `j4e_ablations` | only if J4 passes | J1c, J4a, J4b | T4 x2 | ~5-7 |
+| 7 | `j5a_final_part1` | final system: hide RUNMC, BMC, I2CVB | J4d | T4 x2 | ~3-4 |
+| 8 | `j5b_final_part2` | final system: hide UCL, BIDMC, HK | J4d | T4 x2 | ~3-4 |
+| 9 | `j5c_decision` | **do we reach 0.90?** Fusion tuning | J4d, J5a, J5b | T4 x2 | ~1 |
+| any | `j5d_nnunet_fold1`, `j5e_nnunet_fold2` | nnU-Net baseline, two separate runs | none | T4 x2 | ~6 each |
+| 10 | `j6a_train_final` | final model on all six hospitals | J4d | T4 x2 | ~1.5 |
+| any | `j6b_nnunet_final` | nnU-Net on all six hospitals | none | T4 x2 | ~7 |
+| 11 | `j6c_final_test` | **Prostate158, once**, after the freeze | J5c, J6a, J6b | T4 x2 | ~1.5 |
+| 12 | `j7_report` | tables and figures | whatever is ready | None | minutes |
+
+**Total still to run: about 40-50 Kaggle hours** (estimate), of which the three nnU-Net runs are about 19. Only the J1 times are measured. The smoke mode of J4b prints a real estimate before the long runs.
+
+**Changed while building** (all logged before any run): MedSAM is left out of the final method; the random arm draws a fresh chain every time, which makes it harder to beat; half of the ants do a local search around their colony's best chain; the fusion has 8 numbers instead of about 15.
 
 **Where the saving comes from:**
 
