@@ -15,7 +15,7 @@
 - A new, larger journal paper has started. The plan is approved: `docs/JOURNAL_PLAN_V2.md`.
 - **Update, 25 December: J0, J1 and J3 passed** (P1 0.884, P2 0.863; entry F28 in `journal/LOG.md`). The steps below and sections 8 to 10 were written before these runs.
 
-**J1c passed and is adopted** (P1 0.895, P2 0.873; F33). J4a is done (F34). **Next: run J1d** (correct mirror, rule F35) with J1c as input. If it is adopted, run J4a again; then J4b and J4c, with J1d and J4a as inputs (rules F30; order in section 11 of the plan). Do not start the full J4b before J1d has finished. Attach the scans as a Kaggle dataset: Google Drive blocks the download.
+**J1c passed and is adopted** (P1 0.895, P2 0.873; F33). J4a is done (F34). **Next: run J1d** (correct mirror, rule F35) with J1c as input. If it is adopted, run J4a again; then J4b and J4c, with J1d and J4a as inputs (rules F30; order in section 11 of the plan). Do not start the full J4b before J1d has finished. (A full J4b, seed 0, was already run with the J1c models: ShiftColony did not beat random chains, see F36.) Attach the scans as a Kaggle dataset: Google Drive blocks the download.
 
 **Done (the original steps)**
 1. Use branch `V2`. The J0 and J1 pass rules are in `journal/LOG.md`, pushed before any run.
@@ -88,7 +88,7 @@ Remote: `origin`. **The journal paper lives on `V2`; everything older lives on t
 
 ### A note on the logs
 
-F26 and F27 were also added to `fixes/FIXES_LOG.md` on one computer, but not committed on `fixes`. The copy in `journal/LOG.md` is the one to use. Write new journal entries there, starting at F36.
+F26 and F27 were also added to `fixes/FIXES_LOG.md` on one computer, but not committed on `fixes`. The copy in `journal/LOG.md` is the one to use. Write new journal entries there, starting at F37.
 
 `new_paper/README.md` is a stray old copy; the real one is `new_paper/paper/README.md`. Leave it out of commits.
 

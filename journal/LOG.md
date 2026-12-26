@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F36.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F37.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -167,3 +167,25 @@ Otherwise keep J1c. The bar is low on purpose: the correct mirror is the natural
 **Consequences.** If adopted, J4a is trained again (its judges used the old mirror) before J4b. If not, J4a stays valid. The rules F30-F32 do not change. J4b does not start in full mode before this result.
 
 **Limits, to disclose:** one seed, and a third training round on the same 116 scans (J1, J1c, J1d). nnU-Net's own recipe mirrors on more than one axis, so a large gain is not expected.
+
+## Entry F36 · 26 December 2026 · J4b, seed 0, was run in full before J1d (rules F30 and F35)
+
+File: `journal/output/j4b-seed0-old-mirror.ipynb` (first pushed by mistake as `j1d-runned.ipynb`; it is J4b, not J1d). It is the older J4b notebook, with the J1c models, the first J4a judges and the front-back mirror. All 18 jobs finished in 4.0 h.
+
+**Departure from F35.** F35 says that J4b does not start in full mode before the J1d result. This run did, and we have now seen its result. It is reported here whatever happens next.
+
+Hospital means, seed 0 only:
+
+| Arm | P1 | P2 | False slices | Missed slices |
+|---|---|---|---|---|
+| none | 0.8940 | 0.8729 | 2.44 | 0.95 |
+| random | 0.9001 | **0.8772** | 2.61 | 0.81 |
+| tpe | 0.8996 | 0.8758 | 2.77 | 0.93 |
+| ga | 0.8978 | 0.8738 | 2.72 | 0.94 |
+| mmas | **0.9014** | 0.8767 | 2.90 | 0.75 |
+| **shiftcolony** | 0.8998 | 0.8765 | 2.67 | 0.88 |
+
+- **ShiftColony - random in P2: -0.0007** (hospital means). Rule J4 needs at least +0.01 per scan over two seeds. It is not decided yet, because it needs both seeds, but this seed gives no sign of a pass.
+- random - none: +0.0043 in P2, +0.0061 in P1. No interval was computed; the per-scan files are only on Kaggle.
+- After the short fine-tuning of the judges, 10, 12 and 12 of the 12 archive chains were no longer hard, so the pheromone was reset by 83-100 %.
+- **What this run counts for:** if J1d is not adopted, it is the valid seed 0 and J4c follows. If J1d is adopted, J4a and J4b are run again (F35), and this run is reported beside the new one.
