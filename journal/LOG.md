@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F38.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F39.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -212,3 +212,24 @@ Hospital means, seed 0 only:
 **Decision.** (a) fails: we leave fusion. (a) holds, (b) fails: random search is enough, so a new NIC *search* is not built here; the open problem would be a better label-free score. Both hold: we design a NIC algorithm for this problem. Also reported, no decision: agreement - simple, with its interval.
 
 **Limits, to disclose.** Ceilings use labels, so no method can promise them. As in F31, the networks that made the tuning maps had seen the tested hospital, which flatters every tuned level ("simple", "agreement"). (b) speaks only about these 8 numbers. The per-slice ceiling is found exactly, so for a score of that form a NIC search cannot beat the exact method. J1c maps are used; if J1d is adopted, the numbers may move a little. This look at the tuning comes before J5c, which stays as in F31.
+
+## Entry F38 · 26 December 2026 · J1d result (rule F35): not adopted, keep J1c
+
+File: `journal/output/j1d-runned.ipynb`. The code equals the repo notebook, only `SMOKE = False` was changed. No errors; nine trainings in 121.5 min, tests in 11.4 min.
+
+| Hospital means, 116 scans | J1c (old mirror) | J1d (correct mirror) | Difference | Needed |
+|---|---|---|---|---|
+| (a) P2 | 0.8728 | 0.8695 | **-0.0033** | >= 0: **fails** |
+| (b) P1 | 0.8946 | 0.8915 | -0.0032 | >= -0.005: holds |
+
+| P2 | BIDMC | BMC | HK | I2CVB | RUNMC | UCL |
+|---|---|---|---|---|---|---|
+| J1c | 0.859 | 0.869 | 0.880 | 0.814 | 0.917 | 0.896 |
+| J1d | 0.860 | 0.870 | 0.887 | **0.781** | 0.922 | 0.896 |
+
+- **Decision: keep J1c.** We may not write "the correct mirror improves Dice".
+- P2 scan by scan: -0.0031 [-0.0195, +0.0073], better on 75 of 116 scans and 5 of 6 hospitals. The interval contains 0, so this run does not show that either mirror is better.
+- The whole loss comes from I2CVB (-0.033). Why is not known: the per-scan table is only in the Kaggle output. One seed only.
+- We do not change the rule after seeing the result, although most scans were a little better.
+- **Consequences:** J4a (F34) stays valid, and the J4b run in F36 is the valid seed 0. M1 uses the J1c maps, which are now the final ones. J4 notebooks still take the J1d output as Input: its `base/` folder holds the J1c models.
+- **To disclose in the paper:** the adopted networks were trained with a front-back mirror, and the correct mirror was tested and not adopted.
