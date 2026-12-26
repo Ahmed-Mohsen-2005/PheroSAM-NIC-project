@@ -262,13 +262,14 @@ Arm 6 against arm 5 tests our equations. Arm 6 against arm 2 tests whether searc
 
 ## 11. Kaggle notebooks and GPU time
 
-All notebooks are in `journal/notebooks/`. No session should need more than about 7 hours (estimate); Kaggle's limit is 12. Exact rules: log entries F29-F32 and F35. J1c and the first J4a are done (F33, F34).
+All notebooks are in `journal/notebooks/`. No session should need more than about 7 hours (estimate); Kaggle's limit is 12. Exact rules: log entries F29-F32, F35 and F37. **J4c is on hold**: in seed 0 the ants did not beat random (F36), so M1 comes first. J1c and the first J4a are done (F33, F34).
 
 | # | Notebook | Content | Add as Input | Accelerator | Kaggle hours |
 |---|---|---|---|---|---|
 | – | `j0`, `j1` | **done** | – | – | measured: W-Net 2.4, nnU-Net 5 |
 | 1 | `j1c_thickness` | reads thin slices with a step; picks the base models | J1 run 3 | T4 x2 | ~2.5 |
 | 1b | `j1d_mirror` | corrects the mirror direction (F35); from here on J4 uses J1d as input, whichever wins | J1c | T4 x2 | ~2.5 |
+| 1c | `m1_headroom` | measures how much better fusion could be, and whether the search is hard (F37); no training | J1c | T4 x2 | ~0.5 |
 | 2 | `j4a_specialists` | nine small judges for the ants; **run again if J1d is adopted** | J1d | T4 x2 | 0.5 (measured) |
 | 3 | `j4b_ants_seed0` | six arms, three folds, seed 0 | J1d, J4a | T4 x2 | ~4-6 |
 | 4 | `j4c_ants_seed1` | the same with seed 1 | J1d, J4a | T4 x2 | ~4-6 |

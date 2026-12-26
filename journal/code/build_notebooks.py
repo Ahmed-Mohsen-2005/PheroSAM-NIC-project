@@ -1,4 +1,4 @@
-"""Builds every notebook after J1 (j1c, j1d, j4a-e, j5a-e, j6a-c, j7). Run from the repo root: python journal/code/build_notebooks.py
+"""Builds every notebook after J1 (j1c, j1d, m1, j4a-e, j5a-e, j6a-c, j7). Run from the repo root: python journal/code/build_notebooks.py
 J0 and J1 already ran, so they are not rebuilt here (build_j_notebooks.py made them)."""
 import json
 from pathlib import Path
@@ -65,6 +65,74 @@ else:
     print(f"\\n(a) P2, hospital mean: {d.P2:+.4f} (needs >= 0)\\n(b) P1, hospital mean: {d.P1:+.4f} (needs >= -0.005)"); print("P2 scan by scan:", line(c2)); print("P1 scan by scan:", line(c1))
     print("Rule F35:", "ADOPT J1d. Run J4a again, with J1d as Input" if use else "KEEP J1c. The old J4a stays valid"); print("May we write 'the correct mirror improves Dice'?", "yes" if c2["lo"] > 0 else "no")
 B = OUT / "base"; B.mkdir(exist_ok=True); [shutil.copy(p, B / p.name) for p in (OUT if use else OLD).glob("u?_f?.pt")]; (B / "base.json").write_text(json.dumps(dict(OLDSET, flip="y" if use else "x"))); (new if use else old).to_csv(B / "base_scores.csv", index=False); print("base for J4:", sorted(p.name for p in B.iterdir()))""")])
+
+# ------------------------------------------------------------------ M1: measure the room before building anything (F37)
+save("m1_headroom.ipynb", [head("M1: how much room is there, and is the search hard?", "No training. It reads the probability maps of J1c and asks two questions before we build a new algorithm:\n\n1. **Room:** how much better could a perfect choice of the fusion be?\n2. **Search:** does random search already find the good settings?\n\n**Rule: log entry F37.** The last cell prints the decision.",
+    "the finished **J1c** (full run), and your scans dataset if Google Drive blocks the download.", "smoke 6 min; full about 30 min."), GPU, *NETS, src("tune.py"),
+  setup("m1_out", extra="EVALS, POOL, SEEDS = (60, 60, 1) if SMOKE else (600, 1000, 3)"), DATA,
+  ("code", MAIN + """
+from tune import *
+prob = {tuple(p.stem.split("_", 1)): p for p in IN.rglob("j1c_out/prob/*.npz")}; assert prob, "Add Input > Notebooks > J1c (SMOKE = False)"
+Y = np.load(CACHE / "Y.npy", mmap_mode="r"); rows = [r for r in T.itertuples() if (r.site, r.case) in prob]; print(len(rows), "scans with maps"); assert SMOKE or len(rows) == 116
+if SMOKE: rows = [r for i, r in enumerate(rows) if sum(q.site == r.site for q in rows[:i]) < 3]                 # 3 scans per hospital
+data = [small(np.load(prob[r.site, r.case])["q"].astype(np.float32) / 255, np.asarray(Y[r.first:r.first + r.n])) for r in rows]; site = np.array([r.site for r in rows]); sites = sorted(set(site)); print(f"maps ready after {hours() * 60:.0f} min")
+
+def scans(ks): return Scans([data[i][0] for i in ks], [data[i][1] for i in ks])
+def areas(S, m):
+    \"\"\"Per slice: pixels that hit the prostate, pixels of the mask, pixels of the prostate.\"\"\"
+    return [v.sum((1, 2)).cpu().numpy().astype(float) for v in (m * S.Y, m.float(), S.Y)]
+def dices(S, m):
+    \"\"\"P1 and P2 of every scan.\"\"\"
+    h, a, y = areas(S, m); add = lambda v: np.bincount(S.s.cpu().numpy(), v, S.n); return 2 * add(h) / np.maximum(add(a * (y > 0)) + add(y), 1e-6), 2 * add(h) / np.maximum(add(a) + add(y), 1e-6)
+ALL = scans(range(len(rows))); level = {"now": dices(ALL, ALL.masks(START))}
+full = pd.concat([pd.read_csv(p) for p in {q.parent.parent for q in prob.values()}.pop().glob("scores_f*.csv")]); full = full[full.method == MAIN]
+print("now, full size:", hospital_mean(full).round(4).to_dict(), "| now, small maps:", {k: round(np.mean([v[site == h].mean() for h in sites]), 4) for k, v in zip(("P1", "P2"), level["now"])}, "(they should be close)")"""),
+  ("markdown", "## Ceilings: what a perfect choice would give (they use the labels)"),
+  ("code", """
+rng = np.random.default_rng(0); pool = np.vstack([START, rng.uniform(LO, HI, (POOL - 1, len(KEYS)))])
+D = np.array([dices(ALL, ALL.masks(x)) for x in pool]); D1, D2 = D[:, 0], D[:, 1]      # settings x scans
+level["now, false slices removed"] = level["now"][0], level["now"][0]                                         # P2 without false slices = P1
+
+sid = ALL.s.cpu().numpy(); C = []
+for w in ([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 1, 1]):                                                       # 20 masks for every slice: 4 mixes x 5 thresholds
+    for shift in (-1.5, -.75, 0, .75, 1.5): C.append(areas(ALL, ALL.masks(np.array([*w, 1, shift, 0, 0, 0.]))))
+C = np.array(C); H, A, G = np.vstack([C[:, 0], 0 * sid]), np.vstack([C[:, 1], 0 * sid]), C[0, 2]; p1, p2 = np.zeros(len(rows)), np.zeros(len(rows))      # last row = empty slice
+for k in range(len(rows)):
+    z = np.where(sid == k)[0]; lam = 0.
+    for _ in range(50):                                                                                       # exact: best sum of 2 * hit - lam * area, slice by slice
+        c = (2 * H[:, z] - lam * A[:, z]).argmax(0); new = 2 * H[c, z].sum() / max(A[c, z].sum() + G[z].sum(), 1e-6)
+        if abs(new - lam) < 1e-9: break
+        lam = new
+    p1[k], p2[k] = 2 * H[c, z].sum() / max((A[c, z] * (G[z] > 0)).sum() + G[z].sum(), 1e-6), lam
+level["best candidate per slice"] = p1, p2; print(f"[{hours():.2f} h] ceilings done")"""),
+  ("markdown", "## Without labels: a simple search, and picking by agreement"),
+  ("code", """
+for a in ("simple", "agreement"): level[a] = np.zeros(len(rows)), np.zeros(len(rows))
+log, found, t0 = [], [], time.time()
+for h in sites:
+    ks, te = np.where(site != h)[0], np.where(site == h)[0]
+    S, V = scans(ks), scans(te); w = np.array([1 / (site[ks] == site[j]).sum() for j in ks]); w = w / w.mean()
+    for seed in range(SEEDS):
+        res = {how: tune(lambda x: dices(S, S.masks(x))[1] * w, how, EVALS, [70 + SITES.index(h), seed]) for how in ("random", "gsk", "de")}; log += [dict(hidden=h, seed=seed, how=k, tuning_score=v[1]) for k, v in res.items()]; found += [v[0] for v in res.values()]
+        if seed == 0:
+            for q, v in zip(level["simple"], dices(V, V.masks(res["random"][0]))): q[te] = v
+    top = pool[np.argsort(-(D2[:, ks] * w).mean(1))[:min(100, POOL // 3)]]; M = torch.stack([V.masks(x) for x in top]); d = np.array([dices(V, m) for m in M])      # good settings of the other hospitals
+    for j, k in enumerate(te):
+        m = M[:, V.s == j].flatten(1).float(); both, a = m @ m.T, m.sum(1); c = int((2 * both / (a[:, None] + a[None]).clamp(min=1)).mean(1).argmax())             # the mask that agrees most with the others
+        level["agreement"][0][k], level["agreement"][1][k] = d[c, 0, j], d[c, 1, j]
+    print(f"[{hours():.2f} h] hidden {h}:", {k: round(v[1], 4) for k, v in res.items()}, flush=True)
+L = pd.DataFrame(log); L.to_csv(OUT / "search.csv", index=False)
+F = np.array([dices(ALL, ALL.masks(x)) for x in found]); D1, D2 = np.vstack([D1, F[:, 0]]), np.vstack([D2, F[:, 1]]); b, i = D2.argmax(0), np.arange(len(rows)); level["best setting per scan"] = D1[b, i], D2[b, i]      # the ceiling also gets every setting that a search found
+if SMOKE: print(f"EXPECTED full run: about {(time.time() - t0) / (6 * 3 * 60) * (6 * 3 * 3 * 600) * 116 / len(rows) / 60 + 10:.0f} min (at most)")"""),
+  ("code", """
+order = ["now", "simple", "agreement", "now, false slices removed", "best setting per scan", "best candidate per slice"]
+R = pd.concat([pd.DataFrame(dict(level=a, site=site, case=[r.case for r in rows], P1=level[a][0], P2=level[a][1])) for a in order]); R.to_csv(OUT / "levels.csv", index=False)
+H = R.groupby(["level", "site"])[["P1", "P2"]].mean(); m = H.groupby("level").mean().loc[order]; print("Hospital mean. The last three levels use the labels: they are ceilings, not methods."); print(m.round(4).to_string()); print("\\nP2 per hospital"); print(H.P2.unstack().loc[order].round(3).to_string())
+one = lambda a: R[R.level == a]; print("\\nsimple - now (P2):", line(compare(one("simple"), one("now")))); print("agreement - simple (P2):", line(compare(one("agreement"), one("simple"))))
+print("\\nSearch with the same number of evaluations (tuning score)"); s = L.pivot_table(index=["hidden", "seed"], columns="how", values="tuning_score"); print(s.groupby("hidden").mean().round(4).to_string())
+room = m.P2["best setting per scan"] - m.P2["simple"]; hard = max(s.gsk.mean(), s.de.mean()) - s.random.mean(); a, b = room >= .02, hard >= .005
+print(f"\\n(a) room: {room:+.4f} (needs >= 0.02)\\n(b) best of GSK and DE - random: {hard:+.4f} (needs >= 0.005)")
+print("Rule F37:", "SMOKE RUN, no decision" if SMOKE else "LEAVE FUSION: there is too little to gain" if not a else "NO NEW SEARCH HERE: there is room, but random search is enough. The open problem is a better label-free score" if not b else "BUILD: there is room and the search is hard")""")])
 
 # ------------------------------------------------------------------ J4
 BASE = 'BASE = find("base.json", "J1d"); NET = net_settings(json.loads((BASE / "base.json").read_text())); C.update(NET); print("base models:", BASE, "| settings:", NET)\n'

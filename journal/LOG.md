@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F37.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F38.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -189,3 +189,26 @@ Hospital means, seed 0 only:
 - random - none: +0.0043 in P2, +0.0061 in P1. No interval was computed; the per-scan files are only on Kaggle.
 - After the short fine-tuning of the judges, 10, 12 and 12 of the 12 archive chains were no longer hard, so the pheromone was reset by 83-100 %.
 - **What this run counts for:** if J1d is not adopted, it is the valid seed 0 and J4c follows. If J1d is adopted, J4a and J4b are run again (F35), and this run is reported beside the new one.
+
+## Entry F37 · 26 December 2026 · rule for M1, the headroom measurement (written before running)
+
+**Why.** J4b cost 4 hours before we learned that the choice of training changes hardly matters (F36). From now on we measure first how much a better choice could give, and whether a simple search already finds it. No new algorithm is built before that.
+
+**What.** Fusion of U1, U2 and U3 plus the start and end slices, on the probability maps that J1c saved for the 116 hidden scans. No training. All levels use the same shrunken maps (64 × 64 around the prostate area) and the same exact decoder; the 8 fusion numbers are those of F31.
+
+| Level | Uses the label of the tested scan? |
+|---|---|
+| now: average of U2 and U3 | no |
+| simple: one setting for everybody, best of 600 random ones on the other five hospitals | no |
+| agreement: per scan, the mask that agrees most with the others, out of the 100 best settings of the other five hospitals | no |
+| best setting per scan, out of 1000 random ones and every setting that a search found | **yes, a ceiling** |
+| best candidate per slice, out of 20 masks or empty (exact, Dinkelbach) | **yes, a ceiling** |
+| now, with every false slice removed (this equals P1 by definition) | **yes, a ceiling** |
+
+**Rule** (P2, hospital means):
+- (a) **Room:** best setting per scan - simple >= 0.02.
+- (b) **Search is hard:** with 600 evaluations, the better of GSK and DE beats random search on the tuning score by >= 0.005, averaged over 6 hidden hospitals × 3 seeds.
+
+**Decision.** (a) fails: we leave fusion. (a) holds, (b) fails: random search is enough, so a new NIC *search* is not built here; the open problem would be a better label-free score. Both hold: we design a NIC algorithm for this problem. Also reported, no decision: agreement - simple, with its interval.
+
+**Limits, to disclose.** Ceilings use labels, so no method can promise them. As in F31, the networks that made the tuning maps had seen the tested hospital, which flatters every tuned level ("simple", "agreement"). (b) speaks only about these 8 numbers. The per-slice ceiling is found exactly, so for a score of that form a NIC search cannot beat the exact method. J1c maps are used; if J1d is adopted, the numbers may move a little. This look at the tuning comes before J5c, which stays as in F31.
