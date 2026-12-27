@@ -15,7 +15,7 @@
 - A new, larger journal paper has started. The plan is approved: `docs/JOURNAL_PLAN_V2.md`.
 - **Update, 25 December: J0, J1 and J3 passed** (P1 0.884, P2 0.863; entry F28 in `journal/LOG.md`). The steps below and sections 8 to 10 were written before these runs.
 
-**J1c passed and is adopted** (P1 0.895, P2 0.873; F33). J4a is done (F34). J1d (correct mirror, F35) is done and **not adopted**: P2 0.8695 against 0.8728, so J1c and J4a stay (F38). J4b seed 0 is done and valid: ShiftColony did not beat random chains (F36). **Next: run M1** (`m1_headroom`, rule F37, about 30 minutes, input J1c): it measures whether fusion leaves room for a new NIC algorithm. J4c waits for M1. Attach the scans as a Kaggle dataset: Google Drive blocks the download.
+**J1c passed and is adopted** (P1 0.895, P2 0.873; F33). J4a is done (F34). J1d (correct mirror, F35) is done and **not adopted**: P2 0.8695 against 0.8728, so J1c and J4a stay (F38). J4b seed 0 is done and valid: ShiftColony did not beat random chains (F36). M1 (fusion headroom, F37) is done: a perfect choice would add 0.0275 in P2, but random search is enough, so no new NIC search is built there (F39). **Next: run M2** (`m2_score`, rule F40, input J1c, about 1-2 h): it asks whether nature-inspired search is the right way to train a label-free score. It decides the paper's contribution (`docs/NIC_DIRECTION_PLAN.md`). J4c waits for it; J5d and J5e (nnU-Net) are needed either way. Attach the scans as a Kaggle dataset: Google Drive blocks the download.
 
 **Done (the original steps)**
 1. Use branch `V2`. The J0 and J1 pass rules are in `journal/LOG.md`, pushed before any run.
@@ -88,7 +88,7 @@ Remote: `origin`. **The journal paper lives on `V2`; everything older lives on t
 
 ### A note on the logs
 
-F26 and F27 were also added to `fixes/FIXES_LOG.md` on one computer, but not committed on `fixes`. The copy in `journal/LOG.md` is the one to use. Write new journal entries there, starting at F39.
+F26 and F27 were also added to `fixes/FIXES_LOG.md` on one computer, but not committed on `fixes`. The copy in `journal/LOG.md` is the one to use. Write new journal entries there, starting at F41.
 
 `new_paper/README.md` is a stray old copy; the real one is `new_paper/paper/README.md`. Leave it out of commits.
 

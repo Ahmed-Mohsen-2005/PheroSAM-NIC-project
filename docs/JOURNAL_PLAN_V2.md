@@ -269,7 +269,8 @@ All notebooks are in `journal/notebooks/`. No session should need more than abou
 | – | `j0`, `j1` | **done** | – | – | measured: W-Net 2.4, nnU-Net 5 |
 | 1 | `j1c_thickness` | reads thin slices with a step; picks the base models | J1 run 3 | T4 x2 | ~2.5 |
 | 1b | `j1d_mirror` | corrects the mirror direction (F35). **Done: not adopted, J1c stays (F38).** J4 still uses the J1d output as input | J1c | T4 x2 | 2.3 (measured) |
-| 1c | `m1_headroom` | measures how much better fusion could be, and whether the search is hard (F37); no training | J1c | T4 x2 | ~0.5 |
+| 1c | `m1_headroom` | measures how much better fusion could be, and whether the search is hard (F37); no training. **Done: room +0.0275, but random search is enough, so no new NIC search for fusion (F39)** | J1c | T4 x2 | ~0.5 |
+| 1d | `m2_score` | trains a label-free score: GSK, DE and CMA-ES against random search, squared error, smoothed gradients and trees (F40). **Decides whether we design a new NIC algorithm** | J1c | T4 x2 | 1-2 (estimate) |
 | 2 | `j4a_specialists` | nine small judges for the ants; done (F34) and stays valid (F38) | J1d | T4 x2 | 0.5 (measured) |
 | 3 | `j4b_ants_seed0` | six arms, three folds, seed 0 | J1d, J4a | T4 x2 | ~4-6 |
 | 4 | `j4c_ants_seed1` | the same with seed 1 | J1d, J4a | T4 x2 | ~4-6 |

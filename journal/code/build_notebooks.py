@@ -1,4 +1,4 @@
-"""Builds every notebook after J1 (j1c, j1d, m1, j4a-e, j5a-e, j6a-c, j7). Run from the repo root: python journal/code/build_notebooks.py
+"""Builds every notebook after J1 (j1c, j1d, m1, m2, j4a-e, j5a-e, j6a-c, j7). Run from the repo root: python journal/code/build_notebooks.py
 J0 and J1 already ran, so they are not rebuilt here (build_j_notebooks.py made them)."""
 import json
 from pathlib import Path
@@ -133,6 +133,61 @@ print("\\nSearch with the same number of evaluations (tuning score)"); s = L.piv
 room = m.P2["best setting per scan"] - m.P2["simple"]; hard = max(s.gsk.mean(), s.de.mean()) - s.random.mean(); a, b = room >= .02, hard >= .005
 print(f"\\n(a) room: {room:+.4f} (needs >= 0.02)\\n(b) best of GSK and DE - random: {hard:+.4f} (needs >= 0.005)")
 print("Rule F37:", "SMOKE RUN, no decision" if SMOKE else "LEAVE FUSION: there is too little to gain" if not a else "NO NEW SEARCH HERE: there is room, but random search is enough. The open problem is a better label-free score" if not b else "BUILD: there is room and the search is hard")""")])
+
+# ------------------------------------------------------------------ M2: nature-inspired search trains the score (F40)
+save("m2_score.ipynb", [head("M2: can a nature-inspired search train a better score?", "M1 showed that the missing piece is a score that knows, without labels, which mask is good. Here a very small network (162 weights) scores 20 candidate masks per slice, and the exact decoder picks the best 3D result. The question is **how to train that network**:\n\n- nature-inspired: GSK, DE, CMA-ES, which only see the final Dice;\n- rivals: random search, squared error, gradients through a smoothed decoder, and trees.\n\nEvery hospital is hidden once. All choices (method, penalty) are made on the other five hospitals.\n\n**Rule: log entry F40.** The last cell prints the decision.",
+    "the finished **J1c** (full run), and your scans dataset if Google Drive blocks the download.", "smoke 10 min; full 1-2 h. The smoke run prints a better estimate."), GPU, *NETS, src("tune.py"), src("score.py"),
+  setup("m2_out", extra="EVALS, STEPS, SEEDS, REGS = (300, 40, 1, 2) if SMOKE else (12000, 600, 3, 3)"), DATA,
+  ("code", MAIN + """
+from tune import *
+from score import *
+prob = {tuple(p.stem.split("_", 1)): p for p in IN.rglob("j1c_out/prob/*.npz")}; assert prob, "Add Input > Notebooks > J1c (SMOKE = False)"
+Y = np.load(CACHE / "Y.npy", mmap_mode="r"); rows = [r for r in T.itertuples() if (r.site, r.case) in prob]; print(len(rows), "scans with maps"); assert SMOKE or len(rows) == 116
+if SMOKE: rows = [r for i, r in enumerate(rows) if sum(q.site == r.site for q in rows[:i]) < 3]                 # 3 scans per hospital
+data = [small(np.load(prob[r.site, r.case])["q"].astype(np.float32) / 255, np.asarray(Y[r.first:r.first + r.n])) for r in rows]; site = np.array([r.site for r in rows]); sites = sorted(set(site))
+B = Bank(Scans([d[0] for d in data], [d[1] for d in data])); del data; print(f"bank ready after {hours() * 60:.0f} min: {len(B.s)} slices x 20 masks x {NF} signs, {NW} weights")
+plain = torch.full((1, len(B.s)), PLAIN, device=DEV); now = [v[0].cpu().numpy() for v in dices(B, plain, (B.A[:, PLAIN] > 0).float()[None])]                  # the current system on the same small maps
+zero = test(B, lambda c: predict(c, torch.zeros(1, NW, device=DEV), norm_of(B))); mean = lambda v: round(float(np.mean([v[site == h].mean() for h in sites])), 4)
+print("now: P1", mean(now[0]), "P2", mean(now[1]), "(M1 printed 0.8894 and 0.8690) | untrained score: P1", mean(zero[0]), "P2", mean(zero[1]))"""),
+  ("markdown", "## Step 1: choose the penalty and the method, without the hidden hospital\nEvery pair of hospitals is left out once. For a hidden hospital h, only the scores on the **other** hospital of each pair are used."),
+  ("code", """
+from itertools import combinations
+def train(hide, how, reg, seed):
+    ks = np.where(~np.isin(site, hide))[0]; w = [1 / (site == site[k]).sum() for k in ks]
+    return fit(B.part(ks), w, how, (0, 1, 2)[reg] if how == "trees" else (0., .003, .03)[reg], EVALS, STEPS, seed)
+def on(scorer, h): ks = np.where(site == h)[0]; return ks, test(B.part(ks), scorer)
+cv, t0, spent = [], time.time(), {}
+for how in NIC + RIVALS:
+    t = time.time()
+    for reg in range(REGS):
+        for pair in combinations(sites, 2):
+            f = train(pair, how, reg, 0); cv += [dict(how=how, reg=reg, hidden=pair[1 - i], checked=pair[i], P2=on(f, pair[i])[1][1].mean()) for i in (0, 1)]      # 'hidden' never saw this score
+    spent[how] = time.time() - t; print(f"[{hours():.2f} h] {how}: {spent[how] / 60:.1f} min", flush=True)
+cv = pd.DataFrame(cv); cv.to_csv(OUT / "cv.csv", index=False); inner = cv.groupby(["hidden", "how", "reg"]).P2.mean(); reg_of = {(h, how): int(inner[h, how].idxmax()) for h in sites for how in NIC + RIVALS}
+best = lambda h, group: max(group, key=lambda a: inner[h, a].max()); chosen = {h: (best(h, NIC), best(h, RIVALS)) for h in sites}; print("Chosen without the hidden hospital (nature-inspired, rival):", chosen)
+if SMOKE:
+    size = 116 / len(rows); full = sum(v * (12000 / EVALS if a in NIC + ("random",) else 600 / STEPS if a != "trees" else 5) for a, v in spent.items()) * (45 + 18) / 30 * size
+    print(f"EXPECTED full run: about {full / 60 + 10:.0f} min (at most; a GPU is less than {size:.0f} times slower on {size:.0f} times more scans)")"""),
+  ("markdown", "## Step 2: train on five hospitals, test on the hidden one"),
+  ("code", """
+R = [dict(level=a, site=r.site, case=r.case, seed=0, P1=v[0][k], P2=v[1][k]) for a, v in (("now", now), ("untrained score", zero)) for k, r in enumerate(rows)]
+for h in sites:
+    for how in NIC + RIVALS:
+        for seed in range(SEEDS):
+            ks, (p1, p2) = on(train((h,), how, reg_of[h, how], seed + 1), h); new = [dict(site=h, case=rows[k].case, seed=seed, P1=p1[j], P2=p2[j]) for j, k in enumerate(ks)]
+            R += [dict(level=how, **n) for n in new] + [dict(level=name, **n) for name, a in zip(("NIC (chosen)", "rival (chosen)"), chosen[h]) if a == how for n in new]
+    print(f"[{hours():.2f} h] hidden {h} done", flush=True)
+R = pd.DataFrame(R); R.to_csv(OUT / "scores.csv", index=False)"""),
+  ("code", """
+order = ["now", "untrained score", *RIVALS, *NIC, "rival (chosen)", "NIC (chosen)"]; H = R.groupby(["level", "site"])[["P1", "P2"]].mean(); m = H.groupby("level").mean().loc[order]
+print("Hospital mean, every hospital hidden once"); print(m.round(4).to_string()); print("\\nP2 per hospital"); print(H.P2.unstack().loc[order].round(3).to_string())
+print("\\nSpread over seeds (hospital mean P2)"); print(R[R.level.isin(NIC + RIVALS)].groupby(["level", "seed", "site"]).P2.mean().groupby(["level", "seed"]).mean().unstack().round(4).to_string())
+one = lambda a: R[R.level == a]; nic, riv = "NIC (chosen)", "rival (chosen)"; A, V = compare(one(nic), one("now")), compare(one(nic), one(riv)); print("\\nP2, scan by scan"); print("NIC - now:  ", line(A)); print("NIC - rival:", line(V))
+for a in RIVALS: print(f"NIC - {a}:", line(compare(one(nic), one(a))))
+print("best trained - now, any method:", line(compare(one(m.P2[list(NIC + RIVALS)].idxmax()), one("now"))), "(looks at the result, no decision)")
+da, dv = m.P2[nic] - m.P2["now"], m.P2[nic] - m.P2[riv]; a, b = da >= .01 and A["lo"] > 0, dv >= .005 and V["lo"] > 0 and all(m.P2[nic] > m.P2[r] for r in RIVALS); c = compare(one(riv), one("now")); useful = m.P2[riv] - m.P2["now"] >= .01 and c["lo"] > 0
+print(f"\\n(a) NIC - now, hospital mean: {da:+.4f} (needs >= 0.01 and an interval above 0): {verdict(a)}\\n(b) NIC - rival, hospital mean: {dv:+.4f} (needs >= 0.005, an interval above 0, and NIC above every rival): {verdict(b)}\\nrival - now, hospital mean: {m.P2[riv] - m.P2['now']:+.4f}, scan by scan: {line(c)}")
+print("Rule F40:", "SMOKE RUN, no decision" if SMOKE else "DESIGN A NIC ALGORITHM: the learned score helps, and nature-inspired training is the reason" if a and b else "KEEP THE SCORE, NOT THE NIC CLAIM: a learned score helps, but nature-inspired training is not the reason" if a or useful else "STOP: a learned score does not help enough here")""")])
 
 # ------------------------------------------------------------------ J4
 BASE = 'BASE = find("base.json", "J1d"); NET = net_settings(json.loads((BASE / "base.json").read_text())); C.update(NET); print("base models:", BASE, "| settings:", NET)\n'

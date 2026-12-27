@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F39.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F41.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -233,3 +233,53 @@ File: `journal/output/j1d-runned.ipynb`. The code equals the repo notebook, only
 - We do not change the rule after seeing the result, although most scans were a little better.
 - **Consequences:** J4a (F34) stays valid, and the J4b run in F36 is the valid seed 0. M1 uses the J1c maps, which are now the final ones. J4 notebooks still take the J1d output as Input: its `base/` folder holds the J1c models.
 - **To disclose in the paper:** the adopted networks were trained with a front-back mirror, and the correct mirror was tested and not adopted.
+
+## Entry F39 · 27 December 2026 · M1 result (rule F37): there is room, but random search is enough
+
+File: `journal/output/m1-headroom-runned.ipynb`. The code equals the repo notebook, only `SMOKE = False` was changed. No errors; under half an hour.
+
+| Level (hospital means, 116 scans, small maps) | P1 | P2 | Uses the label? |
+|---|---|---|---|
+| now (average of U2 and U3) | 0.8894 | 0.8690 | no |
+| simple (one tuned setting) | 0.8897 | 0.8699 | no |
+| agreement (per scan) | 0.8858 | 0.8662 | no |
+| now, false slices removed | 0.8894 | 0.8894 | yes, ceiling |
+| best setting per scan | 0.9072 | 0.8974 | yes, ceiling |
+| best candidate per slice (exact) | 0.9240 | 0.9240 | yes, ceiling |
+
+- **(a) Room: +0.0275** (needs >= 0.02): holds.
+- **(b) Search is hard: +0.0025** (needs >= 0.005): fails. GSK was above random in all 6 hidden hospitals, but by only 0.0014-0.0032 on the tuning score.
+- **Decision by F37:** no new NIC search is built for fusion. The open problem is a score that finds the good choice without labels.
+- simple - now, P2: +0.0007 [-0.0010, +0.0026]: tuning the fusion gives nothing we can show, although the tuned level is flattered (F37).
+- agreement - simple, P2: -0.0031 [-0.0052, -0.0012]: choosing per scan by agreement is **worse**.
+- Removing every false slice would give +0.020 in P2, most in BMC (0.868 to 0.916) and I2CVB (0.806 to 0.845).
+- **Limits:** the small maps give slightly lower numbers than full size (P1 0.8894 against 0.8946, P2 0.8690 against 0.8728), so compare levels only with each other. The ceilings are not methods.
+
+## Entry F40 · 27 December 2026 · rule for M2, training the score (written before running)
+
+**Why.** M1 (F39): there is room in the choice of masks, but no label-free score that finds it. M2 trains such a score and asks whether nature-inspired search is the right way to train it. Background and literature: `docs/NIC_DIRECTION_PLAN.md`.
+
+**What.** For every slice, the same 20 candidate masks as in M1 (J1c maps, 64 x 64). A network with 162 weights reads 17 label-free signs of a mask (mean probability inside for U1-U3, agreement with each network, area, overlap with the neighbour slices, position along the gland, uncertainty) and gives the expected precision of the mask and the expected prostate area of the slice. The exact decoder then picks one mask or "empty" per slice. With all weights 0 the score trusts the average of U2 and U3.
+
+| Training method | Group | Budget |
+|---|---|---|
+| GSK, DE, CMA-ES: maximise P2 after the exact decoder | nature-inspired | 12 000 evaluations, population 60 |
+| random search: same fitness | rival | 12 000 evaluations |
+| squared error of the precision, Adam | rival | 600 steps, 4 starts |
+| gradients through a smoothed decoder, Adam | rival | 600 steps, 4 starts |
+| gradient-boosted trees on the precision | rival | up to 200 trees |
+
+CMA-ES counts as nature-inspired here because it is an evolution strategy.
+
+**Protocol.** Every hospital is hidden once. The penalty on large weights (0, 0.003, 0.03; for trees 4, 8, 16 leaves), the nature-inspired method and the rival are chosen by leaving one more hospital out **among the other five**. Then 3 seeds with the fixed choice. Every hospital has the same weight in training.
+
+**Rule** (P2, hospital means; intervals: 95 % paired bootstrap over 116 scans, seeds averaged)
+- (a) **Useful:** chosen NIC - current system >= +0.01, interval above 0.
+- (b) **NIC needed:** chosen NIC - chosen rival >= +0.005, interval above 0, and the chosen NIC has a higher mean than each of the four rivals.
+
+**Decision.**
+- (a) and (b): we design our own NIC algorithm for this training problem, with ablations.
+- Only (a), or the chosen rival alone passes the test of (a): a learned score may enter the system, but we make no claim for NIC.
+- Otherwise: we stop looking for a NIC win on these data.
+
+**Limits, to disclose.** The networks that made the training maps had seen the tested hospital, which flatters every trained score, NIC and rivals alike. All six hospitals have been looked at many times. The numbers are on small maps and without the "largest piece" step, so a pass must be repeated at full size and then on Prostate158 (once, F32). The 162 weights, the 17 signs and the budgets were fixed by hand, before any run on real data.
