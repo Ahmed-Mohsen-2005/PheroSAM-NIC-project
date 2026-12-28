@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F41.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F42.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -283,3 +283,27 @@ CMA-ES counts as nature-inspired here because it is an evolution strategy.
 - Otherwise: we stop looking for a NIC win on these data.
 
 **Limits, to disclose.** The networks that made the training maps had seen the tested hospital, which flatters every trained score, NIC and rivals alike. All six hospitals have been looked at many times. The numbers are on small maps and without the "largest piece" step, so a pass must be repeated at full size and then on Prostate158 (once, F32). The 162 weights, the 17 signs and the budgets were fixed by hand, before any run on real data.
+
+## Entry F41 · 28 December 2026 · M2 result (rule F40): stop, a learned score does not help
+
+File: `journal/output/m2-score-runned.ipynb`. The code equals the repo notebook, only `SMOKE = False` was changed. No errors; about 0.55 h. The untrained score gives exactly the current system (P1 0.8894, P2 0.8690), as in M1.
+
+| Hospital means, every hospital hidden once, 3 seeds, small maps | Group | P1 | P2 |
+|---|---|---|---|
+| **now** (average of U2 and U3) | current system | **0.8894** | **0.8690** |
+| random search | rival | 0.8884 | 0.8670 |
+| DE | NIC | 0.8889 | 0.8668 |
+| GSK | NIC | 0.8883 | 0.8660 |
+| CMA-ES | NIC | 0.8860 | 0.8646 |
+| squared error | rival | 0.8816 | 0.8602 |
+| smoothed decoder | rival | 0.8788 | 0.8576 |
+| trees | rival | 0.8783 | 0.8558 |
+| NIC, chosen without the hidden hospital | NIC | 0.8889 | 0.8666 |
+| rival, chosen without the hidden hospital (always random search) | rival | 0.8884 | 0.8670 |
+
+- **(a) Useful: fails.** NIC - now: -0.0025 (needs >= +0.01). Scan by scan -0.0020 [-0.0037, -0.0001], better on 36 of 116 scans.
+- **(b) NIC needed: fails.** NIC - rival: -0.0005 (needs >= +0.005). Scan by scan -0.0003 [-0.0016, +0.0010].
+- **No trained score beats the current system**, although all of them are flattered (F40). The best one, random search, is at -0.0017 [-0.0026, -0.0006] scan by scan.
+- Training on the final Dice was better than squared error (+0.0052 [+0.0020, +0.0087]), the smoothed decoder (+0.0093 [+0.0034, +0.0177]) and trees (+0.0091 [+0.0055, +0.0135]). But random search trains on the same Dice and does as well, so this is not a result for NIC.
+- **Decision by F40: we stop looking for a NIC win on these data.** The average of U2 and U3 with the exact decoder stays.
+- **Next:** choose the paper's direction with the team (`docs/NIC_DIRECTION_PLAN.md`, sections 3 and 6). J5d and J5e (nnU-Net) are needed in every version. J4d needs both seeds, so J5 cannot start before J4c.
