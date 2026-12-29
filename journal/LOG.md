@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F45.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F46.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -399,3 +399,34 @@ Four comparisons need no training (already saved by J1c): exact decoder against 
 - By F42 the methods are chosen on the 20 other images: NIC = evolution, search rival = annealing. On the hidden type evolution - annealing is **+0.086** and evolution - simple **+0.096** (means only). Both are above the needed size, and evolution is above every search rival.
 - **Not decided yet:** the intervals, the number of image types won, the rank correlation and the small U-Net come from N2b.
 - **Caution:** evolution and annealing are equal on the training images (fitness 0.541 and 0.539) and close on the 20 other images (+0.015). The large gap appears only on the hidden types, so it may be noise or better generalisation, not a stronger search. The gap to plain random search is +0.040.
+
+## Entry F45 · 29 December 2026 · N2b result (rule F42): the prediction holds, but we do not design our own evolution step
+
+File: `journal/output/n2b-runned.ipynb` (full run, saved version, input N2a; only `SMOKE = False` was changed; 18 U-Nets in 35 min).
+
+AP50 on the hidden image type, 3 seeds:
+
+| Method | bright 1024 | colour 256x320 | dark 256 | dark 360 | dark 512x640 | dark 520x696 | Mean |
+|---|---|---|---|---|---|---|---|
+| **evolution (NIC)** | 0.000 | 0.018 | 0.691 | 0.780 | 0.306 | 0.799 | **0.432** |
+| small U-Net, same 10 images | 0.024 | 0.025 | 0.658 | 0.656 | 0.315 | 0.755 | 0.405 |
+| random | 0.000 | 0.000 | 0.672 | 0.738 | 0.195 | 0.749 | 0.392 |
+| genetic (NIC) | 0.000 | 0.001 | 0.668 | 0.743 | 0.129 | 0.747 | 0.381 |
+| random, same sizes | 0.000 | 0.008 | 0.689 | 0.583 | 0.237 | 0.726 | 0.374 |
+| annealing | 0.000 | 0.001 | 0.715 | 0.383 | 0.185 | 0.793 | 0.346 |
+| simple (Otsu) | 0.000 | 0.000 | 0.581 | 0.591 | 0.304 | 0.546 | 0.337 |
+
+| Question (97.5 % intervals) | Result | |
+|---|---|---|
+| 1. room: evolution - simple >= 0.05 | +0.0955 [+0.0452, +0.1381], 5 of 6 types | yes |
+| 2. hard search: evolution - annealing >= 0.02 | +0.0863 [+0.0311, +0.1355], 4 of 6 types | yes |
+| 3. honest score: rank correlation >= 0.5 | 0.18 | **no** |
+| 4. useful: evolution - small U-Net >= 0 | +0.0271 [-0.0168, +0.0691], 3 of 6 types | yes (interval contains 0) |
+
+- **Prediction N2 (evolution beats random search): HOLDS.** For information, evolution - random: +0.0400 [+0.0095, +0.0707], 5 of 6 types.
+- **Decision by F42: no evolution step of our own**, because question 3 fails. The notebook prints "NO NIC WIN HERE. Report it".
+- **The win is narrow.** About three quarters of the gap to annealing comes from one type, dark 360 (+0.397). Without it the gap is about +0.024 (looked at after the run, no interval).
+- **All methods fail on two of the six types** (bright and colour: at most 0.025), so in practice the comparison rests on four types.
+- Only evolution won. The genetic algorithm did not beat random search (-0.0111 [-0.0570, +0.0288]). We may not write "NIC wins", only "evolution with one parent".
+- A higher training score hardly predicts a higher score on a new image type (0.18; one constant type is left out of this number). This is the same problem as in M1: the score, not the search.
+- **Next:** N3 (last case), J4d, A1 and the nnU-Net runs. As F42 says, no further case is added after N3.
