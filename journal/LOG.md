@@ -307,3 +307,49 @@ File: `journal/output/m2-score-runned.ipynb`. The code equals the repo notebook,
 - Training on the final Dice was better than squared error (+0.0052 [+0.0020, +0.0087]), the smoothed decoder (+0.0093 [+0.0034, +0.0177]) and trees (+0.0091 [+0.0055, +0.0135]). But random search trains on the same Dice and does as well, so this is not a result for NIC.
 - **Decision by F40: we stop looking for a NIC win on these data.** The average of U2 and U3 with the exact decoder stays.
 - **Next:** choose the paper's direction with the team (`docs/NIC_DIRECTION_PLAN.md`, sections 3 and 6). J5d and J5e (nnU-Net) are needed in every version. J4d needs both seeds, so J5 cannot start before J4c.
+
+## Entry F42 · 29 December 2026 · Rules for N1, N2 and N3: does the pre-test predict where NIC helps? (written before any run)
+
+**Why.** On the prostate data NIC gave no clear win in four places. F41 stopped that search. The paper now asks *when* NIC helps in segmentation, so we need cases outside the prostate, with the prediction written first. These are the last new cases: **whatever they show, we do not try another one to hunt for a win.**
+
+**Data.** BBBC038 `stage1_train` (cell nuclei, CC0). Same-looking files are removed (md5). Every picture is cut to its middle 256 x 256. Image type = look (dark, bright, colour, computed from the picture) + picture size. The six largest types with at least 12 images are hidden in turn. If fewer than 5 types exist, we stop and change this rule before running. `stage1_test` stays closed.
+
+**Measure.** AP50 on the hidden type: correct cells at 50 % overlap / (correct + missed + false), averaged per image, then per type. Intervals are paired bootstraps over images and seeds at **97.5 %** instead of 95 %, because N2 and N3 give NIC two chances to win. The types are fixed: the interval does not cover new types.
+
+| | N1: choose cells | N2: evolve a filter program | N3: shrink a network |
+|---|---|---|---|
+| Search space | sets of candidates without overlap (at most 600 per image) | programs of up to 30 steps, 27 filters | which channels of a small U-Net stay, at 25 % of its cost |
+| NIC | genetic, ants | evolution (1+5), genetic | genetic, ants |
+| Rivals | greedy, random, **exact integer program (60 s)** | random, random with evolution's program sizes, annealing; also Otsu (simple) and a small U-Net on the same 10 images | one random choice, small weights, small effect (Taylor), random search, random search guided by weights, annealing |
+| Budget per search | 2,000 | 10,000 | 2,000 |
+| Repeats | 15 images x 6 types | 3 seeds x 6 types | 3 seeds x 6 types |
+| **Prediction** | exact wins or ties | **evolution beats random search** | after fine-tuning NIC does **not** beat the best rival |
+
+**How a prediction is judged**
+- **N1 holds** if the exact solver proves the best answer on at least 95 % of the images and neither NIC method has a higher AP50 with its interval above 0.
+- **N2 holds** if best NIC - best search rival >= +0.02, interval above 0, better on at least 2/3 of the types, and that NIC method is above every search rival on average.
+- **N3 fails (NIC wins)** if, after the same fine-tuning, best NIC - best rival >= +0.01, interval above 0, better on at least 2/3 of the types, and above every rival on average. Otherwise it holds.
+- "Best" is always chosen on 20 other images that are not of the hidden type, never on the check images.
+
+**More questions for N2:** room: NIC - Otsu >= +0.05, interval above 0, on 2/3 of the types; honest score: rank correlation between training and check score >= 0.5; useful: NIC - small U-Net >= 0. We design our own evolution step **only if all four hold**. If only the last one fails, N2 is a positive case but not a segmentation method.
+
+**Why N3 is predicted to fail for NIC.** Published work found that random channel choice is a very strong rival after fine-tuning (Li et al., CVPR 2022, arXiv 2205.05676). NIC pruning is also not new.
+
+**Limits, to disclose.** We chose these cases after knowing the prostate results and the literature. The budgets were set by hand; N2 was lowered from the planned 20,000 to 10,000 to fit a CPU session. If a smoke run shows that a full run needs more than 11 h, the budget may be lowered once, in a new entry, before the full run. Cells are 2D pictures, not MRI.
+
+## Entry F43 · 29 December 2026 · Rule for A1: what does every part of the W-Net give? (written before any run)
+
+Notebook `a1_ablations`, input J1c. U1 and all settings come from J1c. Four variants train U2 and U3 again on the same 3 folds, seeds and steps, with ONE part removed:
+
+| Variant | What is removed |
+|---|---|
+| `clean` | the damage: U2 and U3 train with the exact mask as hint |
+| `nohint` | the hint: U2 and U3 never see U1's mask |
+| `nocrop` | the enlargement: U2 and U3 see the whole slice |
+| `noedge` | the higher weight of edge pixels in the loss |
+
+Four comparisons need no training (already saved by J1c): exact decoder against threshold 0.5; U2 and U3 averaged against each alone; second stage against U1 alone.
+
+**Rule.** A part is called useful only if full system - variant is above 0 in P2 with its 95 % interval (paired bootstrap over 116 scans, hospital means). All eight rows are reported. **Nothing in the system changes because of A1**: it explains the system, it does not tune it.
+
+**Limits.** One seed per variant. The no-training rows were partly seen before (F28, F33), so they are descriptive.

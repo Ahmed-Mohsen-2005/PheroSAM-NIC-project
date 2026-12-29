@@ -262,7 +262,7 @@ Arm 6 against arm 5 tests our equations. Arm 6 against arm 2 tests whether searc
 
 ## 11. Kaggle notebooks and GPU time
 
-All notebooks are in `journal/notebooks/`. No session should need more than about 7 hours (estimate); Kaggle's limit is 12. Exact rules: log entries F29-F32, F35 and F37. **J4c is on hold**: in seed 0 the ants did not beat random (F36), so M1 comes first. J1c and the first J4a are done (F33, F34).
+All notebooks are in `journal/notebooks/`. No session should need more than about 7 hours (estimate); Kaggle's limit is 12. Exact rules: log entries F29-F32, F35 and F37. **J4c is the next run**: in seed 0 the ants did not beat random (F36), but J4d reads both seeds, so J5 cannot start without it. New: `n1`-`n3` (F42) and `a1` (F43). J1c and the first J4a are done (F33, F34).
 
 | # | Notebook | Content | Add as Input | Accelerator | Kaggle hours |
 |---|---|---|---|---|---|
@@ -270,11 +270,16 @@ All notebooks are in `journal/notebooks/`. No session should need more than abou
 | 1 | `j1c_thickness` | reads thin slices with a step; picks the base models | J1 run 3 | T4 x2 | ~2.5 |
 | 1b | `j1d_mirror` | corrects the mirror direction (F35). **Done: not adopted, J1c stays (F38).** J4 still uses the J1d output as input | J1c | T4 x2 | 2.3 (measured) |
 | 1c | `m1_headroom` | measures how much better fusion could be, and whether the search is hard (F37); no training. **Done: room +0.0275, but random search is enough, so no new NIC search for fusion (F39)** | J1c | T4 x2 | ~0.5 |
-| 1d | `m2_score` | trains a label-free score: GSK, DE and CMA-ES against random search, squared error, smoothed gradients and trees (F40). **Decides whether we design a new NIC algorithm** | J1c | T4 x2 | 1-2 (estimate) |
+| 1d | `m2_score` | trains a label-free score: GSK, DE and CMA-ES against random search, squared error, smoothed gradients and trees (F40). **Done: no trained score beat the plain average, so no new NIC algorithm (F41)** | J1c | T4 x2 | 0.5 (measured) |
 | 2 | `j4a_specialists` | nine small judges for the ants; done (F34) and stays valid (F38) | J1d | T4 x2 | 0.5 (measured) |
 | 3 | `j4b_ants_seed0` | six arms, three folds, seed 0 | J1d, J4a | T4 x2 | ~4-6 |
 | 4 | `j4c_ants_seed1` | the same with seed 1 | J1d, J4a | T4 x2 | ~4-6 |
 | 5 | `j4d_decision` | **do the ants win?** Chooses the chains for J5 | J1d, J4b, J4c | None | minutes |
+| any | `a1_ablations` | what every part of the W-Net gives (F43) | J1c | T4 x2 | ~7-9 |
+| any | `n1_choose_cells` | choosing touching cells: exact against NIC (F42) | none | None | ~1 |
+| any | `n2a_evolve` | evolving a filter program against random search and annealing (F42) | none | None | ~3-7 (CPU) |
+| after n2a | `n2b_decision` | small U-Net rival and the N2 decision (F42) | N2a | T4 x2 | ~0.7 |
+| any | `n3_shrink` | shrinking a network: NIC against random and the standard rules (F42) | none | T4 x2 | ~2-4 |
 | 6 | `j4e_ablations` | only if J4 passes | J1d, J4a, J4b | T4 x2 | ~5-7 |
 | 7 | `j5a_final_part1` | final system: hide RUNMC, BMC, I2CVB | J4d | T4 x2 | ~3-4 |
 | 8 | `j5b_final_part2` | final system: hide UCL, BIDMC, HK | J4d | T4 x2 | ~3-4 |

@@ -1,4 +1,4 @@
-"""Builds every notebook after J1 (j1c, j1d, m1, m2, j4a-e, j5a-e, j6a-c, j7). Run from the repo root: python journal/code/build_notebooks.py
+"""Builds every notebook after J1 (j1c, j1d, m1, m2, j4a-e, j5a-e, j6a-c, j7, n1-n3, a1). Run from the repo root: python journal/code/build_notebooks.py
 J0 and J1 already ran, so they are not rebuilt here (build_j_notebooks.py made them)."""
 import json
 from pathlib import Path
@@ -356,4 +356,90 @@ def bars(t, by, order, title, name):                      # every point = one ho
 if A is not None: bars(A, "arm", ["none", "random", "tpe", "ga", "mmas", "shiftcolony"], "How the training changes are chosen (mean of two seeds)", "fig_arms")
 if three: t = pd.concat(three); bars(t, "method", list(t.method.unique()), "Systems on hidden hospitals", "fig_systems")
 print("files:", sorted(p.name for p in OUT.iterdir()))""")])
+# ------------------------------------------------------------------ N1-N3: when does nature-inspired search help? (F42)
+CELLS = "the cell images download by themselves (83 MB, public domain). If the download fails, add any Kaggle dataset that contains `stage1_train.zip`."
+def cellset(names): return [src("jobs.py"), src("cells.py"), *[src(n) for n in names]]
+CELLDATA = ("code", """from cells import *
+test_cells(); X, Y, T = load(); types, runs = plan(T, SEEDS); pd.set_option("display.width", 220); print(len(T), "different images |", T.type.value_counts().to_dict()); print("hidden types:", types, "| runs:", len(runs), f"| {hours() * 60:.0f} min")
+assert SMOKE or len(types) >= 5, "Too few image types: stop and check the data (rule F42)"
+""")
+save("n1_choose_cells.ipynb", [head("N1: choosing cells that touch", "Many overlapping candidate cells per image; a judge gives each a value; choose the best set without overlaps. Exact solver against greedy, random search, a genetic algorithm and ants.\n\n**Our prediction, written before the run: exact wins or ties, so NIC is not needed.** Rule: log entry F42.", CELLS, "smoke 10 min; full about 1 h.", "None"), *cellset(["pick.py"]),
+  setup("n1_out", extra="SEEDS, BUDGET, CHECK, TRAIN = (1, 200, 2, 6) if SMOKE else (1, 2000, 15, 60)"), CELLDATA,
+  ("code", """
+from multiprocessing import Pool
+from pick import *
+jobs = []
+for k, t in enumerate(types[:2 if SMOKE else 6]):
+    r = next(r for r in runs if r["type"] == t); rest = np.random.default_rng([9, k]).permutation(np.where(T.type != t)[0])[:TRAIN]; jobs.append((t, list(rest), r["check"][:CHECK], X, Y, BUDGET))
+with Pool(os.cpu_count()) as p: R = pd.DataFrame([x for o in p.imap_unordered(one_type, jobs) for x in o])
+R.to_csv(OUT / "n1.csv", index=False); print(f"[{hours():.2f} h] done")"""),
+  ("code", """
+best = R[R.method == "exact"].set_index(["type", "image"]).value; R["share"] = [v / b if b > 0 else 1. for v, b in zip(R.value, best.loc[list(zip(R.type, R.image))])]
+print(R.groupby(["method", "type"])[["share", "ap50", "seconds", "candidates"]].mean().groupby("method").mean().round(4).to_string()); print("share = value reached / value of the exact solver")
+ok = R[R.method == "exact"].proven.mean(); print(f"\\nproven best on {ok:.1%} of the images (needs >= 95 %)"); top = {m: diff(R, m, "exact") for m in ("greedy", "random", "genetic", "ants")}; [print(f"{m} - exact, AP50:", say(c)) for m, c in top.items()]
+print("choice made with the labels (ceiling), AP50:", round(R[R.method == "exact"].groupby("type").perfect.mean().mean(), 4)); win = ok >= .95 and not any(top[m]["lo"] > 0 for m in ("genetic", "ants"))
+print("Prediction N1 (exact wins or ties):", "SMOKE RUN, no decision" if SMOKE else "HOLDS" if win else "FAILS")""")])
+
+save("n2a_evolve.ipynb", [head("N2a: evolving a small filter program (the search)", "Evolution builds a program of image filters that finds the cells. It learns from 10 images and is checked on an image type it never saw. Rivals with the same number of tries: random search (two versions) and annealing.\n\n**Our prediction, written before the run: evolution beats random search.** Rule: log entry F42. The decision is made in N2b.", CELLS, "smoke 10 min; full 3-7 h on the CPU (it uses no GPU hours). The smoke run prints a better estimate. A stopped run continues.", "None"), *cellset(["evolve.py"]),
+  setup("n2a_out", extra="SEEDS, BUDGET = (1, 300) if SMOKE else (3, 10000)"), CELLDATA,
+  ("code", """
+from multiprocessing import Pool
+from evolve import *
+todo = [(k, r) for k, r in enumerate(runs) if not (OUT / f"run_{k}.csv").exists()][:os.cpu_count() if SMOKE else None]; todo = sorted(todo, key=lambda a: a[1]["seed"]); t0 = time.time()
+with Pool(os.cpu_count()) as p:
+    it = p.imap(one_run, [(r, X, Y, BUDGET) for _, r in todo])
+    for k, r in todo:
+        rows, info = next(it); pd.DataFrame(info).to_json(OUT / f"info_{k}.json"); pd.DataFrame(rows).to_csv(OUT / f"run_{k}.csv", index=False); print(f"[{hours():.2f} h] {r['type']}, seed {r['seed']}:", {i["method"]: round(i["fitness"], 3) for i in info if "fitness" in i}, flush=True)
+        if not SMOKE and hours() > 10.5: print("TIME LIMIT: save this version, add its output as Input and run again."); p.terminate(); break
+if SMOKE: print(f"EXPECTED full run: about {(time.time() - t0) / 3600 * (10000 / BUDGET) * np.ceil(len(types) * 3 / os.cpu_count()):.1f} h")"""),
+  ("code", """
+R = pd.concat([pd.read_csv(OUT / f"run_{k}.csv") for k in range(len(runs)) if (OUT / f"run_{k}.csv").exists()]); I = pd.concat([pd.read_json(OUT / f"info_{k}.json") for k in range(len(runs)) if (OUT / f"info_{k}.json").exists()])
+print(f"{R.groupby(['type', 'seed']).ngroups} of {len(runs)} runs ready. AP50, mean over image types (check = the type nobody trained on)"); print(R.groupby(["method", "part", "type"]).ap50.mean().groupby(["method", "part"]).mean().unstack()[["train", "val", "check"]].round(4).to_string())
+print("\\nsteps used and minutes per search"); print(I.dropna(subset=["fitness"]).groupby("method")[["steps", "minutes", "fitness"]].mean().round(3).to_string()); b = I[I.method == "evolution"].sort_values("fitness").iloc[-1]; print(f"\\nan evolved program ({b['type']}):", b.program)""")])
+
+save("n2b_decision.ipynb", [head("N2b: the learning rival and the decision", "Trains a small U-Net on the same 10 images as every N2a run, then applies rule F42.", "the finished **N2a** (`SMOKE = False`). " + CELLS, "smoke 5 min; full about 40 min."), GPU, *cellset(["cellnet.py"]),
+  setup("n2b_out", extra="SEEDS = 1 if SMOKE else 3; os.environ['N_CFG'] = json.dumps(dict(out=str(OUT), seeds=SEEDS, smoke=SMOKE, **(dict(few=30) if SMOKE else {}))); A = find('run_0.csv', 'N2a')"), CELLDATA,
+  ("code", 'ids = [k for k in range(len(runs)) if (A / f"run_{k}.csv").exists()]; assert SMOKE or len(ids) == len(runs), "N2a is not finished"\nok = run_jobs("cellnet.py", [["few", k] for k in ids if not (OUT / f"few_{k}.csv").exists()], OUT)'),
+  ("code", """
+from scipy.stats import spearmanr
+R = pd.concat([pd.read_csv(p / f"{n}_{k}.csv") for p, n in ((A, "run"), (OUT, "few")) for k in ids]); R.to_csv(OUT / "n2_all.csv", index=False); K, V = R[R.part == "check"], R[R.part == "val"]
+mean = lambda d: d.groupby(["method", "type"]).ap50.mean().groupby("method").mean(); print("AP50 on the hidden image type"); print(K.groupby(["method", "type"]).ap50.mean().unstack().assign(MEAN=mean(K)).round(3).to_string())
+NIC, RIV = ["evolution", "genetic"], ["random", "random, same sizes", "annealing"]; v = mean(V); n, r = v[NIC].idxmax(), v[RIV].idxmax(); print(f"\\nchosen on the 20 other images: NIC = {n}, search rival = {r}")
+Fi = pd.concat([pd.read_json(A / f"info_{k}.json") for k in ids]).dropna(subset=["fitness"]); m = Fi.merge(K.groupby(["type", "seed", "method"], as_index=False).ap50.mean()); rho = m.groupby("type").apply(lambda d: spearmanr(d.fitness, d.ap50)[0]).mean()
+a, b, c = diff(K, n, "simple"), diff(K, n, r), diff(K, n, "small U-Net"); m_ = mean(K); wide = lambda x: x["types"] >= 2 / 3 * x["of"]; q1, q2, q3, q4 = a["diff"] >= .05 and a["lo"] > 0 and wide(a), b["diff"] >= .02 and b["lo"] > 0 and wide(b) and m_[n] > m_[RIV].max(), rho >= .5, c["diff"] >= 0
+yes = lambda x: "YES" if x else "NO"; print(f"1. room, {n} - simple:", say(a), yes(q1)); print(f"2. hard search, {n} - {r}:", say(b), yes(q2)); print(f"3. honest score, rank correlation {rho:.2f}:", yes(q3)); print(f"4. useful, {n} - small U-Net:", say(c), yes(q4)); [print(f"   for information, {x} - {y}:", say(diff(K, x, y))) for x in NIC for y in RIV]
+print("\\nPrediction N2 (evolution beats random search):", "SMOKE RUN, no decision" if SMOKE else "HOLDS" if q2 else "FAILS"); print("Rule F42:", "SMOKE RUN, no decision" if SMOKE else "DESIGN our own evolution step" if q1 and q2 and q3 and q4 else "A POSITIVE CASE, but not a segmentation method" if q1 and q2 and q3 else "NO NIC WIN HERE. Report it")""")])
+
+save("n3_shrink.ipynb", [head("N3: shrinking a segmentation network", "A small U-Net must lose channels until it costs 25 % of the original. Which channels go? Genetic algorithm and ants against random search, annealing and the two standard rules (small weights, small effect). Then every small network gets the same short fine-tuning.\n\n**Our prediction, written before the run: after fine-tuning, NIC does not beat the best rival**, because published work found random choice to be very strong there. Rule: log entry F42.", CELLS, "smoke 10 min; full about 2-4 h. A stopped run continues."), GPU, *cellset(["cellnet.py"]),
+  setup("n3_out", extra="SEEDS = 1 if SMOKE else 3; os.environ['N_CFG'] = json.dumps(dict(out=str(OUT), seeds=SEEDS, smoke=SMOKE, **(dict(full=60, tune=20, tests=60) if SMOKE else {})))"), CELLDATA,
+  ("code", 'ids = [0] if SMOKE else sorted(range(len(runs)), key=lambda k: runs[k]["seed"])\nok = run_jobs("cellnet.py", [["shrink", k] for k in ids if not (OUT / f"shrink_{k}.csv").exists()], OUT)'),
+  ("code", """
+from cellnet import NIC3, RIVAL3
+assert ok, "Not finished: add this output as Input and run again"
+R = pd.concat([pd.read_csv(OUT / f"shrink_{k}.csv") for k in ids]); R.to_csv(OUT / "n3_all.csv", index=False); K, V = R[R.part == "check"], R[(R.part == "val") & (R.stage == "after")]; mean = lambda d: d.groupby(["method", "type"]).ap50.mean().groupby("method").mean()
+print("AP50 on the hidden image type, and the cost left"); print(pd.DataFrame(dict(before=mean(K[K.stage == "before"]), after=mean(K[K.stage != "before"]), cost=K.groupby("method").cost.mean(), search_score=K.groupby("method").value.mean())).round(4).to_string())
+v = mean(V); n, r = v[NIC3].idxmax(), v[RIVAL3].idxmax(); print(f"\\nchosen on 20 other images: NIC = {n}, rival = {r}"); after, before = K[K.stage == "after"], K[K.stage == "before"]; c = diff(after, n, r); print("after fine-tuning, NIC - rival:", say(c)); print("before fine-tuning, NIC - rival:", say(diff(before, n, r))); print("after fine-tuning, NIC - one random choice:", say(diff(after, n, "one random")))
+m_ = mean(after); win = c["diff"] >= .01 and c["lo"] > 0 and c["types"] >= 2 / 3 * c["of"] and m_[n] > m_[RIVAL3].max(); print("Prediction N3 (no NIC win after fine-tuning):", "SMOKE RUN, no decision" if SMOKE else "FAILS: NIC wins here" if win else "HOLDS")""")])
+
+# ------------------------------------------------------------------ A1: what does every part of the system give? (F43)
+save("a1_ablations.ipynb", [head("A1: what does every part of the W-Net give?", "Part 1 needs no training: it compares outputs that J1c already saved. Part 2 trains U2 and U3 again with ONE part removed, four times. **Rule: log entry F43.**", "the finished **J1c** (full run), and your scans dataset if Google Drive blocks the download.", "smoke 15 min; full about 7-9 h (an estimate from J1c). It stops by itself after 9 h; then add its output as Input and run again."), GPU, *NETS, src("ablate.py"),
+  setup("a1_out", extra="BASE = find('base.json', 'J1c (SMOKE = False)'); S = net_settings(json.loads((BASE / 'base.json').read_text())); J1C = next(p.parent for p in IN.rglob('scores_f2.csv') if 'j1c_out' in str(p)); assert S['flip'] == 'x', 'Add J1c as Input, not J1d'\nC.update(S, base=str(BASE), **(dict(it=dict(u1=30, u2=30, u3=30)) if SMOKE else {})); os.environ['J_CFG'] = json.dumps(C); print('J1c models:', BASE, S)"), DATA,
+  ("markdown", "## Part 1: parts that can be removed without training"),
+  ("code", MAIN + """
+O = pd.concat([pd.read_csv(p) for p in sorted(J1C.glob("scores_f?.csv"))]); keys = ["P1", "P2", "false_slices", "missed_slices", "hd95"]; assert SMOKE or len(O[O.method == MAIN]) == 116
+print(O.groupby(["method", "site"])[keys].mean().groupby("method").mean().round(4).to_string()); print("\\nfull system minus the version without the part (P2)")
+for n, m in {"exact decoder (instead of threshold 0.5)": "W, threshold 0.5", "averaging U2 and U3 (instead of U2 alone)": "U2 + decoder", "averaging U2 and U3 (instead of U3 alone)": "U3 + decoder", "the second stage (instead of U1 alone)": "U1 + decoder"}.items(): c = compare(O[O.method == MAIN], O[O.method == m]); print(f"{n}: {line(c)} ->", "helps" if c["lo"] > 0 else "not shown")"""),
+  ("markdown", "## Part 2: parts that need new training"),
+  ("code", """
+from ablate import PARTS
+folds, parts = ([2], list(PARTS)[:2]) if SMOKE else ([0, 1, 2], list(PARTS)); ok = True
+for p in parts:                                          # one part after the other, so finished parts are complete if time runs out
+    ok = ok and run_jobs("ablate.py", [["train", p, "--stage", u, "--fold", f] for u in ("u2", "u3") for f in folds if not (OUT / p / f"{u}_f{f}.pt").exists()], OUT)
+    ok = ok and run_jobs("ablate.py", [["test", p, "--fold", f] for f in folds if not (OUT / p / f"scores_f{f}.csv").exists()], OUT)"""),
+  ("code", """
+full = O[O.method == MAIN]; ready = [p for p in parts if all((OUT / p / f"scores_f{f}.csv").exists() for f in folds)]; tab = [full.assign(part="full system")]
+for p in ready: tab.append(pd.concat([pd.read_csv(OUT / p / f"scores_f{f}.csv") for f in folds]).query("method == @MAIN").assign(part=p))
+A = pd.concat(tab); A.to_csv(OUT / "a1_scores.csv", index=False); print(A.groupby(["part", "site"])[keys].mean().groupby("part").mean().round(4).to_string()); print("\\nfull system minus the version without the part (P2)")
+for p in ready: c = compare(full, A[A.part == p]); print(f"{p} ({PARTS[p]}): {line(c)} ->", "SMOKE" if SMOKE else "helps" if c["lo"] > 0 else "not shown")
+print("finished:", ready, "| still to run:", [p for p in parts if p not in ready])""")])
 print("built", len(list(NB.glob("*.ipynb"))), "notebooks")

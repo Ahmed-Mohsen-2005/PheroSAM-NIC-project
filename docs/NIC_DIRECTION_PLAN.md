@@ -1,6 +1,6 @@
 # Which NIC contribution? Literature check and short plan
 
-*27 December 2026. No GPU was used. The user approved M2 on the same day. Its rule is log entry F40 and its notebook is `journal/notebooks/m2_score.ipynb`. Where this plan and F40 differ, F40 counts.*
+*27 December 2026. No GPU was used. The user approved M2 on the same day. Its rule is log entry F40 and its notebook is `journal/notebooks/m2_score.ipynb`. Where this plan and F40 differ, F40 counts. **Result (F41): both parts of the rule failed, so the third row of the decision table applies: the paper is part A with more cases, plus the full system.** The new cases are proposed in `docs/NIC_NEW_PROBLEM_PLAN.md`.*
 
 ## 1. Short answer
 
