@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F42.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F45.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -353,3 +353,49 @@ Four comparisons need no training (already saved by J1c): exact decoder against 
 **Rule.** A part is called useful only if full system - variant is above 0 in P2 with its 95 % interval (paired bootstrap over 116 scans, hospital means). All eight rows are reported. **Nothing in the system changes because of A1**: it explains the system, it does not tune it.
 
 **Limits.** One seed per variant. The no-training rows were partly seen before (F28, F33), so they are descriptive.
+
+## Entry F44 · 29 December 2026 · results of J4c, N1 and N2a (rules F30 and F42)
+
+**J4c, ants, seed 1** (`journal/output/j4c-runned.ipynb`, full run, 18 jobs, 4.0 h; base = the J1c models from J1d's `base/`). Hospital means:
+
+| Arm | P1, seed 1 | P2, seed 1 | P2, seed 0 (F36) | P2, mean of the two |
+|---|---|---|---|---|
+| none | 0.8939 | 0.8725 | 0.8729 | 0.8727 |
+| random | 0.8995 | 0.8762 | 0.8772 | 0.8767 |
+| tpe | 0.9009 | 0.8771 | 0.8758 | 0.8765 |
+| ga | 0.8999 | 0.8764 | 0.8738 | 0.8751 |
+| mmas | 0.9013 | 0.8765 | 0.8767 | 0.8766 |
+| **shiftcolony** | 0.8993 | 0.8771 | 0.8765 | 0.8768 |
+
+- ShiftColony - random: +0.0009 in seed 1, -0.0007 in seed 0, **+0.0001 on average**. Rule J4 needs +0.01 per scan. J4d makes the official decision, with scan means and intervals; these hospital means give no sign of a pass.
+- random - none: +0.0037 and +0.0043. J4d decides whether its interval is above 0.
+- J4d needs the J4c output folder `j4_out_s1`. J4c ran in an interactive session, so this folder is lost if the session closes before it is downloaded; then J4c must run again.
+
+**N1, choosing touching cells: prediction HOLDS** (`journal/output/n1-runned.ipynb`, full run, about 4 min on the CPU; it replaces a smoke run pushed earlier the same day under the same name). Six hidden image types, up to 15 images each, 2,000 tries:
+
+| Method | Share of the exact value | AP50 | Method - exact, AP50 (97.5 % interval) |
+|---|---|---|---|
+| exact integer program | 1.0000 | 0.5305 | - |
+| ants (NIC) | 1.0000 | 0.5305 | +0.0000 [+0.0000, +0.0000] |
+| genetic (NIC) | 1.0000 | 0.5305 | +0.0000 [+0.0000, +0.0000] |
+| random | 0.9992 | 0.5286 | -0.0019 [-0.0046, +0.0000] |
+| greedy | 0.9985 | 0.5252 | -0.0053 [-0.0111, -0.0010] |
+
+- The exact solver proved the best answer on 100 % of the images (needs 95 %), and no NIC method is above it. It took 0.015 s per image; ants 0.19 s and genetic 0.32 s.
+- **Limit:** the problem is easy (about 82 candidates per image; greedy already reaches 99.85 % of the best value). So this shows that NIC is not needed here, not that NIC fails on hard selection problems.
+- A choice made with the labels would reach 0.7146. The loss comes from the judge's values, not from the search, as in M1.
+
+**N2a, evolving a filter program** (`journal/output/N2_runned.ipynb`, full run, 18 of 18 runs, 6.0 h CPU). AP50, mean over 6 image types and 3 seeds:
+
+| Method | Train | 20 other images | Hidden type (check) |
+|---|---|---|---|
+| **evolution (NIC)** | 0.518 | **0.428** | **0.432** |
+| genetic (NIC) | 0.486 | 0.394 | 0.381 |
+| random | 0.426 | 0.377 | 0.392 |
+| random, same sizes | 0.431 | 0.377 | 0.374 |
+| annealing | **0.521** | 0.413 | 0.346 |
+| simple (Otsu) | 0.295 | 0.299 | 0.337 |
+
+- By F42 the methods are chosen on the 20 other images: NIC = evolution, search rival = annealing. On the hidden type evolution - annealing is **+0.086** and evolution - simple **+0.096** (means only). Both are above the needed size, and evolution is above every search rival.
+- **Not decided yet:** the intervals, the number of image types won, the rank correlation and the small U-Net come from N2b.
+- **Caution:** evolution and annealing are equal on the training images (fitness 0.541 and 0.539) and close on the 20 other images (+0.015). The large gap appears only on the hidden types, so it may be noise or better generalisation, not a stronger search. The gap to plain random search is +0.040.
