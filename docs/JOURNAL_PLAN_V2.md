@@ -262,7 +262,7 @@ Arm 6 against arm 5 tests our equations. Arm 6 against arm 2 tests whether searc
 
 ## 11. Kaggle notebooks and GPU time
 
-All notebooks are in `journal/notebooks/`. No session should need more than about 7 hours (estimate); Kaggle's limit is 12. Exact rules: log entries F29-F32, F35 and F37. **J5c is running; J6a and J6b are next.** J4 is finished: the ants did not beat random chains, so J5 uses random chains and `j4e` is skipped (F46). N1-N3, J5a, J5b, J5d, J5e and `a1` are done too (F44-F47). Still to run: J5c, J6a-c, J7. J1c and the first J4a are done (F33, F34).
+All notebooks are in `journal/notebooks/`. No session should need more than about 7 hours (estimate); Kaggle's limit is 12. Exact rules: log entries F29-F32, F35 and F37. **J5c is done and passed (P1 0.9076, P2 0.8811; F48); J6a and J6b are next.** J4 is finished: the ants did not beat random chains, so J5 uses random chains and `j4e` is skipped (F46). N1-N3, J5a, J5b, J5d, J5e and `a1` are done too (F44-F47). Still to run: J6a-c, J7. J1c and the first J4a are done (F33, F34).
 
 | # | Notebook | Content | Add as Input | Accelerator | Kaggle hours |
 |---|---|---|---|---|---|

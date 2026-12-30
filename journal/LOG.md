@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F48.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F49.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -517,3 +517,36 @@ All four are full runs and saved versions; only `SMOKE = False` was changed. J5a
 - As F43 says, nothing in the system changes. One seed per variant.
 
 **Next:** J5c (running), J6a and J6b. Then the freeze entry, then J6c **once**. J7 (no GPU) can already give the interval against nnU-Net.
+
+## Entry F48 · 31 December 2026 · J5c result (rule F31): PASSED, and the tuned fusion is rejected
+
+File: `journal/output/j5c-runned.ipynb` (full run; only `SMOKE = False` was changed; 116 of 116 scans; no errors). It replaces the preliminary numbers of F47.
+
+| Hospital means, one hospital hidden at a time | P1 | P2 |
+|---|---|---|
+| **W + exact decoder (main output)** | **0.9076** | **0.8811** |
+| W, threshold 0.5 | 0.9074 | 0.8828 |
+| U2 + decoder | 0.9061 | 0.8812 |
+| U3 + decoder | 0.8961 | 0.8688 |
+| U1 + decoder | 0.8815 | 0.8530 |
+
+- **Rule J5: P1 >= 0.90 PASSED, P2 >= 0.88 PASSED.** P2 passes by only 0.0011, with one seed and no interval, so we may not call it a safe margin.
+- **Where P2 is lost:** false slices past the gland, 9.6 per scan in I2CVB and 4.7 in BMC (the other hospitals: 0.3 to 1.8).
+- After the run: the main output equals the simple threshold and U2 alone to within 0.002 in P2. With A1 (F47) this means that the paper may not claim a gain from the exact decoder. The main output stays the official one.
+
+**Fusion tuning (secondary).**
+
+| | Mean score on the tuning hospitals (six hidden-hospital runs) | P2 on the hidden hospital |
+|---|---|---|
+| GSK (NIC) | 0.8950 | 0.8677 |
+| DE (NIC) | 0.8950 | 0.8697 |
+| random search | 0.8937 | 0.8783 |
+| not tuned (main output) | - | **0.8811** |
+
+- Tuned - main: **-0.0125 [-0.0159, -0.0092]**, better in 2 of 6 hospitals. **By F31 the tuned fusion does not enter J6.**
+- GSK - DE: +0.0001 [-0.0036, +0.0036], no difference.
+- GSK and DE reach a slightly higher tuning score than random search and a lower score on the hidden hospital. The tuning maps came from models that had seen that hospital (F31), so the tuning score is not honest. This agrees with question 3 of the pre-test (honest score), but it was not predicted in a log entry, so it is an observation, not a passed prediction.
+
+**All choices for J6 are now decided by the logged rules:** J1c settings (`mm` True, `flip` x), random chains, main output = average of U2 and U3 with the exact decoder, no tuned fusion. **Next:** J6a and J6b, the freeze entry, then J6c once.
+
+**Correction to disclose:** the J6c notebook said that no step of this project had used Prostate158. That was wrong: the course-project pipeline (E1) was run on it once (F32), and a separate MOACO line planned a run that did not happen (F25). The sentence in the notebook is corrected; no code changed.
