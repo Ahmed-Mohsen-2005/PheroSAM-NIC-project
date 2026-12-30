@@ -1,6 +1,6 @@
 # Journal project log (ShiftColony)
 
-*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F46.*
+*Rules are written here before each run, results after it. Entries F1-F23 are in `fixes/FIXES_LOG.md` on branch `fixes`; F24 and F25 are on `ua-moaco`. F26 and F27 below are exact copies. The next entry is F48.*
 
 *F26 mentions `docs/JOURNAL_PLAN.md`: that first plan was merged into `docs/JOURNAL_PLAN_V2.md` (the pilot is its appendix A). The "J0" in F26 was an earlier idea, not today's J0.*
 
@@ -430,3 +430,90 @@ AP50 on the hidden image type, 3 seeds:
 - Only evolution won. The genetic algorithm did not beat random search (-0.0111 [-0.0570, +0.0288]). We may not write "NIC wins", only "evolution with one parent".
 - A higher training score hardly predicts a higher score on a new image type (0.18; one constant type is left out of this number). This is the same problem as in M1: the score, not the search.
 - **Next:** N3 (last case), J4d, A1 and the nnU-Net runs. As F42 says, no further case is added after N3.
+
+## Entry F46 · 30 December 2026 · results of J4d (rule F30), N3 (rule F42) and J5e
+
+**J4d: rule J4 NOT PASSED** (`journal/output/j4d-runned.ipynb`, saved version, 116 scans in all 12 arm-seed pairs).
+
+| Arm, both seeds | P1 | P2 | ShiftColony - arm, P2 per scan (95 % interval) |
+|---|---|---|---|
+| none | 0.8939 | 0.8727 | +0.0027 [+0.0003, +0.0054] |
+| **random** | 0.8999 | 0.8768 | **+0.0002 [-0.0008, +0.0012]**, better in 3 of 6 hospitals |
+| tpe | 0.9003 | 0.8765 | +0.0002 [-0.0008, +0.0011] |
+| ga | 0.8990 | 0.8753 | +0.0014 [+0.0004, +0.0025] |
+| mmas | 0.9007 | 0.8760 | +0.0010 [+0.0001, +0.0020] |
+| shiftcolony | 0.9003 | 0.8770 | - |
+
+- The rule needs +0.01, an interval above 0 and 4 of 6 hospitals. All three fail. The interval also rules out a gain of 0.01.
+- **random - none: +0.0025 [+0.0005, +0.0048]**, 4 of 6 hospitals. So by F30 **J5 and J6 use random chains**, and the ablations J4e are not run.
+- ShiftColony is slightly above `ga` and `mmas`, but these gains are about 0.001 and it does not beat random chains. We do not claim it as a win.
+- **The J4c file in the repository is not the run that J4d read.** J4d's averages differ from the mean of F36 and F44 by up to 0.0008 (for example mmas P2 0.8760 against 0.8766), so J4c was probably run again as a saved version. The official numbers are the ones above. The saved version's notebook should replace `j4c-runned.ipynb`. The conclusion is the same with both.
+
+**N3, shrinking a network: prediction HOLDS** (`journal/output/n3-runned.ipynb`, full run, 18 runs, 4.9 h). AP50 on the hidden image type at 25 % of the cost, after fine-tuning:
+
+| Full network | ants (NIC) | one random choice | random search | genetic (NIC) | random search, weights | small effect | annealing | small weights |
+|---|---|---|---|---|---|---|---|---|
+| 0.4735 | 0.4670 | 0.4670 | 0.4664 | 0.4638 | 0.4634 | 0.4632 | 0.4621 | 0.4368 |
+
+- Chosen on 20 other images: NIC = ants, rival = annealing. Difference **+0.0049 [-0.0133, +0.0241]** (97.5 %), 3 of 6 types; the rule for a NIC win needs +0.01 and an interval above 0.
+- Ants - one single random choice: -0.0000 [-0.0246, +0.0237]. After fine-tuning the 2,000 tests of the search bring nothing we can measure.
+- Before fine-tuning the ants are below annealing: -0.0536 [-0.0930, -0.0211].
+
+**The study is complete: all three predictions of F42 hold** (N1 exact solver is enough, N2 evolution beats its search rivals, N3 no NIC win). As F42 says, no further case is added. **Limit:** three predictions are few, and two of them say "NIC does not win", which is also the usual outcome. The narrow N2 win (F45) is the only positive case.
+
+**J5e, nnU-Net on fold 2** (`journal/output/j5e-runned.ipynb`, full run, 5.15 h). With J1 run 4 (fold 0) four of six hospitals are ready:
+
+| Hospital | nnU-Net P1 / P2 | Ours, J1c P1 / P2 |
+|---|---|---|
+| RUNMC | 0.903 / 0.894 | 0.923 / 0.917 |
+| BIDMC | 0.828 / 0.825 | 0.862 / 0.859 |
+| I2CVB | 0.708 / 0.666 | 0.858 / 0.814 |
+| UCL | 0.879 / 0.867 | 0.899 / 0.896 |
+| Mean of the four | 0.830 / 0.813 | 0.886 / 0.872 |
+
+- Ours is higher in all four. The largest gap is I2CVB. The slice step (J1c) was designed after seeing I2CVB, but J1 without it was also higher there (0.800 / 0.757).
+- **Limits:** one seed, no interval yet (needs the per-scan files), and fold 1 (BMC, HK; J5d) is missing. Our network samples hospitals equally and nnU-Net does not, so this compares whole systems, not architectures.
+
+**Next:** J5a and J5b (input J4d), then J5c. J5d, A1 and J6b at any time.
+
+## Entry F47 · 30 December 2026 · results of J5a, J5b (preliminary, rule F31), J5d and A1 (rule F43)
+
+All four are full runs and saved versions; only `SMOKE = False` was changed. J5a and J5b printed `training chains: random | settings: mm True, flip x`, as J4d decided.
+
+**J5a + J5b, the final system, one hospital hidden at a time** (`journal/output/j5a-runned.ipynb`, `j5b-runned.ipynb`; 2.9 h and 2.5 h). Main output:
+
+| | RUNMC | BMC | I2CVB | UCL | BIDMC | HK | **Mean** |
+|---|---|---|---|---|---|---|---|
+| P1 | 0.919 | 0.922 | 0.899 | 0.903 | 0.888 | 0.915 | **0.908** |
+| P2 | 0.910 | 0.866 | 0.833 | 0.899 | 0.885 | 0.893 | **0.881** |
+
+- **Preliminary: both parts of rule F31 hold** (P1 >= 0.90 and P2 >= 0.88). The means are worked out by hand from the rounded tables; the rounding error is at most 0.0005, so it cannot change the result. P2 passes by only 0.001. **J5c gives the official numbers.**
+- Published benchmark (Mamba-Sea, also trained on five hospitals): P1 0.9002. We may write "0.908 against the published 0.900", not "significantly better": one seed, no per-scan data of theirs, and these six hospitals are our development data.
+- **Noted after the run, nothing is changed:** the threshold 0.5 gives P2 0.883 and U2 alone 0.881, so here neither the exact decoder nor the average with U3 adds anything visible in P2. The main output stays the official one.
+
+**J5d, nnU-Net on fold 1** (`journal/output/j5d-run.ipynb`, 5.35 h). The three-fold baseline is complete. By F31 it is compared with our three-fold result, here J1c (without chains):
+
+| | RUNMC | BMC | I2CVB | UCL | BIDMC | HK | **Mean** | Mean without I2CVB |
+|---|---|---|---|---|---|---|---|---|
+| nnU-Net P1 / P2 | 0.903 / 0.894 | 0.901 / 0.860 | 0.708 / 0.666 | 0.879 / 0.867 | 0.828 / 0.825 | 0.904 / 0.878 | **0.854 / 0.832** | 0.883 / 0.865 |
+| J1c P1 / P2 | 0.923 / 0.917 | 0.919 / 0.869 | 0.858 / 0.814 | 0.899 / 0.896 | 0.862 / 0.859 | 0.906 / 0.880 | **0.895 / 0.873** | 0.902 / 0.884 |
+
+- Ours is higher in all six hospitals, by 0.041 on average in P1 and P2. HK is almost equal (+0.002), and about 60 % of the average gap comes from I2CVB alone. The interval comes from J7 (needs the per-scan files).
+
+**A1, what does every part give?** (`journal/output/a1-run.ipynb`, 7.5 h, all four variants finished). Full system - version without the part, P2:
+
+| Part | Difference | Useful by F43? |
+|---|---|---|
+| damaged masks as hint in training (`clean`) | +0.0431 [+0.0326, +0.0558], 6 of 6 hospitals | **yes** |
+| second stage, against U1 alone | +0.0424 [+0.0326, +0.0540], 6 of 6 | **yes** |
+| averaging U2 and U3, against U3 alone | +0.0136 [+0.0101, +0.0174], 6 of 6 | **yes** |
+| enlarging the prostate (`nocrop`) | +0.0126 [+0.0083, +0.0174], 6 of 6 | **yes** |
+| averaging U2 and U3, against U2 alone | +0.0062 [+0.0021, +0.0116], 6 of 6 | **yes** |
+| higher weight of edge pixels (`noedge`) | +0.0032 [+0.0012, +0.0052], 5 of 6 | **yes** |
+| U1's mask as hint (`nohint`) | +0.0036 [-0.0016, +0.0109], 3 of 6 | not shown |
+| exact decoder, against threshold 0.5 | +0.0008 [-0.0012, +0.0031], 3 of 6 | not shown |
+
+- **Effect on the paper:** the exact decoder and the hint may not be listed as parts that improve the result. The damage only matters if a hint is used: a hint without damage is harmful (0.823), no hint at all is almost as good as the full system (0.870 against 0.873).
+- As F43 says, nothing in the system changes. One seed per variant.
+
+**Next:** J5c (running), J6a and J6b. Then the freeze entry, then J6c **once**. J7 (no GPU) can already give the interval against nnU-Net.
