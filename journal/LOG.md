@@ -550,3 +550,31 @@ File: `journal/output/j5c-runned.ipynb` (full run; only `SMOKE = False` was chan
 **All choices for J6 are now decided by the logged rules:** J1c settings (`mm` True, `flip` x), random chains, main output = average of U2 and U3 with the exact decoder, no tuned fusion. **Next:** J6a and J6b, the freeze entry, then J6c once.
 
 **Correction to disclose:** the J6c notebook said that no step of this project had used Prostate158. That was wrong: the course-project pipeline (E1) was run on it once (F32), and a separate MOACO line planned a run that did not happen (F25). The sentence in the notebook is corrected; no code changed.
+
+## Entry F49 · 31 December 2026 · J6a, J6b and J7 checked; EVERYTHING IS FROZEN for J6c (written before J6c)
+
+**Runs** (`journal/output/j6a-run.ipynb`, `j6b-run.ipynb`, `j7-runned.ipynb`). Only `SMOKE = False` was changed in J6a and J6b, nothing in J7. No errors.
+- **J6a:** U1, U2 and U3 trained on all 116 scans in 0.9 h. Settings and training lengths equal J5: `mm` True, `flip` x, random chains; 4000, 10000 and 8000 steps.
+- **J6b:** nnU-Net 2D DA5, 100 epochs, trained on the same 116 scans in 5.0 h; final checkpoint saved.
+- The network code in both runs is identical to the code inside the J6c notebook.
+
+**J7, first tables (hidden hospitals):**
+
+| | P1 | P2 | HD95 (mm) | False slices | Missed slices |
+|---|---|---|---|---|---|
+| Final system, one hospital hidden | 0.908 | 0.881 | 5.3 | 3.0 | 0.6 |
+| W-Net, three folds | 0.895 | 0.873 | 5.4 | 2.5 | 0.9 |
+| nnU-Net, three folds | 0.854 | 0.832 | 8.2 | 2.2 | 1.7 |
+
+- **W-Net - nnU-Net, same folds, P2: +0.0399 [+0.0247, +0.0571]**, better on 79 of 116 scans and in 6 of 6 hospitals. nnU-Net has slightly fewer false slices. One seed each; no rule was written for this comparison.
+- The final system trains on five hospitals and the three-fold rows on four, so compare it with nnU-Net only through the three-fold rows.
+
+**Freeze.** From this entry on, nothing that J6c tests may change:
+- our system = the J6a networks, average of U2 and U3, exact decoder, no tuned fusion;
+- the opponent = the J6b nnU-Net;
+- the rule = F32: ours - nnU-Net in P2, 95 % interval above 0, on all 158 exams;
+- P1, HD95, false and missed slices are reported beside it, whatever they show.
+
+If J6c stops with a technical error, only the error may be fixed, and this is logged. After J6c shows a score it is not run again to look for a better one. Extra seeds of J5 may be run later; they do not change the system tested here.
+
+**Allowed now:** J6c with `SMOKE = False` and `FROZEN = True`, once, after a smoke run and after this entry is on GitHub.
