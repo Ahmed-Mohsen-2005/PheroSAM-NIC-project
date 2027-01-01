@@ -1,4 +1,4 @@
-"""Builds every notebook after J1 (j1c, j1d, m1, m2, j4a-e, j5a-e, j6a-c, j7, n1-n3, a1). Run from the repo root: python journal/code/build_notebooks.py
+"""Builds every notebook after J1 (j1c, j1d, m1, m2, j4a-e, j5a-g, j6a-d, j7, n1-n3, a1). Run from the repo root: python journal/code/build_notebooks.py
 J0 and J1 already ran, so they are not rebuilt here (build_j_notebooks.py made them)."""
 import json
 from pathlib import Path
@@ -293,6 +293,19 @@ U = pd.DataFrame(out); U.to_csv(OUT / "tuned_scores.csv", index=False); M.to_csv
 c = compare(U[U.method.str.startswith("tuned")], M); tuned = bool(c["lo"] > 0); print("tuned - main (P2):", line(c)); print("GSK - DE (P2):", line(compare(U[U.method == "gsk"], U[U.method == "de"])))
 how, res = best["none"]; (OUT / "j5_choice.json").write_text(json.dumps(dict(use_tuning=tuned, how=how, x=list(map(float, res[how][0])), P1=float(hm.P1), P2=float(hm.P2)))); print("J6 uses the tuned fusion:", tuned)""")])
 
+def j5seed(name, seed): save(name, [head(f"J5 again with seed {seed}: is the result stable?", "Repeats J5a and J5b (six runs, each hides one hospital) with another random seed. Nothing else changes. **Rule: log entry F51**: the paper reports the mean of the three seeds, whatever it is.", "**J4d** (the same input as J5a).", "smoke 10 min; full about 5.5 h (J5a 2.9 h + J5b 2.5 h, measured). If it stops early, add its output as Input and run again."), GPU, *NETS, src("seeds.py"),
+  setup(f"j5_out_seed{seed}", extra=CHOICE), DATA,
+  ("code", f"""
+SEED = {seed}; sites = SITES[:1 if SMOKE else 6]
+ok = run_jobs("seeds.py", [["train", "--stage", u, "--hide", s, "--seed", SEED] for u in ("u2", "u3", "u1") for s in sites if not (OUT / f"{{u}}_{{s}}.pt").exists()], OUT)
+ok = ok and run_jobs("seeds.py", [["test", "--hide", s, "--seed", SEED] for s in sites if not (OUT / f"scores_{{s}}.csv").exists()], OUT)"""),
+  ("code", MAIN + f"""
+if ok:
+    R = pd.concat([pd.read_csv(OUT / f"scores_{{s}}.csv") for s in sites]); R.to_csv(OUT / "j5_seed{seed}_scores.csv", index=False); M = R[R.method == MAIN]; keys = ["P1", "P2", "false_slices", "missed_slices", "hd95"]
+    print(R.groupby(["method", "site"])[keys].mean().groupby("method").mean().round(4).to_string()); print("\\nMain output per hospital"); print(M.groupby("site")[keys].mean().round(3).to_string())
+    h = hospital_mean(M); print(f"\\nSeed {{SEED}}, hospital mean: P1 {{h.P1:.4f}}, P2 {{h.P2:.4f}} | {{len(M)}} of 116 scans | J7 puts the three seeds together")""")])
+j5seed("j5f_seed1.ipynb", 1); j5seed("j5g_seed2.ipynb", 2)
+
 NNSET = lambda out: setup(out)
 def nn(name, fold): save(name, [head(f"J5 nnU-Net baseline, fold {fold}", "The same nnU-Net recipe as J1 run 4, on another fold. With J1 run 4 (fold 0) this completes the three-fold baseline. It does not depend on J1c or J4, so it can run at any time, also on a teammate's account. A stopped run starts from zero.", "none.", "smoke 20 min; full about 5.5-6.5 h."), GPU, src("jobs.py"), src("jdata.py"), src("nnunet_run.py"),
   setup(f"nnunet_f{fold}"), DATA,
@@ -332,15 +345,68 @@ print(R.groupby("method")[["P1", "P2", "false_slices", "missed_slices", "hd95"]]
 if SMOKE: print("SMOKE RUN: these are not Prostate158 scans and the numbers mean nothing.")
 else: c = compare(ours[ours.method == MAIN], nnu); print("ours - nnU-Net (P2):", line(c)); print("Rule J6 (F32):", verdict(c["lo"] > 0))""")])
 
+save("j6d_look.ipynb", [head("J6d: where did we lose on Prostate158?", "Looks at the single exams of J6c. **Exploratory (log entry F52):** it explains the result, it does not change it, and nothing in the system may be changed because of it.", "**J6c** (the full run).", "about 10-20 min, mostly downloads.", "None"), CPU, src("jobs.py"), src("jdata.py"), setup("j6d_out", False),
+  ("code", MAIN + """
+pd.set_option("display.width", 220); J6 = find("j6_scores.csv", "J6c (full run)"); S = pd.read_csv(J6 / "j6_scores.csv"); keys = ["P1", "P2", "hd95", "false_slices", "missed_slices"]
+part = lambda m: S[S.method == m].set_index("case")[keys]
+D = part(MAIN).add_prefix("our_").join(part("nnU-Net 2D DA5").add_prefix("nn_")).join(part("U1 + decoder").P2.rename("U1")); D["d"] = D.our_P2 - D.nn_P2; D = D.sort_values("d"); assert len(D) == 158 and D.d.notna().all(), len(D)
+lo, hi = boot(D.d); print(f"ours - nnU-Net (P2): mean {D.d.mean():+.4f} [{lo:+.4f}, {hi:+.4f}] | median {D.d.median():+.4f} | better on {(D.d > 0).sum()} of 158"); print("This is the J6c result again. The rule stays NOT PASSED.")
+print("\\nSpread of the difference"); print(D.d.quantile([0, .01, .05, .1, .25, .5, .75, .9, .95, .99, 1]).round(3).to_string())
+loss, gain = -D.d[D.d < 0].sum(), D.d[D.d > 0].sum(); print(f"\\nSum of all losses {loss:.2f}, sum of all gains {gain:.2f}")
+for k in (1, 3, 5, 10): print(f"the {k} worst exams carry {-D.d.iloc[:k].sum() / loss:.0%} of the losses | the {k} best exams carry {D.d.iloc[-k:].sum() / gain:.0%} of the gains")"""),
+  ("markdown", "## What is different about these exams?\nVolume, slice thickness and volume error come from the images and labels."),
+  ("code", """
+cases = p158_cases().set_index("case"); prob = J6 / "prob"; more = []
+def ours(case, shape):                                    # the saved average of U2 and U3, cut with the exact decoder, at full size
+    q = np.load(prob / f"P158_{case}.npz")["q"].astype(np.float32) / 255; return resize(decode((q[1] + q[2]) / 2), shape, 1) > .5
+def decode(q):                                            # the same function as in wnet.py
+    from scipy.ndimage import label
+    q = q.astype(np.float64); lam, G = 1.0, q.sum()
+    for _ in range(50):
+        m = q > lam / 2; new = 2 * q[m].sum() / max(m.sum() + G, 1e-6)
+        if abs(new - lam) < 1e-6: break
+        lam = new
+    l, k = label(m); return m if k < 2 else l == 1 + np.bincount(l.ravel())[1:].argmax()
+for c in D.index:
+    _, gt, sp, _ = load_case(cases.loc[c]); m = ours(c, gt.shape[1:]); ml = np.prod(sp) / 1000
+    more.append(dict(case=c, volume_ml=gt.sum() * ml, our_volume_ratio=m.sum() / max(gt.sum(), 1), slice_mm=sp[0], again=dice(m, gt > 0)))
+D = D.join(pd.DataFrame(more).set_index("case")); print(f"check: our Dice from the saved maps differs from J6c by at most {(D.again - D.our_P2).abs().max():.4f} (the maps are rounded to 1/255)")
+def why(r):                                               # one label per clear loss (F52): the first that fits
+    if r.d >= -.05: return ""
+    if r.U1 < .5: return "U1 failed"
+    if r.our_missed_slices - r.nn_missed_slices >= 2: return "missed slices"
+    if r.our_false_slices - r.nn_false_slices >= 2: return "false slices"
+    return "outline"
+D["why"] = D.apply(why, axis=1); D.to_csv(OUT / "j6d_exams.csv"); show = ["d", "our_P2", "nn_P2", "U1", "our_P1", "nn_P1", "our_missed_slices", "nn_missed_slices", "our_false_slices", "nn_false_slices", "volume_ml", "our_volume_ratio", "slice_mm", "why"]
+print("\\nThe 10 worst exams"); print(D[show].head(10).round(3).to_string()); print("\\nThe 10 best exams"); print(D[show].tail(10).round(3).to_string())
+L = D[D.why != ""]; print(f"\\n{len(L)} exams lose more than 0.05, {(D.d > .05).sum()} gain more than 0.05. Reasons:"); print(L.groupby("why").d.agg(["size", "mean"]).round(3).to_string() if len(L) else "none")
+print("\\nLinks with the difference (Spearman; +1 or -1 = strong, 0 = none)"); print(D[["d", "volume_ml", "slice_mm", "U1", "our_volume_ratio", "nn_P2"]].corr("spearman").d.drop("d").round(2).to_string())"""),
+  ("code", """
+import matplotlib.pyplot as plt
+fig, ax = plt.subplots(figsize=(7, 3)); ax.bar(range(len(D)), D.d, width=1, color=np.where(D.d > 0, "#2a78d6", "#c8553d")); ax.axhline(0, color="#333", lw=.8); ax.set_xlabel("158 exams, sorted"); ax.set_ylabel("ours - nnU-Net (P2)"); ax.spines[["top", "right"]].set_visible(False); fig.savefig(OUT / "fig_difference.png", dpi=200, bbox_inches="tight"); fig.savefig(OUT / "fig_difference.pdf", bbox_inches="tight"); plt.show()
+pick = [*D.index[:6], *D.index[len(D) // 2 - 1:len(D) // 2 + 1]]; fig, ax = plt.subplots(len(pick), 3, figsize=(9, 3.1 * len(pick)))
+for i, c in enumerate(pick):                              # 6 worst + 2 typical exams: near the base, middle and apex of the label
+    img, gt, sp, _ = load_case(cases.loc[c]); m = ours(c, gt.shape[1:]); z = np.where(gt.any((1, 2)))[0]
+    for a, t in zip(ax[i], z[[len(z) // 6, len(z) // 2, -1 - len(z) // 6]]):
+        a.imshow(img[t], cmap="gray", vmax=np.percentile(img[t], 99.5), aspect=sp[1] / sp[2]); a.axis("off"); a.set_title(f"{c}, slice {t}: ours {D.our_P2[c]:.2f}, nnU-Net {D.nn_P2[c]:.2f}", fontsize=8)
+        for v, col in ((gt[t], "#35c46a"), (m[t], "#ffb000")):
+            if v.any(): a.contour(v, [.5], colors=col, linewidths=1.2)
+fig.suptitle("green = label, orange = ours | first 6 rows: worst exams, last 2: typical", y=1.0, fontsize=10); fig.tight_layout(); fig.savefig(OUT / "fig_exams.png", dpi=150, bbox_inches="tight"); plt.show()""")])
+
 # ------------------------------------------------------------------ J7
-save("j7_report.ipynb", [head("J7: tables and figures for the paper", "Collects every score file it finds and writes the tables (CSV and LaTeX) and two figures. It can run at any time and shows what is ready.", "**J1 run 3**, **J1 run 4**, **J1d**, **J4d**, **J4e**, **J5c**, **J5d**, **J5e**, **J6c**: whatever is finished.", "a few minutes.", "None"), CPU, src("jobs.py"), src("jdata.py"), setup("j7_out", False),
+save("j7_report.ipynb", [head("J7: tables and figures for the paper", "Collects every score file it finds and writes the tables (CSV and LaTeX) and two figures. It can run at any time and shows what is ready.", "**J1 run 3**, **J1 run 4**, **J1d**, **J4d**, **J4e**, **J5c**, **J5d**, **J5e**, **J5f**, **J5g**, **J6c**: whatever is finished.", "a few minutes.", "None"), CPU, src("jobs.py"), src("jdata.py"), setup("j7_out", False),
   ("code", MAIN + """
 import matplotlib.pyplot as plt
 pd.set_option("display.width", 220); KEYS = ["P1", "P2", "hd95", "false_slices", "missed_slices"]
 def read(*names): fs = {p.name: p for n in names for p in (sorted(IN.rglob(n)) if IN.exists() else []) if "smoke" not in str(p)}; return pd.concat([pd.read_csv(p) for p in fs.values()]) if fs else None
 def table(R, by, name):
     H = R.groupby([by, "site"])[KEYS].mean(); t = H.groupby(by).mean().join(H.P1.unstack().add_prefix("P1 ")).join(H.P2.unstack().add_prefix("P2 ")).round(3); t.to_csv(OUT / f"{name}.csv"); (OUT / f"{name}.tex").write_text(" & ".join([by, *map(str, t.columns)]).replace("_", " ") + " \\\\\\\\ \\\\hline\\n" + "\\n".join(" & ".join([str(i).replace("_", " "), *(f"{v:.3f}" for v in r)]) + " \\\\\\\\" for i, r in zip(t.index, t.values))); print("\\n" + name); print(t.to_string())
-three = [(read("base_scores.csv"), "W-Net (three folds)"), (read("scores_nnunet.csv", "scores_nnunet_f?.csv"), "nnU-Net (three folds)"), (read("j5_main_scores.csv"), "Final system (leave one hospital out)")]
+seeds = {0: read("j5_all_scores.csv"), 1: read("j5_seed1_scores.csv"), 2: read("j5_seed2_scores.csv")}; seeds = {k: t[t.method == MAIN].assign(seed=k) for k, t in seeds.items() if t is not None}      # the final system, up to three seeds (F51)
+final = pd.concat(seeds.values()) if seeds else None; print("seeds of the final system:", list(seeds))
+if final is not None:
+    s = final.groupby(["seed", "site"])[KEYS].mean().groupby("seed").mean(); t = pd.concat([s, s.agg(["mean", "std"])]); t.to_csv(OUT / "table_seeds.csv"); print("\\ntable_seeds (hospital mean)"); print(t.round(4).to_string())
+    if len(seeds) == 3: assert len(final) == 348, len(final); print("Rule F51, mean of three seeds: P1 >= 0.90:", verdict(s.P1.mean() >= .90), "| P2 >= 0.88:", verdict(s.P2.mean() >= .88))
+three = [(read("base_scores.csv"), "W-Net (three folds)"), (read("scores_nnunet.csv", "scores_nnunet_f?.csv"), "nnU-Net (three folds)"), (final, "Final system (leave one hospital out)")]
 three = [t.assign(method=n) for t, n in three if t is not None]
 if three: table(pd.concat(three), "method", "table_systems")
 if len(three) > 1 and {"W-Net (three folds)", "nnU-Net (three folds)"} <= {t.method.iloc[0] for t in three}: print("W-Net - nnU-Net, same folds (P2):", line(compare(three[0], three[1])))

@@ -262,7 +262,7 @@ Arm 6 against arm 5 tests our equations. Arm 6 against arm 2 tests whether searc
 
 ## 11. Kaggle notebooks and GPU time
 
-All notebooks are in `journal/notebooks/`. No session should need more than about 7 hours (estimate); Kaggle's limit is 12. Exact rules: log entries F29-F32, F35 and F37. **J5c is done and passed (P1 0.9076, P2 0.8811; F48); J6a, J6b and a first J7 are done and everything is frozen (F49); J6c, once, is next.** J4 is finished: the ants did not beat random chains, so J5 uses random chains and `j4e` is skipped (F46). N1-N3, J5a, J5b, J5d, J5e and `a1` are done too (F44-F47). Still to run: J6a-c, J7. J1c and the first J4a are done (F33, F34).
+All notebooks are in `journal/notebooks/`. No session should need more than about 7 hours (estimate); Kaggle's limit is 12. Exact rules: log entries F29-F32, F35 and F37. **J5c is done and passed (P1 0.9076, P2 0.8811; F48); J6 and J7 are done; the final test against nnU-Net on Prostate158 did not pass (F50).** J4 is finished: the ants did not beat random chains, so J5 uses random chains and `j4e` is skipped (F46). N1-N3, J5a, J5b, J5d, J5e and `a1` are done too (F44-F47). Still to run: J6a-c, J7. J1c and the first J4a are done (F33, F34).
 
 | # | Notebook | Content | Add as Input | Accelerator | Kaggle hours |
 |---|---|---|---|---|---|
@@ -288,9 +288,11 @@ All notebooks are in `journal/notebooks/`. No session should need more than abou
 | 10 | `j6a_train_final` | final model on all six hospitals | J4d | T4 x2 | ~1.5 |
 | any | `j6b_nnunet_final` | nnU-Net on all six hospitals | none | T4 x2 | ~7 |
 | 11 | `j6c_final_test` | **Prostate158, once**, after the freeze | J5c, J6a, J6b | T4 x2 | ~1.5 |
-| 12 | `j7_report` | tables and figures | whatever is ready | None | minutes |
+| 12 | `j6d_look` | where we lost on Prostate158; exploratory, changes nothing (F52) | J6c | None | ~0.3 |
+| 13 | `j5f_seed1`, `j5g_seed2` | the final system with two more seeds (F51), two separate runs | J4d | T4 x2 | ~5.5 each |
+| 14 | `j7_report` | tables and figures; run it again after J5f and J5g | whatever is ready | None | minutes |
 
-**Total still to run: about 40-50 Kaggle hours** (estimate), of which the three nnU-Net runs are about 19. Only the J1 times are measured. The smoke mode of J4b prints a real estimate before the long runs.
+**Still to run (1 January 2027): J6d, J5f, J5g and J7, about 11 GPU hours** (from the measured times of J5a and J5b).
 
 **Changed while building** (all logged before any run): MedSAM is left out of the final method; the random arm draws a fresh chain every time, which makes it harder to beat; half of the ants do a local search around their colony's best chain; the fusion has 8 numbers instead of about 15.
 

@@ -578,3 +578,48 @@ File: `journal/output/j5c-runned.ipynb` (full run; only `SMOKE = False` was chan
 If J6c stops with a technical error, only the error may be fixed, and this is logged. After J6c shows a score it is not run again to look for a better one. Extra seeds of J5 may be run later; they do not change the system tested here.
 
 **Allowed now:** J6c with `SMOKE = False` and `FROZEN = True`, once, after a smoke run and after this entry is on GitHub.
+
+## Entry F50 · 1 January 2027 · J6c, the final test on Prostate158 (rule F32): NOT PASSED
+
+File: `journal/output/j6c-run.ipynb`. Only `SMOKE = False` and `FROZEN = True` were changed; 158 of 158 exams; no errors; 38 min. The freeze (F49) was committed at 13:48 UTC on 31 December and the run started at 14:09 UTC.
+
+| 158 exams | P1 | P2 | HD95 (mm) | False slices | Missed slices |
+|---|---|---|---|---|---|
+| **W + exact decoder (main output)** | **0.8907** | **0.8845** | 4.54 | 0.87 | 1.33 |
+| W, threshold 0.5 | 0.8903 | 0.8846 | 4.58 | 0.80 | 1.44 |
+| U2 + decoder | 0.8942 | 0.8868 | 4.57 | 1.01 | 1.30 |
+| U3 + decoder | 0.8696 | 0.8640 | 5.32 | 0.85 | 1.53 |
+| U1 + decoder | 0.8521 | 0.8409 | 6.61 | 1.61 | 1.29 |
+| nnU-Net 2D DA5 | 0.8881 | 0.8786 | 5.04 | 1.44 | 1.19 |
+
+- **Rule J6: ours - nnU-Net in P2 = +0.0059 [-0.0080, +0.0170]. The interval contains 0, so the rule is NOT PASSED.** The paper may not say that the system beats nnU-Net on Prostate158. It may not say that the two are equal either: no equivalence rule was written.
+- The main output stays the official one, although U2 alone is 0.002 higher here.
+
+**Seen after the result (exploratory, not a replacement for the rule):**
+- Ours is better on 100 of 158 exams, but the mean gain is small and its interval is wide to the left. So a few exams with a large loss are likely. This is not checked: it needs the per-exam file `j6_scores.csv` from the Kaggle output.
+- The second stage gains again: W - U1 = +0.044 in P2, close to A1's +0.042 (no interval here).
+- The advantage over nnU-Net was 0.040 on the three folds and is 0.006 here. Many things differ (six training hospitals instead of four, other scans), so the cause is not known. About 60 % of the earlier gap came from I2CVB alone (F47).
+
+**J7 was run again** with J6c added (`journal/output/j7-runned.ipynb`): the same tables as in F49, plus `table_prostate158`, which matches the table above.
+
+**J6c is not run again.** Prostate158 may not be used to change the system.
+
+## Entry F51 · 1 January 2027 · rule for two more seeds of J5 (written before running)
+
+Why: the headline numbers (P1 0.908, P2 0.881) come from one training run, and P2 passed its limit by only 0.001.
+
+- `j5f_seed1` and `j5g_seed2` repeat J5a + J5b exactly: same six runs, settings, lengths and random chains. Only the random seed changes (1000 and 2000 are added to the old seed numbers). The code of `wnet.py` is not touched; the new file `seeds.py` only passes the seed.
+- **The paper reports the mean of the three seeds and their standard deviation, whatever they are.** J5 seed 0 alone is no longer the headline. No seed is dropped or repeated because of its score; a run is repeated only if it crashes.
+- **The paper may say "reaches 0.90" only if the three-seed mean of P1 is >= 0.90**, and the same for P2 >= 0.88. The pass of F31 (seed 0) stays in this log as it was.
+- Nothing in the system changes, and J6c is not affected or run again.
+- **Limit:** nnU-Net has one seed. So the seeds show how stable our system is, not how stable the gain over nnU-Net is.
+
+## Entry F52 · 1 January 2027 · plan for J6d, a look at the single exams of J6c (written before running, after seeing the J6c averages)
+
+**Exploratory.** It explains F50 and cannot change it: the rule of J6c stays NOT PASSED. Nothing in the system may be changed because of what it shows.
+
+- Input: the saved scores and probability maps of J6c. No network runs, no GPU. Labels are used only to describe the errors.
+- It prints: the spread of ours - nnU-Net over the 158 exams (mean, median, both tails); how much of the total loss the worst exams carry; the worst and best 10; the links with gland volume, slice thickness, U1's Dice and volume error; and pictures of the 6 worst exams plus 2 typical ones.
+- Every exam with a loss above 0.05 gets **one** label, the first that fits: `U1 failed` (U1 Dice below 0.5), `missed slices` (at least 2 more than nnU-Net), `false slices` (at least 2 more than nnU-Net), otherwise `outline`.
+- The mean without the worst exams is **not** printed as a result, because dropping hard scans is not allowed.
+- **Limit:** the nnU-Net masks were not saved, so the pictures show only our outline and the label.

@@ -25,7 +25,7 @@ Rule for the whole text: an experiment that does not help answer this goes to th
 ## 3. Contributions (three only)
 
 1. **A label-free estimate of the 3D Dice with an exact solver (DV).** +0.066 [+0.046, +0.087] over MedSAM2 on 64 scans, better on 57.
-2. **A two-stage system for unseen hospitals (W-Net), with a measured value for each part.** P1 0.908 and P2 0.881 with one hospital hidden; above nnU-Net in all six hospitals on three folds (P2 +0.040 [+0.025, +0.057]).
+2. **A two-stage system for unseen hospitals (W-Net), with a measured value for each part.** P1 0.908 and P2 0.881 with one hospital hidden; above nnU-Net in all six hospitals on three folds (P2 +0.040 [+0.025, +0.057]). **On Prostate158 the gain over nnU-Net is not shown** (+0.006 [-0.008, +0.017], rule F32 not passed), and the paper must say this beside the first result, also in the abstract.
 3. **A fair study of nature-inspired search on 13 problems, and a three-question check before using it:** is there room, is the search hard, is the score honest?
 
 ## 4. Sections
@@ -39,7 +39,7 @@ Rule for the whole text: an experiment that does not help answer this goes to th
 | 4 System 1 | candidates, label-free Dice, DV | draft, method section | shorten |
 | 5 System 2 | U1, crop, U2 and U3, slice step, decoder | F27-F35 | write |
 | 6 The search methods | eight optimisers, ShiftColony, fusion tuning, budgets | draft, F30, F31 | write |
-| 7.1 Segmentation results | fx10; J5; nnU-Net; ablation A1; Prostate158 `[TO RUN]` | F20-F22 (`fixes`), F47, F48 | tables from J7 |
+| 7.1 Segmentation results | fx10; J5; nnU-Net; ablation A1; Prostate158 (rule not passed) | F20-F22 (`fixes`), F47, F48, F50 | tables from J7 |
 | 7.2 Search inside both systems | fx10a benchmark, J4, M1, J5c | same | write |
 | 7.3 Search on other problems | N1, N2, N3 with the prediction logged before each run | F44-F46 | write |
 | 7.4 The 13 cases | one table | `EXPERIMENT_MAP.md` | ready |
@@ -62,17 +62,19 @@ Count simulated annealing as a **rival** (not nature-inspired) everywhere. N2 an
 5. MedSAM was pretrained on the six prostate hospitals.
 6. P2 passed its limit by 0.0011 with one seed. No significance claim against Mamba-Sea (0.900), whose per-scan results we do not have.
 
+7. The final test on Prostate158 did not pass its rule against nnU-Net (F50). The clear gain on the three folds comes for about 60 % from one hospital (I2CVB).
+
 ## 7. Runs still needed
 
-J6a, J6b and a first J7 are done (F49). Still needed:
+J6 and J7 are done (F50). Left:
 
 | Order | Run | Inputs | Time (estimate) |
 |---|---|---|---|
-| 1 | J6c, smoke first, then **once** for real (frozen in F49) | J5c, J6a, J6b | 1-1.5 h |
-| 2 | J7 again | the same as before, plus J6c | minutes |
-| 3 | more seeds of J5 (rule and notebook **not written yet**) | J4d | about 11 h for two seeds |
+| 1 | `j6d_look`: per-exam look at Prostate158, exploratory (F52) | J6c | 10-20 min, no GPU |
+| 2 | `j5f_seed1` and `j5g_seed2`: the final system with two more seeds (F51) | J4d | about 5.5 h each |
+| 3 | `j7_report` a last time (new version, reads the seeds) | as before, plus J5f and J5g | minutes |
 
-More seeds change only how J5 is reported (the mean of three seeds, whatever it is). They must not change the system tested in J6c.
+More seeds change only how J5 is reported (the mean of three seeds, whatever it is). They do not change the result of J6c.
 
 ## 8. Order of writing
 

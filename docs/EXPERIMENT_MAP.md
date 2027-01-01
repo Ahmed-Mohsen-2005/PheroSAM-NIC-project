@@ -13,7 +13,7 @@
 | `phase-2`, `failed-experiments` | Phase 1-2, abdominal CT, v1.1, v1.2, v1.3, final test E1. `failed-experiments` adds plans that were never run | done |
 | `fixes` | fx1-fx12, final test fx10, full paper draft | done |
 | `ua-moaco` | multi-objective colony (F24, F25) | stopped by its own rule |
-| `V2` | W-Net, ShiftColony, M1, M2, N1-N3, A1, J5 | J6 and J7 still to run |
+| `V2` | W-Net, ShiftColony, M1, M2, N1-N3, A1, J5 | J6 and J7 done; final test against nnU-Net not passed (F50) |
 
 ## 2. The story in five stages
 
@@ -60,12 +60,13 @@ Dice in different stages is **not** comparable: the training hospitals, the scan
 3. **A label-free estimate of the 3D Dice, solved exactly, beats MedSAM2:** +0.066 [+0.046, +0.087], 57 of 64 scans, rules written first (fx10).
 4. **Ant colonies are good at low budgets:** best nature-inspired methods at 200 evaluations, passed by annealing at 1000 (fx10a).
 5. **Training on damaged masks is what makes the hint safe:** +0.043 in P2 against training on exact masks (A1). A network without any hint is almost as good as the full system, so the hint itself is not shown to help.
-6. **The W-Net reaches P1 0.908** when one hospital is hidden (published 0.900), and is above nnU-Net in all six hospitals on three folds (0.895 against 0.854 in P1).
+6. **The W-Net reaches P1 0.908** when one hospital is hidden (published 0.900), and is above nnU-Net in all six hospitals on three folds (0.895 against 0.854 in P1). **On Prostate158 this gain is not shown:** P2 0.885 against 0.879, +0.006 [-0.008, +0.017].
 
 ## 5. What we cannot claim
 
 - that ants, or any new equation of ours, beat simple search. ShiftColony, DS-GSK, prompt colonies and UA-MOACO did not;
 - that the exact decoder or U1's hint improves the W-Net (A1);
+- that the W-Net beats nnU-Net on Prostate158 (the rule was not passed, F50);
 - that MedSAM is part of the final V2 system. It is not;
 - that the 64 test scans or Prostate158 were never seen. E1 used both once, with the old method; MedSAM was pretrained on the six hospitals;
 - a fair comparison between 0.835 (stage 3) and 0.881 (stage 5).
