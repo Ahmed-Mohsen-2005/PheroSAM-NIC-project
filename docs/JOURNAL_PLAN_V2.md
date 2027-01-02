@@ -292,7 +292,7 @@ All notebooks are in `journal/notebooks/`. No session should need more than abou
 | 13 | `j5f_seed1`, `j5g_seed2` | the final system with two more seeds (F51), two separate runs | J4d | T4 x2 | ~5.5 each |
 | 14 | `j7_report` | tables and figures; run it again after J5f and J5g | whatever is ready | None | minutes |
 
-**Still to run (2 January 2027): only `j6e_once`** (input J6c, no GPU, a few minutes; rule F54). J6d, J5f, J5g and J7 are done (F53).
+**Nothing is left to run (2 January 2027).** J6d, J5f, J5g and J7: F53. J6e: F55.
 
 **Changed while building** (all logged before any run): MedSAM is left out of the final method; the random arm draws a fresh chain every time, which makes it harder to beat; half of the ants do a local search around their colony's best chain; the fusion has 8 numbers instead of about 15.
 

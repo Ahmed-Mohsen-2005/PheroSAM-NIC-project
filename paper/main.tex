@@ -100,7 +100,7 @@ Pretrained part & MedSAM, MedSAM2 & none \\
 \end{tabular}
 \end{table}
 
-For System~1, ten further scans were excluded because an earlier version had trained on them. For System~2 we use two designs. In the \emph{three-fold} design a pair of hospitals is hidden and the other four train the networks; the pairs are RUNMC and BIDMC, BMC and HK, and I2CVB and UCL. In the \emph{one-hospital-out} design one hospital is hidden and five train. The independent cohort Prostate158~\cite{adams2022prostate158} (158 exams, at least two of them stored twice; see Section~\ref{sec:seg}) was kept for one final test of System~2.
+For System~1, ten further scans were excluded because an earlier version had trained on them. For System~2 we use two designs. In the \emph{three-fold} design a pair of hospitals is hidden and the other four train the networks; the pairs are RUNMC and BIDMC, BMC and HK, and I2CVB and UCL. In the \emph{one-hospital-out} design one hospital is hidden and five train. The independent cohort Prostate158~\cite{adams2022prostate158} (158 exams, three of them stored twice; see Section~\ref{sec:seg}) was kept for one final test of System~2.
 
 \subsection{Cell images}
 Three further search problems (Section~\ref{sec:cells}) use the public cell images of the 2018 Data Science Bowl~\cite{caicedo2019dsb} (training part). Identical files were removed and every image was cut to its middle $256\times256$ pixels. An image type is its look (dark, bright or colour) together with its original size. The six largest types were hidden in turn.
@@ -353,7 +353,9 @@ nnU-Net, three folds & 0.854 & 0.832 & 8.2 & 2.2 & 1.7 \\
 
 \paragraph*{Final test on Prostate158} Both systems were trained once more on all 116 scans. Everything was frozen in the log, and the 158 exams were then run once. The logged rule asked for an interval above zero in P2. \textbf{The rule was not passed} (Table~\ref{tab:p158}): the difference to nnU-Net is $+0.006$ $[-0.008,+0.017]$. System~2 is better on 100 of 158 exams, but the mean gain is small and uncertain. We therefore claim neither that it beats nnU-Net on this cohort nor that the two are equal. 
 
-An exploratory look at the single exams explains the wide interval. The median difference is $+0.008$; 19 exams gain more than 0.05 and six lose more than 0.05. The three worst exams carry 63\% of all losses. In the worst one the first stage outlined another region, so the crop was wrong and the second stage could not repair it (0.087 against 0.711 for nnU-Net). This is a real weakness of a two-stage design. The look also showed that the public data hold this exam twice, under the numbers 104 and 105; in saved results of our earlier pipeline, exams 070 and 071 are identical as well. The official result above counts all 158 exams. \todo{Add the result with every exam counted once (run J6e), whatever it is, as a check made after the test. The rule stays not passed.}
+An exploratory look at the single exams explains the wide interval. The median difference is $+0.008$; 19 exams gain more than 0.05 and six lose more than 0.05. The three worst exams carry 63\% of all losses. In the worst one the first stage outlined another region, so the crop was wrong and the second stage could not repair it (0.087 against 0.711 for nnU-Net). This is a real weakness of a two-stage design. 
+
+The look also showed that this exam is in the public data twice, under the numbers 104 and 105. A check of the saved probability maps found two more pairs with the same images: 057 and 129, and 070 and 071. The official result above counts all 158 exams. With every exam counted once (155 exams), the difference is $+0.010$ $[-0.001,+0.019]$. We logged before this check that it could not change the verdict. The interval still contains zero, so the conclusion is the same.
 
 \begin{table}[t]
 \centering

@@ -66,7 +66,7 @@ Count simulated annealing as a **rival** (not nature-inspired) everywhere. N2 an
 
 ## 7. Runs still needed
 
-J5f, J5g, J6d and J7 are done (F53). Left: only `j6e_once` (input J6c, no GPU, a few minutes): it counts every Prostate158 exam once (F54). The table below is history.
+All runs are done (F53, F55). The table below is history.
 
 | Order | Run | Inputs | Time (estimate) |
 |---|---|---|---|
@@ -78,7 +78,7 @@ More seeds change only how J5 is reported (the mean of three seeds, whatever it 
 
 ## 8. Order of writing
 
-**Status, 2 January 2027:** the first full draft of all sections is in `paper/main.tex` (sources: `paper/SOURCES.md`). Open: the J6e check, the repository link, the declarations, six papers still to be read in full, and the first compile.
+**Status, 2 January 2027:** the first full draft of all sections is in `paper/main.tex` (sources: `paper/SOURCES.md`). Open: the repository link, the declarations, six papers still to be read in full, and the first compile.
 
 1. Sections 3, 4 and 6: no new result needed.
 2. Section 5 and results 7.2-7.4: all results exist.

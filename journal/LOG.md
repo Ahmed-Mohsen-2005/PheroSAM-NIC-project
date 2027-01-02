@@ -655,3 +655,19 @@ Why: the headline numbers (P1 0.908, P2 0.881) come from one training run, and P
 - **The result of F50 stays NOT PASSED, whatever J6e shows**, also if the new interval is above 0. The paper keeps the official 158-exam result first and adds the new one as a sensitivity check, whatever it is.
 - Copies are found only by identical saved probability maps, never by a score or a Dice. One exam of every group stays. **No other exam is removed.**
 - J6e reads the saved files of J6c. No network runs, nothing is trained or changed.
+
+## Entry F55 · 2 January 2027 · J6e result (rule F54): every Prostate158 exam counted once
+
+File: `journal/output/j6e-runned.ipynb`. Code unchanged, no errors, 38 s. The official block repeats F50 exactly.
+
+- **Three exams are stored twice:** 057 = 129, 070 = 071, 104 = 105 (identical probability maps of all three networks). So there are 155 different exams.
+- 070/071 and 104/105 also have the same scores. **057/129 have the same maps but slightly different scores** in the saved E1 results (for example DP 0.8735 and 0.8518), so their labels probably differ a little. J6e keeps the first number of each pair.
+
+| Ours - nnU-Net, P2 | Difference | Better on |
+|---|---|---|
+| Official, 158 exams (F50) | +0.0059 [-0.0080, +0.0170] | 100 |
+| Every exam once, 155 exams | +0.0101 [-0.0012, +0.0194] | 100 |
+
+- Every exam once: ours P1 0.8957, P2 0.8895, HD95 4.36; nnU-Net P1 0.8890, P2 0.8794, HD95 5.02.
+- **The result stays NOT PASSED.** By F54 this would hold for any outcome, and here the interval still contains 0 as well.
+- **All planned runs are done.**

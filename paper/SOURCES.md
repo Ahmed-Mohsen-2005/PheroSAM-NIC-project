@@ -14,6 +14,7 @@
 | Table II and Fig. 2, 3 (System 1) | `fixes`: `new_paper/outputs/fx10_report_output/results/fx10_report/` (`fx10a_methods.csv`, `fx10_rules.csv`); picture: fx10c |
 | Table III and Fig. 4 (System 2) | `journal/output/j7-runned.ipynb` (`table_systems`) |
 | Three seeds of the final system | `journal/output/j7-runned.ipynb` (`table_seeds`); rule F51, result F53 |
+| Every exam counted once | `journal/output/j6e-runned.ipynb`; rule F54, result F55 |
 | Exam-by-exam look, repeated exams | `journal/output/j6d-runned.ipynb`; F53 |
 | Table IV (Prostate158) | `journal/output/j7-runned.ipynb` (`table_prostate158`); rule and verdict: F32, F50 |
 | Table V (parts) | `journal/LOG.md` F43 (rule), F47 (A1 results) |
@@ -58,5 +59,4 @@
 
 | Where | Needs |
 |---|---|
-| Prostate158 with every exam counted once | J6e (rule F54) |
 | Declarations | public repository link, competing interests, author contributions |
