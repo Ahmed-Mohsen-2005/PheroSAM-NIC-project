@@ -23,7 +23,7 @@
 | Table VII (training changes) | `journal/LOG.md` F46 (J4d) |
 | Fusion tuning, mask score | `journal/LOG.md` F48 (J5c) and the M1 and M2 result entries |
 | Table VIII (N1-N3) | `journal/LOG.md` F44 (N1), F45 (N2), F46 (N3) |
-| Table IX (13 problems) | `docs/EXPERIMENT_MAP.md`, section 3; "Rule" column checked against the logs |
+| Table of all 13 problems | `docs/EXPERIMENT_MAP.md`, section 3; "Rule" column checked against the logs |
 
 ## Checks done
 
@@ -46,7 +46,7 @@
 | `cortacero2023kartezio` | PDF text of the arXiv version, searched by keyword | no "random search" in the text; the journal version was not read |
 | `elshorbagy2026review` | journal page, about 40 % word for word, the rest as a summary | 169 studies; its section 2.2 once says 85 |
 | `molina2025paradox` | arXiv page, partly as a summary | the journal version (Swarm Evol. Comput. 98) was not read |
-| `vermetten2024large`, `schneider2022hpo`, `gu2021dcanet`, `zhang2023adverin`, `senbi2024evanyseg` | abstract only | read in full before submission |
+| `vermetten2024large`, `schneider2022hpo`, `gu2021dcanet`, `zhang2023adverin`, `senbi2024evanyseg`, `liu2020saml` | text of the arXiv version: the parts on data, method and results | the numbers in the table of published results come from here |
 | `camacho2026beyond` | **only its Crossref record** | our sentence follows its title and an earlier search summary; **read it before submission** |
 
 ## References to check before submission
@@ -60,3 +60,26 @@
 | Where | Needs |
 |---|---|
 | Declarations | public repository link, competing interests, author contributions |
+
+## Added on 2 January 2027 (long version)
+
+**Table numbers in the list above are those of the short draft.** The long version has 27 tables, so look a table up by its label.
+
+| Part (label) | Source |
+|---|---|
+| Hospitals (`tab:data`) | counted on the scan files; slice step from `journal/code/jdata.py` |
+| Published results (`tab:published`) | tables in the papers; hospital order follows their domain numbers A-F |
+| Per hospital, System 1 (`tab:hosp1`) | `fx10a_methods.csv`, `fx10b_methods.csv` |
+| Per hospital, System 2 (`tab:hosp2`), seeds (`tab:seeds2`) | `j7-runned.ipynb` |
+| Seeds, System 1 (`tab:seeds1`) | counted from the saved per-run files of fx10a (branch `fixes`) |
+| Ant parts, noise (`tab:acoparts`, `tab:noise`) | `FIXES_LOG.md` F16 (ant parts) and F20 (noise) |
+| Steps of System 2 (`tab:steps`) | `LOG.md` F28, F33, F46, F53 |
+| Arms, mask score, N2 per type (`tab:arms`, `tab:score`, `tab:n2`) | `LOG.md` F46, F41, F45 and the run notebooks |
+| Settings (`tab:hp1`, `tab:hp2`, `tab:hp3`) | the code: `wnet.py`, `shifts.py`, `ants.py`, `pick.py`, `evolve.py`, `cellnet.py`, fx10a |
+| Cost (`tab:cost`) | times printed in the run notebooks; peak GPU memory was never measured |
+
+**Found while writing:** the MAX-MIN colony in fx10a stops after ten rounds without improvement. 54 % of its 320 runs used fewer than 1,000 evaluations (mean 706). The short draft said that all methods got 1,000; this is corrected in Section VI and in the limitations. ACS used the full budget.
+
+**Two Holm values for ACO against ACS:** 0.036 over 7 tests (`fx10a_comparisons.csv`), 0.067 over the 11 tests of the logged rule (`summary.md`). The paper uses 0.067.
+
+**Number check, long version:** the script found every number in the logs or result files except the table values that come from the scan files, the published papers, the code, or the per-seed count. Those were compared with our notes, not by the script.

@@ -78,7 +78,7 @@ More seeds change only how J5 is reported (the mean of three seeds, whatever it 
 
 ## 8. Order of writing
 
-**Status, 2 January 2027:** the first full draft of all sections is in `paper/main.tex` (sources: `paper/SOURCES.md`). Open: the repository link, the declarations, six papers still to be read in full, and the first compile.
+**Status, 2 January 2027:** the long version is in `paper/main.tex` (sources: `paper/SOURCES.md`): literature table, data processing, equations, pseudocode, settings, cost, ablations, generalisation and seeds. Open: the repository link, the declarations, one paper that we could not open (`camacho2026beyond`), some unchecked references, and the first compile.
 
 1. Sections 3, 4 and 6: no new result needed.
 2. Section 5 and results 7.2-7.4: all results exist.

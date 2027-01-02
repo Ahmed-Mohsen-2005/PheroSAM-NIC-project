@@ -671,3 +671,11 @@ File: `journal/output/j6e-runned.ipynb`. Code unchanged, no errors, 38 s. The of
 - Every exam once: ours P1 0.8957, P2 0.8895, HD95 4.36; nnU-Net P1 0.8890, P2 0.8794, HD95 5.02.
 - **The result stays NOT PASSED.** By F54 this would hold for any outcome, and here the interval still contains 0 as well.
 - **All planned runs are done.**
+
+## Entry F56 · 2 January 2027 · correction found while writing the paper: the budget of the MAX-MIN colony in fx10a
+
+- No new run. We counted the evaluations in the saved fx10a files.
+- **The MAX-MIN colony stops after ten rounds without improvement.** 54 % of its 320 test runs used fewer than 1,000 evaluations (mean 706, lowest 221). All other optimisers used exactly 1,000.
+- So "same budget for all" is true as an upper limit only. The ACO Dice (0.812) may be a little too low.
+- **The main conclusion does not depend on it:** ACS, the other ant colony, used the full budget (0.816) and is also below DV (0.835).
+- The test is not repeated. The paper states this in Section VI and in the limitations.
