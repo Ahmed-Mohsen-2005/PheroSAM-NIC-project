@@ -2,8 +2,9 @@
   author    = {Kirillov, Alexander and Mintun, Eric and Ravi, Nikhila and Mao, Hanzi and Rolland, Chloe and Gustafson, Laura and Xiao, Tete and Whitehead, Spencer and Berg, Alexander C. and Lo, Wan-Yen and Doll{\'a}r, Piotr and Girshick, Ross},
   title     = {Segment Anything},
   booktitle = {Proc. IEEE/CVF International Conference on Computer Vision (ICCV)},
-  pages     = {4015--4026},
-  year      = {2023}
+  pages     = {3992--4003},
+  year      = {2023},
+  doi     = {10.1109/ICCV51070.2023.00371}
 }
 
 @article{ma2024medsam,
@@ -87,10 +88,11 @@
 }
 
 @misc{bloch2015nciisbi,
-  author       = {Bloch, Nicholas and Madabhushi, Anant and Huisman, Henkjan and Freymann, John and Kirby, Justin and Grauer, Michael and Enquobahrie, Andinet and Jaffe, Carl and Clarke, Larry and Farahani, Keyvan},
+  author       = {Bloch, B. Nicholas and Madabhushi, Anant and Huisman, Henkjan and Freymann, John and Kirby, Justin and Grauer, Michael and Enquobahrie, Andinet and Jaffe, Carl and Clarke, Larry and Farahani, Keyvan},
   title        = {{NCI-ISBI} 2013 Challenge: Automated Segmentation of Prostate Structures},
   howpublished = {The Cancer Imaging Archive},
-  year         = {2015}
+  year         = {2015},
+  doi     = {10.7937/K9/TCIA.2015.zF0vlOPv}
 }
 
 @article{mazurowski2023sam,
@@ -111,10 +113,10 @@
   year    = {2024}
 }
 
-@inproceedings{shaharabany2023autosam,
+@article{shaharabany2023autosam,
   author    = {Shaharabany, Tal and Dahan, Aviad and Giryes, Raja and Wolf, Lior},
   title     = {{AutoSAM}: Adapting {SAM} to Medical Images by Overloading the Prompt Encoder},
-  booktitle = {Proc. British Machine Vision Conference (BMVC)},
+  journal   = {arXiv preprint arXiv:2306.06370},
   year      = {2023}
 }
 
@@ -160,6 +162,7 @@
   title   = {Object segmentation using ant colony optimization algorithm and fuzzy entropy},
   journal = {Pattern Recognition Letters},
   volume  = {28},
+  number  = {7},
   pages   = {788--796},
   year    = {2007}
 }
@@ -299,6 +302,7 @@
   title   = {Differential Evolution -- A Simple and Efficient Heuristic for Global Optimization over Continuous Spaces},
   journal = {Journal of Global Optimization},
   volume  = {11},
+  number  = {4},
   pages   = {341--359},
   year    = {1997}
 }
@@ -341,13 +345,6 @@
   year    = {2012}
 }
 
-@article{wang2023sammed3d,
-  author  = {Wang, Haoyu and Guo, Sizheng and Ye, Jin and Deng, Zhongying and Cheng, Junlong and Li, Tianbin and others},
-  title   = {{SAM-Med3D}: Towards General-purpose Segmentation Models for Volumetric Medical Images},
-  journal = {arXiv preprint arXiv:2310.15161},
-  year    = {2023}
-}
-
 @article{robinson2019qc,
   author  = {Robinson, Robert and Valindria, Vanya V. and Bai, Wenjia and Oktay, Ozan and Kainz, Bernhard and Suzuki, Hideaki and others},
   title   = {Automated quality control in image segmentation: application to the {UK Biobank} cardiovascular magnetic resonance imaging study},
@@ -358,13 +355,15 @@
 }
 
 % ---- added 2 January 2027 for the one-paper version ----
-% Title and authors of the next seven were read on their arXiv pages. Pages and volumes that were not seen are left out.
 @article{cheng2025mambasea,
   author  = {Cheng, Zihan and Guo, Jintao and Zhang, Jian and Qi, Lei and Zhou, Luping and Shi, Yinghuan and Gao, Yang},
   title   = {{Mamba-Sea}: A {Mamba}-based Framework with Global-to-Local Sequence Augmentation for Generalizable Medical Image Segmentation},
   journal = {IEEE Transactions on Medical Imaging},
+  volume  = {44},
+  number  = {9},
+  pages   = {3741--3755},
   year    = {2025},
-  note    = {arXiv:2504.17515}
+  doi     = {10.1109/TMI.2025.3564765}
 }
 
 @article{galdran2022littlewnet,
@@ -380,7 +379,8 @@
   author  = {Chen, Wanli and Zhang, Yue and He, Junjun and Qiao, Yu and Chen, Yifan and Shi, Hongjian and Tang, Xiaoying},
   title   = {Prostate Segmentation using {2D} Bridged {U-net}},
   journal = {arXiv preprint arXiv:1807.04459},
-  year    = {2018}
+  year    = {2018},
+  note    = {Also in Proc. International Joint Conference on Neural Networks (IJCNN), 2019}
 }
 
 @article{dai2023rankseg,
@@ -397,6 +397,7 @@
   author    = {Li, Yawei and Adamczewski, Kamil and Li, Wen and Gu, Shuhang and Timofte, Radu and Van Gool, Luc},
   title     = {Revisiting Random Channel Pruning for Neural Network Compression},
   booktitle = {Proc. IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {191--201},
   year      = {2022}
 }
 
@@ -408,18 +409,21 @@
 }
 
 @inproceedings{isensee2024revisited,
-  author    = {Isensee, Fabian and Wald, Tassilo and Ulrich, Constantin and Baumgartner, Michael and Roy, Saikat and Maier-Hein, Klaus and Jaeger, Paul F.},
+  author    = {Isensee, Fabian and Wald, Tassilo and Ulrich, Constantin and Baumgartner, Michael and Roy, Saikat and Maier-Hein, Klaus and J{\"a}ger, Paul F.},
   title     = {{nnU-Net} Revisited: A Call for Rigorous Validation in {3D} Medical Image Segmentation},
   booktitle = {Medical Image Computing and Computer-Assisted Intervention (MICCAI)},
-  year      = {2024}
+  series    = {LNCS},
+  pages     = {488--498},
+  year      = {2024},
+  doi     = {10.1007/978-3-031-72114-4_47}
 }
 
-% Checked against Crossref on 2 January 2027: caicedo2019dsb, mohamed2020gsk, miller2000cgp. NOT checked: bergstra2011tpe (written from memory).
 @article{caicedo2019dsb,
   author  = {Caicedo, Juan C. and Goodman, Allen and Karhohs, Kyle W. and Cimini, Beth A. and Ackerman, Jeanelle and Haghighi, Marzieh and others},
   title   = {Nucleus segmentation across imaging experiments: the 2018 {Data Science Bowl}},
   journal = {Nature Methods},
   volume  = {16},
+  number  = {12},
   pages   = {1247--1253},
   year    = {2019}
 }
@@ -429,6 +433,7 @@
   title   = {Gaining-sharing knowledge based algorithm for solving optimization problems: a novel nature-inspired algorithm},
   journal = {International Journal of Machine Learning and Cybernetics},
   volume  = {11},
+  number  = {7},
   pages   = {1501--1529},
   year    = {2020}
 }
@@ -437,6 +442,7 @@
   author    = {Bergstra, James and Bardenet, R{\'e}mi and Bengio, Yoshua and K{\'e}gl, Bal{\'a}zs},
   title     = {Algorithms for Hyper-Parameter Optimization},
   booktitle = {Advances in Neural Information Processing Systems (NIPS)},
+  volume    = {24},
   year      = {2011}
 }
 
@@ -465,6 +471,8 @@
   author    = {Gu, Ran and Zhang, Jingyang and Huang, Rui and Lei, Wenhui and Wang, Guotai and Zhang, Shaoting},
   title     = {Domain Composition and Attention for Unseen-Domain Generalizable Medical Image Segmentation},
   booktitle = {Medical Image Computing and Computer-Assisted Intervention (MICCAI)},
+  series    = {LNCS},
+  pages     = {241--250},
   year      = {2021}
 }
 
@@ -485,16 +493,18 @@
 @inproceedings{valsecchi2014evolutionary,
   author    = {Valsecchi, Andrea and Mesejo, Pablo and Marrakchi-Kacem, Linda and Cagnoni, Stefano and Damas, Sergio},
   title     = {Automatic Evolutionary Medical Image Segmentation using Deformable Models},
-  booktitle = {IEEE World Congress on Computational Intelligence (WCCI)},
+  booktitle = {Proc. IEEE Congress on Evolutionary Computation (CEC)},
   pages     = {97--104},
   year      = {2014}
 }
 
 @article{cortacero2023kartezio,
   author  = {Cortacero, K{\'e}vin and McKenzie, Brienne and M{\"u}ller, Sabina and Khazen, Roxana and Lafouresse, Fanny and Corsaut, Ga{\"e}lle and others},
-  title   = {{Kartezio}: Evolutionary Design of Explainable Pipelines for Biomedical Image Analysis},
-  journal = {arXiv preprint arXiv:2302.14762},
-  year    = {2023}
+  title   = {Evolutionary design of explainable algorithms for biomedical image segmentation},
+  journal = {Nature Communications},
+  year    = {2023},
+  volume  = {14},
+  pages   = {7112}
 }
 
 @article{camacho2026beyond,
@@ -504,26 +514,33 @@
   volume  = {2},
   number  = {1},
   pages   = {34},
-  year    = {2026}
+  year    = {2026},
+  doi     = {10.1038/s44387-026-00089-z}
 }
 
-@article{vermetten2024large,
+@inproceedings{vermetten2024large,
   author  = {Vermetten, Diederick and Doerr, Carola and Wang, Hao and Kononova, Anna V. and B{\"a}ck, Thomas},
   title   = {Large-scale Benchmarking of Metaphor-based Optimization Heuristics},
-  journal = {arXiv preprint arXiv:2402.09800},
-  year    = {2024}
+  booktitle = {Proc. Genetic and Evolutionary Computation Conference (GECCO)},
+  pages   = {41--49},
+  year    = {2024},
+  doi     = {10.1145/3638529.3654122}
 }
 
 @article{molina2025paradox,
   author  = {Molina, Daniel and Del Ser, Javier and Poyatos, Javier and Herrera, Francisco},
   title   = {The Paradox of Success in Evolutionary and Bioinspired Optimization: Revisiting Critical Issues, Key Studies, and Methodological Pathways},
-  journal = {arXiv preprint arXiv:2501.07515},
-  year    = {2025}
+  journal = {Swarm and Evolutionary Computation},
+  year    = {2025},
+  volume  = {98},
+  pages   = {102063}
 }
 
 @inproceedings{schneider2022hpo,
   author    = {Schneider, Lennart and Sch{\"a}permeier, Lennart and Prager, Raphael Patrick and Bischl, Bernd and Trautmann, Heike and Kerschke, Pascal},
-  title     = {{HPO} {X} {ELA}: Investigating Hyperparameter Optimization Landscapes by Means of Exploratory Landscape Analysis},
+  title     = {{HPO} $\times$ {ELA}: Investigating Hyperparameter Optimization Landscapes by Means of Exploratory Landscape Analysis},
   booktitle = {Parallel Problem Solving from Nature (PPSN)},
+  series    = {LNCS},
+  pages     = {575--589},
   year      = {2022}
 }

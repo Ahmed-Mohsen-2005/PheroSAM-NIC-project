@@ -43,23 +43,33 @@
 |---|---|---|
 | `cheng2025mambasea` | PDF text (arXiv v1): data, protocol, results | 0.9002 on average, five sources train; "we skip 2D slices that do not contain any prostate regions during testing"; images "cropped to the 3D prostate region" |
 | `valsecchi2014evolutionary` | PDF text: abstract, results, discussion | GA above grid and random search on all four data sets |
-| `cortacero2023kartezio` | PDF text of the arXiv version, searched by keyword | no "random search" in the text; the journal version was not read |
+| `cortacero2023kartezio` | full text of the journal version, searched by keyword | no "random search" in the text; matched Mask R-CNN (89 images) with 6 images, on average |
 | `elshorbagy2026review` | journal page, about 40 % word for word, the rest as a summary | 169 studies; its section 2.2 once says 85 |
 | `molina2025paradox` | arXiv page, partly as a summary | the journal version (Swarm Evol. Comput. 98) was not read |
 | `vermetten2024large`, `schneider2022hpo`, `gu2021dcanet`, `zhang2023adverin`, `senbi2024evanyseg`, `liu2020saml` | text of the arXiv version: the parts on data, method and results | the numbers in the table of published results come from here |
-| `camacho2026beyond` | **only its Crossref record** | our sentence follows its title and an earlier search summary; **read it before submission** |
+| `camacho2026beyond` | the full text (PDF, 3 pages; a Comment, so an opinion and not a study) | supports our sentence; also used for the early metaphor methods, weak rivals and automatic design. It does not mention GSK |
 
-## References to check before submission
+## Reference check (2 January 2027)
 
-- Checked against Crossref or arXiv: `caicedo2019dsb`, `mohamed2020gsk`, `miller2000cgp`, `dorigo1997acs`, `sorensen2015metaphor`, `galdran2022littlewnet`, `storn1997de`, `hansen2001cmaes`, `wang2023sammed3d`, `camacho2026beyond`.
-- **Not checked:** `bergstra2011tpe`, `demsar2006`, `friedman1937`, `bergstra2012random`, `robinson2019qc`, and the entries taken over from the first draft.
-- Volume and pages are missing where they were not seen.
+All 60 entries of `refs.bib` were looked up. Authors, title, journal, volume, pages and year were compared with Crossref, or with the source named here:
+
+- **arXiv:** `ma2025medsam2`, `ravi2024sam2`, `manheim2018goodhart`, `zhang2023adverin`, `senbi2024evanyseg`, `chen2018bridged`, `shaharabany2023autosam`, `molchanov2017pruning` (its page says ICLR 2017).
+- **Publisher page:** `demsar2006`, `bergstra2012random`, `dai2023rankseg` (JMLR), `gao2023overopt` (PMLR), `bergstra2011tpe` (NeurIPS; it shows no pages).
+- **Catalogues:** `bloch2015nciisbi` (DataCite), `goldberg1989ga` (Open Library), `holm1979` (OpenAlex; its issue number was not shown).
+
+**Corrected:** pages of `kirillov2023sam` (now as in IEEE Xplore); published version instead of the preprint for `cortacero2023kartezio`, `vermetten2024large`, `molina2025paradox`; conference name of `valsecchi2014evolutionary`; missing volumes and pages added; the uncited `wang2023sammed3d` removed.
+
+**Small remarks:**
+- `shaharabany2023autosam` is now cited as the arXiv paper, because its BMVC page could not be opened.
+- `chen2018bridged`: we cite the arXiv version, which is the one we read for the numbers. The IJCNN 2019 version has one more author.
+- `efron1993bootstrap`: Crossref gives 1994 for the later edition; the first print is 1993 (from general knowledge, not seen).
+- `ronneberger2015unet`: LNCS volume 9351 was not shown by Crossref.
 
 ## Still to fill (`\todo` in the text)
 
 | Where | Needs |
 |---|---|
-| Declarations | public repository link, competing interests, author contributions |
+| Declarations | competing interests; what each of the four authors did (the repository link and the shared first authorship are in) |
 
 ## Added on 2 January 2027 (long version)
 

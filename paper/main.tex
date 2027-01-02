@@ -25,8 +25,9 @@
 
 \title{Search, Score or Training? When Nature-Inspired Optimisation Helps Medical Image Segmentation at Unseen Hospitals}
 
-\author{Omar~Hazem~Ahmed, Ahmed~Mohsen~Abdelsattar, Abdelrahman~Mohamed~Mahmood, and~Mohamed~Maher~Ata%
-\thanks{The authors are with Zewail City of Science, Technology and Innovation, Giza, Egypt (e-mail: s-omar.hahmed@zewailcity.edu.eg; s-ahmed.mabdelsattar@zewailcity.edu.eg; s-abdelrahman.mahmood@zewailcity.edu.eg; momaher@zewailcity.edu.eg).}}
+\author{Omar~Hazem~Ahmed$^{*}$, Ahmed~Mohsen~Abdelsattar$^{*}$, Abdelrahman~Mohamed~Mahmood$^{*}$, and~Mohamed~Maher~Ata%
+\thanks{$^{*}$These three authors contributed equally to this work and share first authorship.}%
+\thanks{The authors are with the University of Science and Technology, Zewail City of Science and Technology, Giza, Egypt (e-mail: s-omar.hahmed@zewailcity.edu.eg; s-ahmed.mabdelsattar@zewailcity.edu.eg; s-abdelrahman.mahmood@zewailcity.edu.eg; momaher@zewailcity.edu.eg).}}
 
 \maketitle
 
@@ -89,12 +90,12 @@ The quality of a mask can be predicted without a label, by reverse classificatio
 These works use the prediction to judge masks or to pick one of a few. We use it as the target of an optimiser over a whole 3D scan. This is more demanding, because an optimiser looks for the places where the prediction is wrong. The effect is known as Goodhart's law~\cite{manheim2018goodhart}. It has been measured for learned reward models~\cite{gao2023overopt}, and it is a known risk in surrogate-assisted evolution~\cite{jin2011surrogate}.
 
 \subsection{Nature-inspired search in segmentation}
-Ant colonies build solutions step by step from pheromone and a heuristic~\cite{dorigo1996as,dorigo2004aco} and have long been used for segmentation~\cite{tao2007aco}. There are convincing successes of evolution. A genetic algorithm that learned the weights of a deformable-model method beat random and grid search on four medical data sets~\cite{valsecchi2014evolutionary}. Kartezio evolves programs of image filters for cell images~\cite{cortacero2023kartezio}. It matched a deep network trained on 89 images with only six images. In the version we read, its comparison is with deep networks, and we found none with random search. Our problem N2 adds this comparison in a small form.
+Ant colonies build solutions step by step from pheromone and a heuristic~\cite{dorigo1996as,dorigo2004aco} and have long been used for segmentation~\cite{tao2007aco}. There are convincing successes of evolution. A genetic algorithm that learned the weights of a deformable-model method beat random and grid search on four medical data sets~\cite{valsecchi2014evolutionary}. Kartezio evolves programs of image filters for cell images~\cite{cortacero2023kartezio}. With only six training images it matched, on average, a deep network (Mask R-CNN) trained on 89. Its comparison is with deep networks; we found none with random search. Our problem N2 adds this comparison in a small form.
 
 A recent review of nature-inspired optimisation in medical image analysis covers 169 studies~\cite{elshorbagy2026review}. Only 24\% of them used statistical tests, 27\% checked the stability over several runs, and 30\% reported the cost of the computation. Its authors conclude that the evidence does not establish a consistent advantage over conventional methods.
 
 \subsection{Fair comparison of optimisers}
-Many ``new'' metaheuristics have been criticised as old methods under a new metaphor~\cite{sorensen2015metaphor,camacho2026beyond}. A benchmark of 294 implementations showed how strongly the budget and the performance measure affect the ranking, and that a good number of the algorithms do not beat random search~\cite{vermetten2024large}. A recent guide recommends ablations, standard benchmarks and statistical tests, and asks authors to say why their algorithm is useful~\cite{molina2025paradox}. Landscape analysis describes tuning problems by measured features and relates them to the behaviour of optimisers~\cite{schneider2022hpo}.
+Many ``new'' metaheuristics have been criticised as old methods under a new metaphor~\cite{sorensen2015metaphor,camacho2026beyond}. A recent comment by researchers who include the authors of the MAX--MIN ant system names evolutionary algorithms, simulated annealing and ant colonies as examples where the metaphor did bring new ideas. It criticises later papers for comparing with outdated or poorly tuned rivals on easy benchmarks, and recommends automatic design instead of design by hand~\cite{camacho2026beyond}. A benchmark of 294 implementations showed how strongly the budget and the performance measure affect the ranking, and that a good number of the algorithms do not beat random search~\cite{vermetten2024large}. A recent guide recommends ablations, standard benchmarks and statistical tests, and asks authors to say why their algorithm is useful~\cite{molina2025paradox}. Landscape analysis describes tuning problems by measured features and relates them to the behaviour of optimisers~\cite{schneider2022hpo}.
 
 These works mostly ask \emph{which} optimiser to use, or how to compare them. We ask a question that comes earlier: does this problem need a clever optimiser at all?
 
@@ -1333,6 +1334,8 @@ Our results do not say that nature-inspired methods are weak. ACO was far better
 
 ShiftColony shows the value of a simple rival. We changed three equations of the ant system for this problem, and the result equalled a Bayesian search and was slightly above a GA and a standard ant colony. Without the random arm this could have been reported as a success. With it, we see that random chains do the same work.
 
+This fits the criticism of metaphor-based design~\cite{camacho2026beyond}. We therefore present ShiftColony as a variant of the MAX--MIN ant system for one task, described by its equations, and not as a new metaheuristic. GSK, whose name is also a metaphor, was not better than the older DE in either of our two problems that used both. ShiftColony was designed by hand. Automatic configuration, which the same authors recommend, might find a better variant; we have not tried it.
+
 \subsection{Why was the gain not confirmed on Prostate158?}
 We do not know. Three things differ from the three-fold test. First, all six hospitals were used for training, which may help nnU-Net more than our system. Second, about 60\% of the earlier gain came from I2CVB, whose slices are much thinner; the exams of Prostate158 that we looked at have slices of about 3~mm, so the slice step has little to do there. Third, a few failures of the first stage cost a lot. A simple check of the first stage, such as its agreement with a second network, could catch such cases. We have not tested this, and a test would need another independent cohort.
 
@@ -1358,7 +1361,7 @@ We asked what fixes segmentation at a hospital that gave no training data. In ou
 Before choosing an optimiser, we suggest measuring three things: the room for improvement, the hardness of the search and the honesty of the score. Our cases support this check but do not prove it. The next step is to test it on other organs and tasks, with the prediction written before the run.
 
 \section*{Declarations}
-\textbf{Funding:} this work received no funding. \textbf{Ethics:} only public, de-identified data were used. \textbf{Data and code:} \todo{public repository link.} \todo{Competing interests; author contributions.}
+\textbf{Funding:} this work received no funding. \textbf{Ethics:} only public, de-identified data were used. \textbf{Data and code:} all data sets are public. The code, the run notebooks and the log are at \url{https://github.com/Ahmed-Mohsen-2005/PheroSAM-NIC-project}: branch \texttt{V2} holds System~2 and the later studies, and branch \texttt{fixes} holds System~1. \textbf{Author contributions:} O.~H. Ahmed, A.~M. Abdelsattar and A.~M. Mahmood contributed equally and share first authorship. \todo{What each of the four authors did; competing interests.}
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
