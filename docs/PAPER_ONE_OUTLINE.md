@@ -78,6 +78,8 @@ More seeds change only how J5 is reported (the mean of three seeds, whatever it 
 
 ## 8. Order of writing
 
+**Springer version, 2 January 2027:** rewritten for `sn-jnl`, 11 detail tables in the appendices, review in `paper/REVIEW.md`.
+
 **Status, 2 January 2027:** the long version is in `paper/main.tex` (sources: `paper/SOURCES.md`): literature table, data processing, equations, pseudocode, settings, cost, ablations, generalisation and seeds. Open: two declarations (competing interests, each author's work), and the first compile.
 
 1. Sections 3, 4 and 6: no new result needed.

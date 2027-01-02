@@ -1,19 +1,19 @@
-% ONE PAPER, second, extended draft (2 January 2027). Plan: docs/PAPER_ONE_OUTLINE.md. Source of every number: paper/SOURCES.md.
-% All sections are written. Open (see \todo): the repository link, the declarations.
-% Compile: pdflatex main; bibtex main; pdflatex main; pdflatex main (or upload this folder to Overleaf).
-\documentclass[journal]{IEEEtran}
-\usepackage{cite}
-\usepackage{amsmath,amssymb}
+% Springer Nature version (class sn-jnl). Plan: docs/PAPER_ONE_OUTLINE.md. Source of every number: paper/SOURCES.md. Review: paper/REVIEW.md.
+% The class is not in this folder: open the "Springer Nature LaTeX Template" on Overleaf and put main.tex, refs.bib and figures/ into it
+% (sn-jnl.cls and sn-mathphys-num.bst must lie beside main.tex). Then compile with pdfLaTeX.
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
 \usepackage{graphicx}
-\usepackage{booktabs}
 \usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage[title]{appendix}
+\usepackage{xcolor}
+\usepackage{booktabs}
 \usepackage{array}
 \usepackage{algorithm}
+\usepackage{algorithmicx}
 \usepackage{algpseudocode}
-\usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
-\usepackage[hidelinks]{hyperref}
 
 \newcommand{\phat}{\hat{p}}
 \newcommand{\Ghat}{\hat{G}}
@@ -21,100 +21,86 @@
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 \newcommand{\sysB}{W-Net}   % the name exists in other papers: change it here, once
 
+\raggedbottom
+
 \begin{document}
 
-\title{Search, Score or Training? When Nature-Inspired Optimisation Helps Medical Image Segmentation at Unseen Hospitals}
+\title[When nature-inspired optimisation helps segmentation]{Search, score or training? When nature-inspired optimisation helps medical image segmentation at unseen hospitals}
 
-\author{Omar~Hazem~Ahmed$^{*}$, Ahmed~Mohsen~Abdelsattar$^{*}$, Abdelrahman~Mohamed~Mahmood$^{*}$, and~Mohamed~Maher~Ata%
-\thanks{$^{*}$These three authors contributed equally to this work and share first authorship.}%
-\thanks{The authors are with the University of Science and Technology, Zewail City of Science and Technology, Giza, Egypt (e-mail: s-omar.hahmed@zewailcity.edu.eg; s-ahmed.mabdelsattar@zewailcity.edu.eg; s-abdelrahman.mahmood@zewailcity.edu.eg; momaher@zewailcity.edu.eg).}}
+% * marks the corresponding author (the authors still have to confirm who it is); \equalcont marks the shared first authorship.
+\author[1]{\fnm{Omar Hazem} \sur{Ahmed}}\email{s-omar.hahmed@zewailcity.edu.eg}
+\equalcont{These authors contributed equally to this work and share first authorship.}
+\author[1]{\fnm{Ahmed Mohsen} \sur{Abdelsattar}}\email{s-ahmed.mabdelsattar@zewailcity.edu.eg}
+\equalcont{These authors contributed equally to this work and share first authorship.}
+\author[1]{\fnm{Abdelrahman Mohamed} \sur{Mahmood}}\email{s-abdelrahman.mahmood@zewailcity.edu.eg}
+\equalcont{These authors contributed equally to this work and share first authorship.}
+\author*[1]{\fnm{Mohamed Maher} \sur{Ata}}\email{momaher@zewailcity.edu.eg}
+
+\affil*[1]{\orgdiv{University of Science and Technology}, \orgname{Zewail City of Science and Technology}, \orgaddress{\city{Giza}, \country{Egypt}}}
+
+\abstract{Medical image segmentation often degrades at hospitals that contributed no training data. Nature-inspired optimisers are a popular remedy, yet they are seldom compared with problem-specific solvers or with random search. We ask which of three remedies matters most: stronger search, a more faithful quality score, or better training and design. We study whole-prostate segmentation in magnetic resonance imaging with two systems, and evaluate nature-inspired search on 13 selection problems, three of them on cell images with predictions recorded before the runs. The first system selects among the outlines of a frozen foundation model by maximising a label-free estimate of the three-dimensional Dice coefficient. On 64 test scans, a solver based on fractional and dynamic programming reached a Dice of 0.835, against 0.769 for MedSAM2, and outperformed all six nature-inspired optimisers. With the true score, the same solver reached 0.933; the score, not the search, was therefore the main limitation. The second system, a two-stage network, exceeded nnU-Net by 0.040 (95\% confidence interval 0.025 to 0.057) at hidden hospitals, with about 60\% of the gain arising at one hospital. On an independent cohort of 158 examinations the gain was 0.006 ($-0.008$ to 0.017) and did not meet the pre-specified criterion. Across the 13 problems, nature-inspired search clearly outperformed its strongest rival once, in the construction of image-filter programs. We propose three inexpensive checks before an optimiser is chosen: headroom, search difficulty and score fidelity.}
+
+\keywords{Medical image segmentation, Domain generalisation, Prostate MRI, Nature-inspired optimisation, Ant colony optimisation, Benchmarking}
 
 \maketitle
 
-\begin{abstract}
-Medical image segmentation often fails at a hospital that gave no training data. We ask what fixes this: a stronger search, a more honest score, or better training and design. Nature-inspired optimisers are popular, but often lack a test against exact solvers or random search.
-We study whole-prostate segmentation in MRI with two systems. The first chooses among the outlines of a frozen foundation model, using a label-free estimate of the 3D Dice. The second is a two-stage network trained on several hospitals. We tried nature-inspired search on 13 problems: ten while building the systems, and three on cell images with predictions written before the runs.
-In the first system an exact solver reached a Dice of 0.835 on 64 test scans, against 0.769 for MedSAM2. It beat all six nature-inspired optimisers we tested. With the true score the same solver reached 0.933, so the score is the limit, not the search.
-The second system reached 0.906 on slices with prostate and 0.880 on all slices, with each hospital hidden in turn (three seeds). In a matched comparison on hidden hospitals it beat nnU-Net by 0.040 $[0.025, 0.057]$. On an independent cohort of 158 exams the gain was only 0.006 $[-0.008, 0.017]$ and did not pass our rule.
-Over the 13 problems, nature-inspired search clearly beat its strongest rival once, when it built a program of image filters. Before choosing an optimiser, we suggest asking three questions: is there room, is the search hard, and is the score honest?
-\end{abstract}
-
-\begin{IEEEkeywords}
-Medical image segmentation, domain generalisation, prostate MRI, nature-inspired optimisation, ant colony optimisation, exact optimisation, label-free quality estimation, benchmarking.
-\end{IEEEkeywords}
-
 \section{Introduction}\label{sec:intro}
-\IEEEPARstart{A}{} segmentation model that works well at one hospital often fails at the next. Scanners, coils and protocols differ, and the model has never seen the new images. In our data, a prostate model trained at four hospitals with the standard nnU-Net method~\cite{isensee2021nnunet} reaches a mean Dice of 0.894 at one hidden hospital and only 0.666 at another.
+A segmentation model that performs well at one hospital often fails at the next, because scanners, coils and acquisition protocols differ. In our experiments, a prostate model trained at four hospitals with the widely used nnU-Net framework~\cite{isensee2021nnunet} reached a mean Dice coefficient of 0.894 at one hidden hospital but only 0.666 at another.
 
-There are three ways to attack this problem:
-\begin{itemize}
-\item \textbf{Search harder.} Produce many possible outlines or settings, and let an optimiser pick the best.
-\item \textbf{Score better.} Improve the measure that tells a good outline from a bad one when no label exists.
-\item \textbf{Train and design better.} Change the network and its training so that the new hospital is less of a surprise.
-\end{itemize}
+Three remedies can be distinguished. The first is \emph{search}: many candidate outlines or settings are generated, and an optimiser selects the best. The second is the \emph{score}: the measure that separates good from poor outlines in the absence of a label is improved. The third is \emph{training and design}: the network and its training are changed so that a new hospital is less unexpected.
 
-Nature-inspired optimisers, such as ant colonies, genetic algorithms and particle swarms, belong to the first way. They are widely used in medical image analysis. Yet a recent review of 169 studies found that the evidence does not establish that they are consistently better than conventional methods~\cite{elshorbagy2026review}. A common gap is the comparison: an optimiser says little about its own value if it is not tested against an exact solver, or against random search with the same budget.
+Nature-inspired optimisers, such as ant colonies, genetic algorithms and particle swarms, belong to the first category and are widely used in medical image analysis. A recent review of 169 studies nevertheless concluded that the evidence does not establish a consistent advantage over conventional methods~\cite{elshorbagy2026review}. Part of the difficulty lies in the choice of comparators. The value of an optimiser remains unknown unless it is tested against a solver that exploits the structure of the problem, and against random search with the same budget.
 
-This work began as an ant colony that chose prompts for a frozen foundation model. The colony worked, but an exact solver worked better. We then asked a wider question: \emph{when segmentation fails at a new hospital, what fixes it: a stronger search, a more honest score, or better training and design?} To answer it we built two systems for prostate MRI, tried nature-inspired search in every place where something must be chosen, and added three problems on cell images. Most decision rules were written, with a date, before the run, and we report the rules that failed as well as those that passed.
+This work originated in an ant colony that selected prompts for a frozen foundation model. The colony was effective, but a dynamic-programming solver was more so. This observation led to a broader question: \emph{when segmentation fails at a new hospital, is the remedy a stronger search, a more faithful score, or better training and design?} To address it, we built two systems for prostate magnetic resonance imaging (MRI), applied nature-inspired search to the selection problems that arose within them, and added three problems on cell images. Most decision rules were written and dated before the corresponding run. We report the criteria that were not met as well as those that were.
 
-Our contributions are:
+The contributions are as follows:
 \begin{enumerate}
-\item \textbf{A study of when nature-inspired search helps in segmentation.} It covers 13 search problems, with exact solvers or random search as rivals wherever they apply. Nature-inspired search clearly beat its strongest rival in one of them. Three questions, about room, hardness and honesty of the score, describe the pattern (Section~\ref{sec:all}).
-\item \textbf{A label-free estimate of the 3D Dice that can be maximised by an exact method.} On 64 test scans it gives a Dice of 0.835, against 0.769 for MedSAM2. It also lets us separate the error of the search from the error of the score (Section~\ref{sec:sys1}).
-\item \textbf{A two-stage network for unseen hospitals, with a measured value for each part.} It is above nnU-Net in all six hidden hospitals, by 0.040 on average. On an independent cohort the gain was not confirmed (Sections~\ref{sec:seg}--\ref{sec:parts}).
+\item \textbf{An empirical study of when nature-inspired search helps in segmentation.} The study covers 13 selection problems and uses structured or exact solvers and random search as comparators wherever they apply. Nature-inspired search clearly outperformed its strongest rival in one problem. Three properties, namely headroom, search difficulty and score fidelity, summarise the pattern (Section~\ref{sec:all}).
+\item \textbf{A label-free estimate of the 3D Dice coefficient with a structure that permits efficient maximisation.} On 64 test scans it yielded a Dice of 0.835, against 0.769 for MedSAM2, and it allows the error of the search to be separated from the error of the score (Section~\ref{sec:sys1}).
+\item \textbf{A two-stage network for unseen hospitals, with a measured contribution for each component.} It exceeded nnU-Net at all six hidden hospitals, by 0.040 on average; an independent cohort did not confirm the gain (Sections~\ref{sec:seg}--\ref{sec:parts}).
 \end{enumerate}
 
-\section{Related Work}\label{sec:related}
-This section covers four lines of work that meet in this paper: segmentation at unseen hospitals, foundation models and quality without labels, nature-inspired search in segmentation, and the fair comparison of optimisers. Table~\ref{tab:lit} summarises the closest works.
+\section{Related work}\label{sec:related}
+Four lines of research meet in this study. Table~\ref{tab:lit} summarises the closest works.
 
 \subsection{Segmentation at unseen hospitals}
-Domain generalisation trains on several sources and tests on a source that gave no data. For prostate MRI, a public collection of 116 scans from six sources has become the usual benchmark~\cite{liu2020saml}.
+Domain generalisation trains on several sources and tests on a source that contributed no data. For prostate MRI, a public collection of 116 scans from six sources has become the usual benchmark~\cite{liu2020saml}. Existing methods act on the training procedure, the network or the images. SAML hides one training hospital in every step (meta-learning) and adds losses that favour compact and smooth shapes; its average Dice is 0.877, against 0.855 for plain training on all sources~\cite{liu2020saml}. DCA-Net learns domain-specific channel-attention filters and combines them for each new image, with a reported Dice of 0.882~\cite{gu2021dcanet}. AdverIN learns intensity changes adversarially~\cite{zhang2023adverin}. Mamba-Sea alters the appearance of images and feature sequences in a state-space network and reports 0.900, the highest average known to us~\cite{cheng2025mambasea}. ShiftColony, introduced in Section~\ref{sec:shiftcolony}, also seeks difficult image changes, but by discrete search rather than by gradients.
 
-\paragraph*{Changing the training procedure} SAML hides one of the training hospitals in every step (meta-learning) and adds losses that keep the predicted shape compact and smooth~\cite{liu2020saml}. Its average Dice over the six hospitals is 0.877, against 0.855 for plain training on all sources.
+These values do not measure the same quantity. SAML retained only slices that contain prostate, and Mamba-Sea omits the remaining slices at test time and crops the images to the prostate region. AdverIN evaluates all slices and reports 0.824. Because a complete scan is a harder task than its central part, we report both forms of the Dice.
 
-\paragraph*{Changing the network} DCA-Net learns a set of channel-attention filters for the domains and mixes them for each new image~\cite{gu2021dcanet}. It reports 0.882.
+A careful benchmark on six 3D data sets showed that many reported gains over the U-Net family vanish against a well-configured nnU-Net~\cite{isensee2024revisited}, which motivates our choice of baseline. Connecting two U-Nets is not new either. A bridged pair raised the validation Dice on PROMISE12 from 0.867 to 0.896~\cite{chen2018bridged}, and a second small U-Net that receives the image and the first output gave a small gain for retinal vessels (0.824 to 0.828 on DRIVE)~\cite{galdran2022littlewnet}. We do not claim this idea; we quantify its contribution at hidden hospitals and examine how the second network must be trained to tolerate the errors of the first.
 
-\paragraph*{Changing the images} AdverIN learns, as an opponent of the segmentation network, which changes of the intensities are hard for it~\cite{zhang2023adverin}. Mamba-Sea changes the appearance of images and of feature sequences in a state-space network, and reports the best average that we know of, 0.900~\cite{cheng2025mambasea}. Our ShiftColony belongs to this group: it also looks for hard image changes, but with a discrete search instead of a gradient.
+\subsection{Promptable models and quality estimation without labels}
+SAM~\cite{kirillov2023sam}, SAM~2~\cite{ravi2024sam2} and their medical counterparts MedSAM~\cite{ma2024medsam} and MedSAM2~\cite{ma2025medsam2} outline an object from a box or a point. Their accuracy on medical images depends strongly on the prompt~\cite{mazurowski2023sam,huang2024sam}. In an automatic system the prompt must be supplied by another model~\cite{shaharabany2023autosam}, which may itself fail at a new hospital.
 
-\paragraph*{What is counted} These numbers do not all measure the same thing. SAML kept only the slices that contain prostate, and Mamba-Sea skips the other slices at test time and crops the images to the prostate region. AdverIN counts all slices, and its average is 0.824. A whole new scan is a harder task than its middle part, so we report both forms of the Dice.
+The quality of a mask can be predicted without a label by reverse classification~\cite{valindria2017rca} or by a learned regressor~\cite{robinson2019qc}. EvanySeg trains such a regressor for SAM-type masks~\cite{senbi2024evanyseg}. Selecting the mask with the highest predicted Dice raised the result on a thyroid data set from 0.846 to 0.852, close to the 0.856 of a perfect choice, although its authors note that the predicted order of similar masks can be wrong.
 
-\paragraph*{Strong baselines} A careful benchmark on six 3D data sets showed that many reported gains over the U-Net family vanish against a well-configured nnU-Net~\cite{isensee2024revisited}. None of the six is a prostate data set, but the lesson is general, and it is why nnU-Net is our baseline.
-
-\paragraph*{Linked U-Nets} Passing the output of one U-Net to a second one is not new. A bridged pair of U-Nets raised the validation Dice on PROMISE12 from 0.867 to 0.896~\cite{chen2018bridged}. For retinal vessels, a second small U-Net that sees the image and the first output gave a small gain (0.824 to 0.828 on DRIVE)~\cite{galdran2022littlewnet}. We do not claim this idea. We measure what it gives at hidden hospitals, and how the second network must be trained so that it survives the errors of the first.
-
-\subsection{Promptable models and quality without labels}
-SAM~\cite{kirillov2023sam}, SAM~2~\cite{ravi2024sam2} and their medical versions MedSAM~\cite{ma2024medsam} and MedSAM2~\cite{ma2025medsam2} outline an object from a box or a point. Studies on medical images found that their accuracy depends strongly on the prompt~\cite{mazurowski2023sam,huang2024sam}. In an automatic system the prompt must come from another model~\cite{shaharabany2023autosam}, which can fail at a new hospital too.
-
-The quality of a mask can be predicted without a label, by reverse classification~\cite{valindria2017rca} or by a learned regressor~\cite{robinson2019qc}. EvanySeg trains such a regressor for SAM-type masks~\cite{senbi2024evanyseg}. Picking the mask with the best predicted Dice raised the result on a thyroid data set from 0.846 to 0.852, close to the 0.856 of a perfect choice. Its authors note that the predicted order of similar masks can be wrong.
-
-These works use the prediction to judge masks or to pick one of a few. We use it as the target of an optimiser over a whole 3D scan. This is more demanding, because an optimiser looks for the places where the prediction is wrong. The effect is known as Goodhart's law~\cite{manheim2018goodhart}. It has been measured for learned reward models~\cite{gao2023overopt}, and it is a known risk in surrogate-assisted evolution~\cite{jin2011surrogate}.
+These works use the prediction to assess masks or to select one of a few. We use it as the objective of an optimiser over a complete 3D scan. This use is more demanding, because an optimiser is drawn to the regions in which the prediction is wrong. The effect is known as Goodhart's law~\cite{manheim2018goodhart}; it has been measured for learned reward models~\cite{gao2023overopt} and is a recognised risk in surrogate-assisted evolution~\cite{jin2011surrogate}.
 
 \subsection{Nature-inspired search in segmentation}
-Ant colonies build solutions step by step from pheromone and a heuristic~\cite{dorigo1996as,dorigo2004aco} and have long been used for segmentation~\cite{tao2007aco}. There are convincing successes of evolution. A genetic algorithm that learned the weights of a deformable-model method beat random and grid search on four medical data sets~\cite{valsecchi2014evolutionary}. Kartezio evolves programs of image filters for cell images~\cite{cortacero2023kartezio}. With only six training images it matched, on average, a deep network (Mask R-CNN) trained on 89. Its comparison is with deep networks; we found none with random search. Our problem N2 adds this comparison in a small form.
+Ant colonies construct solutions step by step from pheromone and a heuristic~\cite{dorigo1996as,dorigo2004aco} and have long been applied to segmentation~\cite{tao2007aco}. Evolutionary methods have produced convincing results. A genetic algorithm that learned the weights of a deformable-model method outperformed random and grid search on four medical data sets~\cite{valsecchi2014evolutionary}. Kartezio evolves programs of image filters for cell images and, with only six training images, matched on average a deep network (Mask R-CNN) trained on 89~\cite{cortacero2023kartezio}. Its comparators are deep networks, and we found no comparison with random search; problem N2 of this study adds one on a small scale.
 
-A recent review of nature-inspired optimisation in medical image analysis covers 169 studies~\cite{elshorbagy2026review}. Only 24\% of them used statistical tests, 27\% checked the stability over several runs, and 30\% reported the cost of the computation. Its authors conclude that the evidence does not establish a consistent advantage over conventional methods.
+Of the 169 studies covered by the recent review, only 24\% used statistical tests, 27\% examined the stability over several runs and 30\% reported the computational cost~\cite{elshorbagy2026review}.
 
 \subsection{Fair comparison of optimisers}
-Many ``new'' metaheuristics have been criticised as old methods under a new metaphor~\cite{sorensen2015metaphor,camacho2026beyond}. A recent comment by researchers who include the authors of the MAX--MIN ant system names evolutionary algorithms, simulated annealing and ant colonies as examples where the metaphor did bring new ideas. It criticises later papers for comparing with outdated or poorly tuned rivals on easy benchmarks, and recommends automatic design instead of design by hand~\cite{camacho2026beyond}. A benchmark of 294 implementations showed how strongly the budget and the performance measure affect the ranking, and that a good number of the algorithms do not beat random search~\cite{vermetten2024large}. A recent guide recommends ablations, standard benchmarks and statistical tests, and asks authors to say why their algorithm is useful~\cite{molina2025paradox}. Landscape analysis describes tuning problems by measured features and relates them to the behaviour of optimisers~\cite{schneider2022hpo}.
+Many ostensibly new metaheuristics have been criticised as established methods under a new metaphor~\cite{sorensen2015metaphor,camacho2026beyond}. A recent comment, co-authored by the developers of influential ant colony algorithms, acknowledges that evolutionary algorithms, simulated annealing and ant colonies introduced new concepts. It criticises later work for comparing with outdated or poorly tuned methods on undemanding benchmarks, and recommends automatic instead of manual design~\cite{camacho2026beyond}. A benchmark of 294 implementations showed that the budget and the performance measure strongly affect the ranking, and that many of the algorithms do not outperform random search~\cite{vermetten2024large}. Recent guidelines recommend ablations, standard benchmarks and statistical tests, and ask authors to justify the usefulness of a new algorithm~\cite{molina2025paradox}. Landscape analysis relates measured features of tuning problems to the behaviour of optimisers~\cite{schneider2022hpo}.
 
-These works mostly ask \emph{which} optimiser to use, or how to compare them. We ask a question that comes earlier: does this problem need a clever optimiser at all?
-
-\subsection{The gap}
-Four points are missing in the works above, as far as our limited search can tell:
+\subsection{Research gap}
+These works mostly ask \emph{which} optimiser to use, or how to compare optimisers. We ask a preceding question: does the problem require a sophisticated optimiser at all? To the extent of our literature search, four aspects are missing:
 \begin{enumerate}
-\item We found no segmentation study that compares nature-inspired search with an exact solver \emph{and} random search over many different problems.
-\item Label-free quality estimates are rarely put under the pressure of an optimiser, where their errors matter most.
-\item Results at unseen hospitals often leave out the slices without prostate, where much of the error lies.
-\item We found no published check, for segmentation, that says \emph{before} a full experiment whether a clever search is worth trying.
+\item We found no segmentation study that compares nature-inspired search with structured or exact solvers \emph{and} with random search across many different problems.
+\item Label-free quality estimates are rarely exposed to an optimiser, where their errors matter most.
+\item Results at unseen hospitals often omit the slices without prostate, in which much of the error lies.
+\item We found no published check for segmentation that indicates, \emph{before} a full experiment, whether a sophisticated search is worthwhile.
 \end{enumerate}
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
-\caption{The closest works. Dice values of different rows are not comparable, except where Table~\ref{tab:published} compares them.}
+\caption{Closest related works. Dice values of different rows are not comparable, except where Table~\ref{tab:published} compares them.}
 \label{tab:lit}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{p{2.6cm}p{2.9cm}p{4.0cm}p{4.0cm}p{3.1cm}}
+\begin{tabular}{p{0.139\textwidth}p{0.155\textwidth}p{0.213\textwidth}p{0.213\textwidth}p{0.165\textwidth}}
 \toprule
 Work & Task and data & Main idea & Reported result & What we add or do differently \\
 \midrule
@@ -124,37 +110,39 @@ DCA-Net~\cite{gu2021dcanet} & prostate MRI, six hospitals & attention mixed for 
 AdverIN~\cite{zhang2023adverin} & prostate MRI, six hospitals & learned hard intensity changes & Dice 0.824, all slices & discrete chains of MRI changes \\
 Mamba-Sea~\cite{cheng2025mambasea} & prostate MRI, six hospitals & state-space network, changed sequences & Dice 0.900, slices with prostate, cropped images & no crop around the prostate is given \\
 Bridged U-Net~\cite{chen2018bridged} & prostate MRI, PROMISE12 & two linked U-Nets & 0.867 to 0.896 (validation) & tested at hidden hospitals, part by part \\
-Little W-Net~\cite{galdran2022littlewnet} & retinal vessels & second U-Net sees the first output & 0.824 to 0.828 (DRIVE) & enlarged crop, damaged hints \\
+Little W-Net~\cite{galdran2022littlewnet} & retinal vessels & second U-Net sees the first output & 0.824 to 0.828 (DRIVE) & enlarged crop, degraded hints \\
 nnU-Net Revisited~\cite{isensee2024revisited} & six 3D data sets & fair benchmark of new networks & most new networks do not beat nnU-Net & nnU-Net is our baseline \\
 \midrule
 \multicolumn{5}{l}{\textbf{Quality without labels}} \\
-EvanySeg~\cite{senbi2024evanyseg} & SAM-type masks, 2D & network predicts the Dice of a mask & choice by prediction 0.852, perfect choice 0.856 (TG3K) & 3D Dice of a whole selection, maximised exactly \\
+EvanySeg~\cite{senbi2024evanyseg} & SAM-type masks, 2D & network predicts the Dice of a mask & choice by prediction 0.852, perfect choice 0.856 (TG3K) & 3D Dice of a whole selection, maximised by a structured solver \\
 \midrule
 \multicolumn{5}{l}{\textbf{Nature-inspired search in segmentation}} \\
-Valsecchi et al.~\cite{valsecchi2014evolutionary} & deformable model, four data sets & genetic algorithm learns the weights & better than grid and random search & exact solvers as rivals; 13 problems \\
+Valsecchi et al.~\cite{valsecchi2014evolutionary} & deformable model, four data sets & genetic algorithm learns the weights & better than grid and random search & structured and exact solvers as rivals; 13 problems \\
 Kartezio~\cite{cortacero2023kartezio} & cell images & evolved programs of image filters & 6 images match a network trained on 89 & random search and annealing as rivals \\
 El-Shorbagy et al.~\cite{elshorbagy2026review} & review, 169 studies & quality of the evidence & no consistent advantage shown & dated rules, intervals, strong rivals \\
 \midrule
 \multicolumn{5}{l}{\textbf{Comparison of optimisers}} \\
 Vermetten et al.~\cite{vermetten2024large} & 294 implementations, 24 test functions & large common benchmark & ranking depends on budget and measure & real segmentation problems \\
 Schneider et al.~\cite{schneider2022hpo} & 30 tuning and 360 test problems & measured features of the landscape & CMA-ES and a model-based method beat random and grid search & discrete problems; check before the run \\
-Molina et al.~\cite{molina2025paradox} & critical review & guidelines for new metaheuristics & ablations, tests, reasons for use & three questions asked before the search \\
+Molina et al.~\cite{molina2025paradox} & critical review & guidelines for new metaheuristics & ablations, tests, reasons for use & three checks before the search \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
-%======================================================================
-\section{Data, Processing and Rules}\label{sec:data}
+\section{Data and evaluation}\label{sec:data}
 
-\subsection{Data set 1: prostate MRI from six hospitals}
-We use 116 T2-weighted prostate MRI scans from six public sources~\cite{liu2020saml,litjens2014promise12,bloch2015nciisbi,lemaitre2015i2cvb}: RUNMC (30 scans), BMC (30), I2CVB (19), UCL (13), BIDMC (12) and HK (12). We call each source a hospital. Table~\ref{tab:data} shows how much they differ: the slice thickness runs from 1.25 to 3.6~mm, and the median prostate volume from 27 to 66~mL. A check of all files found no scan with an empty label, no gap inside a label and no identical files. The task is to outline the whole prostate in 3D at a hospital that gave no training scan. We study it with two systems. They use the same scans in different ways (Table~\ref{tab:setups}), so \emph{their numbers must not be compared with each other}.
+\subsection{Prostate MRI from six hospitals}
+We use 116 T2-weighted prostate MRI scans from six public sources~\cite{liu2020saml,litjens2014promise12,bloch2015nciisbi,lemaitre2015i2cvb}: RUNMC (30 scans), BMC (30), I2CVB (19), UCL (13), BIDMC (12) and HK (12). For simplicity, each source is called a hospital. The sources differ markedly (Table~\ref{tab:data}): the median slice thickness ranges from 1.25 to 3.6~mm and the median prostate volume from 27 to 66~mL. An inspection of all files found no scan with an empty label, no gap within a label and no identical files.
+
+The task is to outline the whole prostate in 3D at a hospital that contributed no training scan. The two systems use the same scans in different ways (Table~\ref{tab:setups}); \emph{their results must therefore not be compared with each other}. For System~1, ten further scans were excluded because an earlier version had been trained on them. System~2 is evaluated in two designs. In the \emph{three-fold} design, a pair of hospitals is hidden and the other four train the networks; the pairs are RUNMC and BIDMC, BMC and HK, and I2CVB and UCL. In the \emph{leave-one-hospital-out} design, one hospital is hidden and five train.
 
 \begin{table}[t]
 \centering
-\caption{The six hospitals, measured on the files. Slices are means per scan; thickness, pixel size and prostate volume are medians. ``Step'' is the slice step of System~2 (Section~\ref{sec:step}).}
+\caption{Characteristics of the six hospitals, measured on the image files. Slices are means per scan; thickness, pixel size and prostate volume are medians. ``Step'' is the slice step of System~2 (Section~\ref{sec:step}).}
 \label{tab:data}
 \footnotesize
 \setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
 Hospital & Scans & Slices & With & Thickn. & Pixel & Volume & Step \\
@@ -167,164 +155,158 @@ UCL & 13 & 24.5 & 13.5 & 3.30 & 0.52 & 42.5 & 1 \\
 BIDMC & 12 & 43.4 & 21.8 & 2.20 & 0.36 & 42.7 & 2 \\
 HK & 12 & 24.0 & 13.2 & 3.60 & 0.52 & 40.0 & 1 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \begin{table}[t]
 \centering
-\caption{How the two systems use the six hospitals.}
+\caption{Use of the six hospitals by the two systems.}
 \label{tab:setups}
 \footnotesize
-\begin{tabular}{p{1.9cm}p{2.7cm}p{2.9cm}}
+\begin{tabular}{p{0.162\textwidth}p{0.230\textwidth}p{0.246\textwidth}}
 \toprule
  & System 1 (Section~\ref{sec:sys1}) & System 2 (Section~\ref{sec:sys2}) \\
 \midrule
 Training & RUNMC only & four or five hospitals \\
 Design choices & 12 scans: BMC, BIDMC, HK (4 each) & all six hospitals, each hidden in turn \\
-Test & 64 scans, once: BMC 24, I2CVB 17, UCL 11, BIDMC 6, HK 6 & Prostate158, 158 exams, once \\
+Test & 64 scans, once: BMC 24, I2CVB 17, UCL 11, BIDMC 6, HK 6 & Prostate158, 158 examinations, once \\
 Pretrained part & MedSAM, MedSAM2 & none \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-For System~1, ten further scans were excluded because an earlier version had trained on them. For System~2 we use two designs. In the \emph{three-fold} design a pair of hospitals is hidden and the other four train the networks; the pairs are RUNMC and BIDMC, BMC and HK, and I2CVB and UCL. In the \emph{one-hospital-out} design one hospital is hidden and five train. 
+\subsection{Independent cohort}
+Prostate158~\cite{adams2022prostate158} comprises 158 examinations, three of which are stored twice (Section~\ref{sec:gen}). It was reserved for a single final test of System~2.
 
-\subsection{Data set 2: Prostate158}
-The independent cohort Prostate158~\cite{adams2022prostate158} has 158 exams, three of them stored twice (Section~\ref{sec:gen}). It was kept for one final test of System~2.
+\subsection{Cell images}
+Three further selection problems (Section~\ref{sec:cells}) use the public training images of the 2018 Data Science Bowl~\cite{caicedo2019dsb}. After the removal of identical files, 664 images remained, and each was cropped to its central $256\times256$ pixels. An image type is defined by its appearance (dark, bright or colour) and its original size. The six largest types were hidden in turn: dark $256\times256$ (334 images), colour $256\times320$ (108), dark $360\times360$ (91), dark $520\times696$ (89), bright $1024\times1024$ (16) and dark $512\times640$ (13).
 
-\subsection{Data set 3: cell images}
-Three further search problems (Section~\ref{sec:cells}) use the public cell images of the 2018 Data Science Bowl~\cite{caicedo2019dsb} (training part). Identical files were removed, which leaves 664 images, and every image was cut to its middle $256\times256$ pixels. An image type is its look (dark, bright or colour) together with its original size. The six largest types were hidden in turn: dark $256\times256$ (334 images), colour $256\times320$ (108), dark $360\times360$ (91), dark $520\times696$ (89), bright $1024\times1024$ (16) and dark $512\times640$ (13).
+\subsection{Preprocessing}
+All label values above zero are treated as prostate, so that every data set poses the same whole-gland task. Intensities are clipped to the 0.5 and 99.5 percentiles of the non-zero voxels of each scan. System~1 then rescales them to 0--255, as MedSAM expects; System~2 subtracts the mean of the scan and divides by its standard deviation. System~2 stores every slice at $384\times384$ pixels, and the networks sample their inputs from this array by a single interpolation that also applies the crop and the random geometry.
 
-\subsection{Data processing}
-\begin{itemize}
-\item \textbf{Labels.} Every label above zero counts as prostate, so all data sets share one task: the whole gland.
-\item \textbf{Intensities.} Both systems clip a scan to the 0.5 and 99.5 percentiles of its pixels above zero. System~1 then scales it to 0--255, which MedSAM expects. System~2 subtracts the mean and divides by the standard deviation of the scan.
-\item \textbf{Size.} System~2 stores every slice at $384\times384$ pixels. The networks read their inputs from this store by one interpolation, which also applies the crop and the random geometry.
-\item \textbf{Weakened copies (System~1).} The proposer is too good on its own hospital. To imitate a new one, each training scan gets a second version in which the proposer's probability $q$ is made worse:
+The proposal network of System~1 is unrealistically accurate at its own training hospital. To imitate a new hospital, each training scan receives a second, \emph{degraded} version, in which the predicted probability $q$ is replaced by
 \begin{equation}
 q'=\min\!\big(1,\;s\cdot\mathrm{erode}_w(q)^{\gamma}\big),
 \label{eq:weaken}
 \end{equation}
-with $s\in[0.2,0.7]$, $\gamma\in[1,2]$ and a window $w$ of 3 to 9 pixels drawn at random, and with up to three end slices removed on each side.
-\item \textbf{Scoring.} Every prediction is brought back to the original pixels and compared there with the original label.
-\end{itemize}
+with $s\in[0.2,0.7]$, $\gamma\in[1,2]$ and an erosion window $w$ of 3 to 9 pixels drawn at random; up to three end slices are also removed on each side. All predictions are mapped back to the original pixel grid and evaluated there against the original label.
 
-\subsection{Measures}
-For prostates we report the 3D Dice per scan in two forms, because published work uses different slice rules. With a predicted mask $M$ and a label $G$, both made of slices $t$,
+\subsection{Evaluation measures}
+Published work follows different slice conventions, so the 3D Dice per scan is reported in two forms. For a predicted mask $M$ and a label $G$, both composed of slices $t$,
 \begin{equation}
 \mathrm{Dice}(S)=\frac{2\sum_{t\in S}|M_t\cap G_t|}{\sum_{t\in S}\big(|M_t|+|G_t|\big)}.
 \label{eq:p1p2}
 \end{equation}
 \begin{itemize}
-\item \textbf{P1} counts only slices that contain prostate in the label, $S=\{t:G_t\neq\emptyset\}$. This is the rule of the best published result~\cite{cheng2025mambasea}. It needs the label and hides errors beyond the ends of the gland.
-\item \textbf{P2} counts every slice of the scan. It is the stricter measure, and our decisions use it unless stated otherwise.
+\item \textbf{P1} includes only slices that contain prostate in the label, $S=\{t:G_t\neq\emptyset\}$. This is the convention of the best published result~\cite{cheng2025mambasea}. It requires the label and conceals errors beyond the ends of the gland.
+\item \textbf{P2} includes every slice of the scan. It is the stricter measure, and our decisions use it unless stated otherwise.
 \end{itemize}
-We also report the 95\% surface distance (HD95, in mm), \emph{false slices} (an outline where the label has none) and \emph{missed slices}. For System~1 ``Dice'' always means all slices, as in P2. Means for System~2 on the six hospitals are \emph{hospital means}: the average of the six hospital averages, so a hospital with 12 scans counts as much as one with 30. Paired differences are means over scans. For cells we use
+We also report the 95th-percentile surface distance (HD95, in mm), \emph{false slices} (an outline where the label has none) and \emph{missed slices}. For System~1, ``Dice'' always refers to all slices, as in P2. Averages of System~2 over the six hospitals are \emph{hospital means}, in which every hospital has the same weight; paired differences are means over scans. Cell segmentation is assessed by
 \begin{equation}
 \mathrm{AP50}=\frac{\text{correct}}{\text{correct}+\text{missed}+\text{false}},
 \label{eq:ap50}
 \end{equation}
-where a cell is correct if it overlaps a true cell by more than half (intersection over union).
+where a cell is correct if its intersection over union (IoU) with a true cell exceeds 0.5.
 
-\subsection{Rules written before the runs}\label{sec:rules}
-Most decisions followed a rule that was written, with its date, in the project's log before the run. This is not a public preregistration; we call such a rule \emph{logged}. Table~\ref{tab:cases} states for each search problem whether its rule was logged. Intervals are 95\% paired bootstrap intervals over scans~\cite{efron1993bootstrap} (97.5\% for the cell problems, where nature-inspired search had two chances to win). Where several tests were made together, paired Wilcoxon tests~\cite{wilcoxon1945} were corrected with Holm's method~\cite{holm1979}. Eight optimisers and the exact solver were also ranked with the Friedman test~\cite{friedman1937} and the Nemenyi critical difference~\cite{demsar2006}.
+\subsection{Pre-specified criteria and statistics}\label{sec:rules}
+Most decisions followed a criterion that was written and dated in the project log before the run. We call such criteria \emph{pre-specified}; they were not registered publicly. Table~\ref{tab:cases} states for each selection problem whether a criterion existed. Intervals are 95\% paired bootstrap confidence intervals over scans~\cite{efron1993bootstrap}; for the cell problems they are 97.5\% intervals, because two nature-inspired methods could succeed. Families of paired Wilcoxon tests~\cite{wilcoxon1945} were corrected by Holm's method~\cite{holm1979}. The eight optimisers and the structured solver were also ranked with the Friedman test~\cite{friedman1937} and the Nemenyi critical difference~\cite{demsar2006}.
 
-\subsection{What had been seen before}\label{sec:seen}
+\subsection{Prior exposure of the data}\label{sec:seen}
+Three forms of prior exposure affect the interpretation of the results.
 \begin{itemize}
-\item MedSAM was pretrained on data that include all six prostate sources. MedSAM2's training list is not public. System~2 uses neither model.
+\item MedSAM was pretrained on data that include all six prostate sources, and the training list of MedSAM2 is not public. System~2 uses neither model.
 \item An earlier pipeline of this project was run once on the 74 scans that include the 64 test scans, and once on Prostate158. No setting of the systems reported here was chosen on those results, but this was not the first look at either set.
-\item For System~2 all six hospitals are development data. A hospital never trained the network that was tested on it, but design ideas came from earlier results on the same hospitals.
+\item All six hospitals are development data for System~2. No network was tested on a hospital that had trained it, but design ideas came from earlier results at the same hospitals.
 \end{itemize}
 
-%======================================================================
-\section{System 1: Choosing Among the Outlines of a Frozen Model}\label{sec:sys1}
+\section{System 1: selection among the outlines of a frozen model}\label{sec:sys1}
+System~1 examines how far selection alone can go (Fig.~\ref{fig:sys1}). A frozen MedSAM~\cite{ma2024medsam} draws many candidate outlines on every slice, and one outline, or none, is selected per slice without a label.
 
-System~1 asks how far selection alone can go (Fig.~\ref{fig:sys1}). A frozen MedSAM~\cite{ma2024medsam} draws many candidate outlines on every slice, and one outline, or none, must be chosen per slice without a label.
-
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[node distance=0.5cm and 0.55cm, >=Stealth,
   box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=1.05cm, text width=2.45cm, fill=white},
   hl/.style={box, draw=blue!70!black, very thick}]
 \node[box] (scan) {3D MRI scan\\(new hospital,\\no label)};
-\node[box, right=of scan] (prop) {nnU-Net proposer,\\fallback window,\\MedSAM2};
+\node[box, right=of scan] (prop) {nnU-Net proposal network,\\fallback window,\\MedSAM2};
 \node[box, right=of prop] (cand) {Candidate boxes\\$\to$ frozen MedSAM\\($\approx$15 per slice)};
 \node[hl, right=of cand] (score) {Label-free estimate\\of the 3D Dice $F$};
-\node[hl, right=of score] (dv) {Exact choice:\\Dinkelbach +\\Viterbi (DV)};
+\node[hl, right=of score] (dv) {Structured solver:\\Dinkelbach +\\Viterbi (DV)};
 \node[box, right=of dv] (out) {3D outline};
 \node[box, below=0.5cm of dv, text width=4.6cm] (nic) {compared with eight optimisers:\\same candidates, score, start and budget};
 \draw[->] (scan) -- (prop); \draw[->] (prop) -- (cand); \draw[->] (cand) -- (score); \draw[->] (score) -- (dv); \draw[->] (dv) -- (out);
 \draw[->, dashed] (nic) -- (dv);
-\end{tikzpicture}
-\caption{System~1. The score estimates the 3D Dice of any selection without a label. The best selection is found exactly (DV) or, in the comparison, by a search method.}
+\end{tikzpicture}}
+\caption{System~1. The score estimates the 3D Dice of any selection without a label. The selection is made by the structured solver (DV) or, in the comparison, by a search method.}
 \label{fig:sys1}
-\end{figure*}
+\end{figure}
 
 \subsection{Candidates}
-A 2D nnU-Net~\cite{isensee2021nnunet} trained on RUNMC proposes where the prostate is. We look at every slice where its probability exceeds 0.1, plus three slices on each side. Boxes come from the proposer at several thresholds and margins, from MedSAM2~\cite{ma2025medsam2} started at three key slices, from neighbouring slices and from a location window learned on RUNMC. MedSAM turns each box into an outline. On the test scans the search window has 36 slices on average, with about 15 candidates on each. If the proposer finds less than a quarter of the smallest RUNMC gland (4.2~mL), the location window replaces it; this happened on three of the 64 test scans.
+A 2D nnU-Net~\cite{isensee2021nnunet} trained on RUNMC proposes the location of the prostate. The search window contains every slice in which its probability exceeds 0.1, and three further slices on each side. Boxes are derived from the proposal at several thresholds and margins, from MedSAM2~\cite{ma2025medsam2} started at three key slices, from neighbouring slices and from a location window learned on RUNMC. MedSAM converts each box into an outline. On the test scans the window comprised 36 slices on average, with about 15 candidates per slice. If the proposal is smaller than a quarter of the smallest RUNMC gland (4.2~mL), the location window replaces it, which occurred in three of the 64 test scans.
 
 \subsection{A label-free estimate of the 3D Dice}
-A selection takes an outline $M_t$, possibly empty, on each of the $L$ slices. Let $G$ be the true prostate and $p_t=|M_t\cap G_t|/|M_t|$ the \emph{precision} of an outline, i.e.\ the share of its pixels that are prostate (for an empty outline we set $p_t|M_t|=0$). The 3D Dice is then exactly
+A selection assigns an outline $M_t$, possibly empty, to each of the $L$ slices. Let $G$ be the true prostate and $p_t=|M_t\cap G_t|/|M_t|$ the \emph{precision} of an outline, that is, the fraction of its pixels that are prostate (for an empty outline, $p_t|M_t|=0$). The 3D Dice is then exactly
 \begin{equation}
 \mathrm{Dice}=\frac{2\sum_t p_t|M_t|}{\sum_t|M_t|+|G|}.
 \label{eq:dice}
 \end{equation}
-Only $p_t$ and $|G|$ need the label. We replace them by predictions:
+Only $p_t$ and $|G|$ require the label. Replacing them by predictions gives
 \begin{equation}
 \Dhat=\frac{2\sum_t \phat_t\,|M_t|}{\sum_t|M_t|+\Ghat}.
 \label{eq:dhat}
 \end{equation}
-An outline drawn past the end of the gland has a predicted precision near zero. It adds to the denominator but not to the numerator, so it lowers the score, as it should.
+An outline beyond the end of the gland has a predicted precision close to zero. It increases the denominator but not the numerator, and therefore lowers the score, as intended.
 
-\paragraph*{Precision} For an outline with label-free signs $x$, the prediction is the mean of five gradient-boosted tree models $h_b$, each trained on a random resample of the training scans:
+\paragraph*{Precision.} For an outline with label-free features $x$, the prediction is the mean of five gradient-boosted tree models $h_b$, each trained on a bootstrap sample of the training scans:
 \begin{equation}
 \phat(x)=\mathrm{clip}_{[0,1]}\Big(\tfrac15\sum_{b=1}^{5}h_b(x)\Big).
 \label{eq:phat}
 \end{equation}
-The 20 signs are:
+The 20 features describe
 \begin{itemize}
-\item \emph{confidence}: MedSAM's stability score and its own predicted overlap;
-\item \emph{shape}: number of pieces, and share of the box that is filled;
-\item \emph{area}, relative to the typical MedSAM2 outline of this scan and to MedSAM2's outline on this slice;
-\item \emph{agreement}: overlap with MedSAM2 (main run and mean of three runs), MedSAM2's presence signal, share of its runs that mark the slice, and best overlap with a candidate on a neighbouring slice;
-\item \emph{position}: where the slice lies along the gland, how far it lies outside it, and the rank of the outline's stability on the slice;
-\item \emph{six ranks within the scan} (of stability, predicted overlap, both MedSAM2 overlaps, neighbour overlap and area). Ranks are less sensitive to the scanner than raw values.
+\item \emph{confidence}: the stability score of MedSAM and its predicted overlap;
+\item \emph{shape}: the number of components and the filled fraction of the box;
+\item \emph{area}, relative to the typical MedSAM2 outline of the scan and to the MedSAM2 outline on the same slice;
+\item \emph{agreement}: the overlap with MedSAM2 (main run and mean of three runs), the presence signal of MedSAM2, the fraction of its runs that mark the slice, and the best overlap with a candidate on a neighbouring slice;
+\item \emph{position}: the location of the slice along the gland, its distance outside the gland, and the rank of the outline's stability on the slice;
+\item \emph{six within-scan ranks} (of stability, predicted overlap, both MedSAM2 overlaps, neighbour overlap and area), which are less sensitive to the scanner than raw values.
 \end{itemize}
-Training uses RUNMC scans and their weakened copies, Eq.~\eqref{eq:weaken}.
+The models are trained on RUNMC scans and their degraded versions, Eq.~\eqref{eq:weaken}.
 
-\paragraph*{Volume} Let $\pi_t$ be MedSAM2's presence signal on slice $t$ and $a_t$ the median area of the three most stable candidates there. Then
+\paragraph*{Volume.} Let $\pi_t$ be the presence signal of MedSAM2 on slice $t$ and $a_t$ the median area of the three most stable candidates on that slice. Then
 \begin{equation}
 \Ghat=g\sum_t\pi_t\,a_t,
 \label{eq:ghat}
 \end{equation}
 where $g=0.981$ is the median ratio of true to raw volume on RUNMC.
 
-The final score adds a small reward for smooth change between slices,
+\paragraph*{Score.} A small reward for smooth change between slices completes the score:
 \begin{equation}
 F=\Dhat+\frac{0.1}{L+1}\sum_{t=0}^{L}k(M_t,M_{t+1}),
 \label{eq:F}
 \end{equation}
-where $k$ is the overlap (IoU) of consecutive outlines, 0.5 if either is empty, and $M_0=M_{L+1}=\emptyset$.
+where $k$ is the IoU of consecutive outlines, set to 0.5 if either is empty, and $M_0=M_{L+1}=\emptyset$.
 
-\subsection{Exact choice (DV)}\label{sec:dv}
-We require the chosen prostate to be one run of slices without gaps. Maximising the ratio in Eq.~\eqref{eq:dhat} looks hard because every slice changes the denominator. Dinkelbach's method~\cite{dinkelbach1967} removes this link. For a fixed number $\lambda$ it maximises
+\subsection{Structured solver (DV)}\label{sec:dv}
+The selected prostate must form one run of slices without gaps. Direct maximisation of the ratio in Eq.~\eqref{eq:dhat} is difficult because every slice changes the denominator. Dinkelbach's method~\cite{dinkelbach1967} removes this coupling: for a fixed number $\lambda$ it maximises
 \begin{equation}
 2\sum_t\phat_t|M_t|-\lambda\Big(\sum_t|M_t|+\Ghat\Big),
 \label{eq:dink}
 \end{equation}
-which is a sum of one term per slice. The Viterbi algorithm~\cite{viterbi1967} solves this exactly. Then $\lambda$ is set to the ratio that was just reached, and both steps repeat until the selection stops changing.
+which is a sum of one term per slice and is solved exactly by the Viterbi algorithm~\cite{viterbi1967}. The value of $\lambda$ is then set to the ratio just obtained, and both steps are repeated until the selection no longer changes. We call the combination DV (Dinkelbach--Viterbi).
 
-With the smoothness reward of Eq.~\eqref{eq:F}, outline $j$ on slice $t$ gets the value
+With the smoothness reward of Eq.~\eqref{eq:F}, outline $j$ on slice $t$ receives the value
 \begin{equation}
 u_t(j)=\frac{(2\phat_{t,j}-\lambda)\,|M_{t,j}|}{D},\qquad D=\sum_t|M_t|+\Ghat ,
 \label{eq:node}
 \end{equation}
-with $D$ from the previous selection. The best value of a path that ends in state $j$ on slice $t$ is
+with $D$ taken from the previous selection. The best value of a path that ends in state $j$ on slice $t$ is
 \begin{equation}
 V_t(j)=u_t(j)+\max_{i}\Big[V_{t-1}(i)+\tfrac{0.1}{L+1}\,k(M_{t-1,i},M_{t,j})\Big].
 \label{eq:viterbi}
 \end{equation}
-Two extra states, ``before the gland'' and ``after the gland'', have value $u=0$. A path may only go from \emph{before} to outlines to \emph{after}, which forbids gaps. Algorithm~\ref{alg:dv} gives the steps.
+Two additional states, ``before the gland'' and ``after the gland'', have value $u=0$. A path may proceed only from \emph{before} to outlines to \emph{after}, which excludes gaps. Algorithm~\ref{alg:dv} lists the steps.
 
 \begin{algorithm}[t]
 \caption{DV: choosing one outline per slice}
@@ -344,17 +326,14 @@ Two extra states, ``before the gland'' and ``after the gland'', have value $u=0$
 \end{algorithmic}
 \end{algorithm}
 
-For $\Dhat$ alone this gives the best gap-free selection. With the smoothness reward the scheme is a fixed-point method without a proof of optimality. In 2,560 test runs of eight optimisers, only simulated annealing ever found a higher $F$, in 0.3\% of its runs. One scan takes about 0.2~s.
+\paragraph*{Optimality.} For $\Dhat$ alone, DV returns the best gap-free selection. With the smoothness reward it is a fixed-point scheme without a proof of optimality, and we therefore call it a \emph{structured}, not an exact, solver of $F$. Empirically it is close to the optimum: in 2,560 test runs of eight optimisers, only simulated annealing ever found a higher $F$, in 0.3\% of its runs. One scan takes about 0.2~s. Both component algorithms are classical; the new element is the form of the score, which makes them applicable.
 
-Both algorithms are classical. The new part is the form of the score, which makes them applicable.
+\section{System 2: a two-stage network for unseen hospitals}\label{sec:sys2}
+System~2 (\sysB, Fig.~\ref{fig:sys2}) examines how far training and design can go. It uses no foundation model and no search at test time.
 
-%======================================================================
-\section{System 2: A Two-Stage Network for Unseen Hospitals}\label{sec:sys2}
-
-System~2 (\sysB, Fig.~\ref{fig:sys2}) asks how far training and design can go. It uses no foundation model and no search at test time. Linked U-Nets have been used before~\cite{chen2018bridged,galdran2022littlewnet}; we do not claim the two-stage idea, but we measure what each part gives (Section~\ref{sec:parts}).
-
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[node distance=0.45cm and 0.6cm, >=Stealth,
   box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=1.05cm, text width=2.5cm, fill=white},
   hl/.style={box, draw=blue!70!black, very thick}]
@@ -367,74 +346,54 @@ System~2 (\sysB, Fig.~\ref{fig:sys2}) asks how far training and design can go. I
 \node[box, right=of avg] (dec) {Dice-optimal\\threshold, largest\\3D piece};
 \draw[->] (scan) -- (u1); \draw[->] (u1) -- (crop); \draw[->] (crop) |- (u2); \draw[->] (crop) |- (u3);
 \draw[->] (u2) -| (avg); \draw[->] (u3) -| (avg); \draw[->] (avg) -- (dec);
-\end{tikzpicture}
+\end{tikzpicture}}
 \caption{System~2. U1 finds the prostate on the whole slice. U2 and U3 draw it again on an enlarged crop.}
 \label{fig:sys2}
-\end{figure*}
+\end{figure}
 
 \subsection{Networks}
-All three networks are U-Nets~\cite{ronneberger2015unet}. A block has two convolutions with instance normalisation and a shortcut; strided convolutions shrink the maps and linear interpolation enlarges them.
+The three networks are U-Nets~\cite{ronneberger2015unet}. Each block has two convolutions with instance normalisation and a residual connection; strided convolutions reduce the resolution and linear interpolation restores it.
 \begin{itemize}
-\item \textbf{U1} sees five neighbouring slices of $256\times256$ pixels covering the whole slice, and outlines the middle one. It has six levels with 32 to 320 channels and 10.8 million weights.
-\item \textbf{U2} has the same design but sees an enlarged crop around U1's outline, and U1's mask as an extra input (the \emph{hint}).
-\item \textbf{U3} is a 3D network that sees 16 slices of the same crop at $160\times160$ pixels, and the hint. Its first two levels work only inside the slice, because MRI slices are thick. It has five levels and 16.4 million weights.
+\item \textbf{U1} receives five neighbouring slices of $256\times256$ pixels that cover the whole field of view, and outlines the central one. It has six levels with 32 to 320 channels and 10.8 million parameters.
+\item \textbf{U2} has the same design but receives an enlarged crop around the outline of U1, together with the mask of U1 as an additional input (the \emph{hint}).
+\item \textbf{U3} is a 3D network that receives 16 slices of the same crop at $160\times160$ pixels, and the hint. Its first two levels operate only within the slice because MRI slices are thick. It has five levels and 16.4 million parameters.
 \end{itemize}
-The crop is one square per scan: the longer side of the box around U1's largest 3D piece, times 1.5. If U1 finds nothing, the whole slice is used. The output is the average of the probabilities, $q=\tfrac12(q_{\mathrm{U2}}+q_{\mathrm{U3}})$.
+The crop is one square per scan, whose side is 1.5 times the longer side of the bounding box of the largest 3D component of U1. If U1 finds nothing, the whole slice is used. The output is the mean of the two probabilities, $q=\tfrac12(q_{\mathrm{U2}}+q_{\mathrm{U3}})$.
 
 \subsection{Slice step}\label{sec:step}
-A network that counts slices sees a different length of body at each hospital. Sixteen slices cover 48--58~mm at four hospitals, but 35~mm at BIDMC (2.2~mm slices) and 20~mm at I2CVB (1.25~mm slices). We therefore read a scan of slice thickness $d$ with the step
+A network that indexes slices by number covers a different physical extent at each hospital. Sixteen slices span 48--58~mm at four hospitals, but 35~mm at BIDMC (2.2~mm slices) and 20~mm at I2CVB (1.25~mm slices). A scan of slice thickness $d$ is therefore sampled with the step
 \begin{equation}
 \mathrm{step}=\max\!\big(1,\;\mathrm{round}(3.5\,\mathrm{mm}/d)\big),
 \label{eq:step}
 \end{equation}
-which is 3 for I2CVB, 2 for BIDMC and 1 elsewhere. Neighbours are then 3--4.4~mm apart at every hospital. At test time every slice is still predicted.
+which equals 3 for I2CVB, 2 for BIDMC and 1 elsewhere. Neighbouring inputs are then 3--4.4~mm apart at every hospital. Every slice is still predicted at test time.
 
 \subsection{Training}
 \begin{itemize}
-\item \textbf{Equal hospitals.} Each sample first draws a hospital, then a scan, then a slice. Half of the time the slice must contain prostate.
-\item \textbf{Damaged hints.} In training, the hint is made from the label and then damaged: taken from up to two slices away, resized by a factor $e^{z}$ with $z\in[-0.25,0.25]$, moved by up to 12\% of the crop's half-width, and removed in 20\% of the samples. At test time U1's mask is wrong in similar ways.
-\item \textbf{Loss.} With the label $y_i\in\{0,1\}$ and the predicted probability $q_i$ of pixel $i$,
+\item \textbf{Balanced sampling.} Each sample first draws a hospital, then a scan and then a slice. In half of the cases the slice must contain prostate.
+\item \textbf{Degraded hints.} During training the hint is derived from the label and then degraded: it is taken from up to two slices away, resized by a factor $e^{z}$ with $z\in[-0.25,0.25]$, shifted by up to 12\% of the half-width of the crop, and removed in 20\% of the samples. These changes imitate the errors of U1 at test time.
+\item \textbf{Loss.} For the label $y_i\in\{0,1\}$ and the predicted probability $q_i$ of pixel $i$,
 \begin{equation}
 \mathcal{L}=\frac{\sum_i w_i\,\mathrm{CE}(q_i,y_i)}{\sum_i w_i}+1-\frac{2\sum_i q_iy_i+1}{\sum_i q_i+\sum_i y_i+1},
 \label{eq:loss}
 \end{equation}
-where CE is the cross-entropy, and $w_i=3$ for pixels within three pixels of the edge of the label and 1 elsewhere.
-\item \textbf{Image changes.} Random zoom, rotation, shift, mirror, contrast, bias field, blur, brightness and noise. In the final system, half of the samples instead get a random chain of one to five stronger MRI changes (Section~\ref{sec:shiftcolony}).
-\item \textbf{Averaged weights.} The network that we test is a running average of the weights $\theta_n$ over the steps $n$:
+where CE is the cross-entropy, and $w_i=3$ for pixels within three pixels of the label boundary and 1 elsewhere.
+\item \textbf{Augmentation.} Random zoom, rotation, shift, mirroring, contrast, bias field, blur, brightness and noise. In the final system, half of the samples instead receive a random chain of one to five stronger MRI changes (Section~\ref{sec:shiftcolony}).
+\item \textbf{Weight averaging.} The tested network is an exponential moving average of the weights $\theta_n$ over the steps $n$:
 \begin{equation}
 \bar\theta_n=d_n\bar\theta_{n-1}+(1-d_n)\theta_n,\quad d_n=\min\!\Big(0.999,\tfrac{n+1}{n+10}\Big).
 \label{eq:ema}
 \end{equation}
 \end{itemize}
-The training length is fixed in advance: nothing is stopped or chosen on a hidden hospital. Algorithm~\ref{alg:train} shows one training run, and Table~\ref{tab:hp2} lists all settings.
-
-\begin{algorithm}[t]
-\caption{Training U2 or U3 with some hospitals hidden}
-\label{alg:train}
-\footnotesize
-\begin{algorithmic}[1]
-\Require hospitals $H$ that may train; fixed number of steps $N$
-\For{$n=1,\dots,N$}
-  \For{each sample of the batch}
-    \State draw a hospital from $H$, one of its scans, and a slice
-    \State take the neighbouring slices with the step of Eq.~\eqref{eq:step}
-    \State crop around the label's box, with random zoom, turn and shift
-    \State apply normal image changes \textbf{or} a random MRI chain (1:1)
-    \State make the hint from the label and damage it
-  \EndFor
-  \State one AdamW step on $\mathcal{L}$; update $\bar\theta$ \Comment{Eqs.~\eqref{eq:loss}, \eqref{eq:ema}}
-\EndFor
-\State \Return $\bar\theta_N$
-\end{algorithmic}
-\end{algorithm}
+The training length was fixed in advance; no run was stopped early and no checkpoint was selected on a hidden hospital. The training procedure is given as Algorithm~\ref{alg:train} in Appendix~\ref{app:settings}, and all settings in Table~\ref{tab:hp2}.
 
 \subsection{Output}
-Given pixel probabilities $q_i$, the output is the mask $m$ that maximises
+Given the pixel probabilities $q_i$, the output is the mask $m$ that maximises
 \begin{equation}
 \frac{2\sum_i q_im_i}{\sum_i m_i+\sum_i q_i}.
 \label{eq:decoder}
 \end{equation}
-This is the same ratio as in Eq.~\eqref{eq:dhat}, now over pixels. Dinkelbach's method solves it, and the answer is a threshold that adapts to the scan: $m_i=1$ where $q_i>\lambda/2$, and $\lambda$ is the ratio reached by $m$. Such rules have been studied before~\cite{dai2023rankseg}. The largest 3D piece is kept. This output was fixed before the first run. Algorithm~\ref{alg:test} shows the whole test procedure.
+This ratio has the form of Eq.~\eqref{eq:dhat}, now over pixels. Dinkelbach's method leads to a threshold that adapts to the scan: $m_i=1$ where $q_i>\lambda/2$, with $\lambda$ the ratio attained by $m$. Such rules have been studied before~\cite{dai2023rankseg}. The largest 3D component is retained. Algorithm~\ref{alg:test} summarises inference.
 
 \begin{algorithm}[t]
 \caption{System~2 on a new scan}
@@ -455,40 +414,36 @@ This is the same ratio as in Eq.~\eqref{eq:dhat}, now over pixels. Dinkelbach's 
 \end{algorithmic}
 \end{algorithm}
 
-%======================================================================
-\section{The Search Methods}\label{sec:search}
+\section{Search methods}\label{sec:search}
+Nature-inspired search was applied to the selection problems of the two systems and to three problems outside the prostate. This section describes the main comparisons; Table~\ref{tab:cases} lists all 13 problems.
 
-We tried nature-inspired search in every place of the two systems where something has to be chosen, and then on three problems outside the prostate. This section describes the main comparisons. Table~\ref{tab:cases} lists all 13 problems.
+We count ant colonies, genetic and evolutionary methods, particle swarms, differential evolution, the covariance matrix adaptation evolution strategy (CMA-ES) and gaining-sharing knowledge (GSK)~\cite{mohamed2020gsk} as \emph{nature-inspired computation} (NIC). Simulated annealing is derived from physics, and some authors include it. We treat it as a \emph{rival}. The criteria of the cell problems did so before their runs, whereas the criterion of the System~1 test had grouped it with the nature-inspired methods. The change affects our wording, not the outcome of any pre-specified test.
 
-\emph{What counts as nature-inspired.} We count ant colonies, genetic and evolutionary methods, particle swarms, differential evolution, CMA-ES and gaining-sharing knowledge (GSK)~\cite{mohamed2020gsk}. Simulated annealing takes its idea from physics, and some authors count it as nature-inspired. We count it as a \emph{rival}. The logs of the cell problems did so before their runs; the log of the System~1 test had grouped it with the nature-inspired methods. The change affects our wording, not the outcome of any logged test.
+\subsection{Selecting outlines in System~1}\label{sec:search1}
+Eight optimisers address the selection problem of Section~\ref{sec:sys1}: the MAX--MIN ant system (ACO)~\cite{stutzle2000mmas}, the ant colony system (ACS)~\cite{dorigo1997acs}, a genetic algorithm (GA)~\cite{goldberg1989ga}, particle swarm optimisation (PSO)~\cite{kennedy1995pso}, differential evolution (DE)~\cite{storn1997de}, CMA-ES~\cite{hansen2001cmaes}, simulated annealing~\cite{kirkpatrick1983sa} and random search~\cite{bergstra2012random}. All share the candidates, the score $F$, the greedy starting point and a limit of 1,000 evaluations, and were run with five seeds. PSO, DE and CMA-ES operate on real numbers that are rounded to a candidate. The optimisers may select outlines with gaps, which DV may not; their search space is therefore larger.
 
-\subsection{Choosing outlines in System~1}\label{sec:search1}
-Eight optimisers solve the selection problem of Section~\ref{sec:sys1}: MAX--MIN ant system (ACO)~\cite{stutzle2000mmas}, ant colony system (ACS)~\cite{dorigo1997acs}, a genetic algorithm (GA)~\cite{goldberg1989ga}, particle swarm (PSO)~\cite{kennedy1995pso}, differential evolution (DE)~\cite{storn1997de}, CMA-ES~\cite{hansen2001cmaes}, simulated annealing (SA)~\cite{kirkpatrick1983sa} and random search~\cite{bergstra2012random}. All use the same candidates, score $F$ and greedy start, and may use up to 1,000 evaluations, with five seeds. PSO, DE and CMA-ES work on real numbers that are rounded to a candidate. The optimisers may choose selections with gaps, which DV may not, so their search space is larger.
-
-\paragraph*{The ant colony} An ant walks through the slices and picks one outline, or none, on each. From outline $i$ on slice $t-1$ it goes to outline $j$ on slice $t$ with probability
+\paragraph*{Ant colony.} An ant traverses the slices and selects one outline, or none, on each. It moves from outline $i$ on slice $t-1$ to outline $j$ on slice $t$ with probability
 \begin{equation}
 P_t(j\,|\,i)\propto\tau_t(i,j)\;\big[k(M_{t-1,i},M_{t,j})+0.05\big]\;\eta_t(j)^{\beta}.
 \label{eq:aco}
 \end{equation}
-The heuristic $\eta_t(j)$ is the predicted precision $\phat_{t,j}$, and for ``none'' it is one minus MedSAM2's presence signal (at least 0.02). The pheromone follows the MAX--MIN rule~\cite{stutzle2000mmas}: all of it evaporates, one path $s^{*}$ is reinforced, and the values are clipped,
+The heuristic $\eta_t(j)$ is the predicted precision $\phat_{t,j}$; for ``none'' it is one minus the presence signal of MedSAM2 (at least 0.02). The pheromone follows the MAX--MIN rule~\cite{stutzle2000mmas}: it evaporates, one path $s^{*}$ is reinforced, and the values are bounded,
 \begin{equation}
 \tau\leftarrow\mathrm{clip}_{[\tau_{\min},\tau_{\max}]}\big((1-\rho)\tau+F(s^{*})\,[\text{step in }s^{*}]\big),\quad \tau_{\max}=\frac{F_{\mathrm{best}}}{\rho}.
 \label{eq:mmas}
 \end{equation}
-Here $s^{*}$ is the best path of the round in the first ten rounds and the best path so far afterwards, and $\tau_{\min}$ follows from the usual convergence probability of 0.05. ACS uses the same heuristic, but takes the best step directly with probability $q_0$ and also lowers the pheromone of every step that an ant uses~\cite{dorigo1997acs}.
+Here $s^{*}$ is the best path of the iteration during the first ten iterations and the best path so far thereafter, and $\tau_{\min}$ follows from the usual convergence probability of 0.05. ACS uses the same heuristic, but takes the best step directly with probability $q_0$ and lowers the pheromone of every step that an ant uses~\cite{dorigo1997acs}.
 
-\paragraph*{A difference in the budget} We noticed while preparing this paper that our MAX--MIN code stops after ten rounds without improvement. In 54\% of its test runs it therefore used fewer than 1,000 evaluations (706 on average). All other optimisers used all 1,000. We did not repeat the test. The ACO result may be a little too low for this reason; ACS, the other ant colony, used the full budget and is also below DV.
+\paragraph*{Deviation in the budget.} During the preparation of this manuscript we found that our MAX--MIN implementation stops after ten iterations without improvement. In 54\% of its test runs it therefore used fewer than 1,000 evaluations (706 on average), whereas all other optimisers used the full budget. The test was not repeated. The ACO result may be slightly underestimated; ACS, the other ant colony, used the full budget and also remained below DV.
 
-\paragraph*{Moving the boxes} An earlier version also moved the chosen boxes with a continuous ant colony (ACO$_\mathbb{R}$)~\cite{socha2008acor} and ran MedSAM on the moved boxes. This creates outlines that are not in the candidate list. It lowered the Dice in development (Section~\ref{sec:parts}), so the main comparison does not use it.
+\paragraph*{Box refinement and prompts.} An earlier version also moved the selected boxes with a continuous ant colony (ACO$_\mathbb{R}$)~\cite{socha2008acor} and applied MedSAM to the moved boxes. This lowered the Dice in development (Section~\ref{sec:parts}) and is not part of the main comparison. In a second comparison, a search method selects one to five prompts for MedSAM2 from 21 options, with 30 MedSAM2 runs per scan. Each prompt set adds outlines to the candidates, and DV solves the enlarged problem.
 
-\paragraph*{Choosing prompts} In a second comparison a search method chooses one to five prompts for MedSAM2 from 21 options, with 30 MedSAM2 runs per scan. Each prompt set adds outlines to the candidates, and DV solves the enlarged problem.
+\subsection{ShiftColony: selecting image changes for training}\label{sec:shiftcolony}
+Random image changes during training are a standard defence against a new scanner. We ask whether a search can find better ones. A \emph{chain} is an ordered list of one to five MRI changes out of ten (bias field, contrast curve, noise, blur, thicker slices, low resolution, ghosting, frequency style, bright coil, cropped field of view), each at three strengths.
 
-\subsection{ShiftColony: choosing training changes for System~2}\label{sec:shiftcolony}
-Random image changes in training are a standard defence against a new scanner. Can a search find better ones? A \emph{chain} is an ordered list of one to five MRI changes out of ten (bias field, contrast curve, noise, blur, thicker slices, low resolution, ghosting, frequency style, bright coil, cut field of view), each at three strengths.
+\paragraph*{Value of a chain.} A useful chain should be difficult but solvable. Small \emph{specialist} networks are trained on pairs of hospitals and tested on altered scans from another pair. The value of a chain is its \emph{solvable regret}: the mean error of the specialists minus the error of the best one. A chain that destroys the image causes all specialists to fail and receives no value.
 
-\paragraph*{What a chain is worth} A useful chain should be hard but solvable. We train small \emph{specialist} networks on pairs of hospitals and test them on changed scans from another pair. The value of a chain is its \emph{solvable regret}: the mean error of the specialists minus the error of the best one. A chain that destroys the image makes all of them fail, and gets no value.
-
-The error splits exactly into three parts, because every wrong pixel lies on an extra slice, on a missed slice, or on a slice where both outlines exist (the boundary):
+The error separates exactly into three parts, because every wrong pixel lies on an extra slice, on a missed slice, or on a slice on which both outlines exist (the boundary):
 \begin{equation}
 1-\mathrm{Dice}=\sum_{c=1}^{3}e_c,\qquad e_c=\frac{\#\{\text{wrong pixels of type }c\}}{|M|+|G|}.
 \label{eq:split}
@@ -500,7 +455,7 @@ R_c=\operatorname*{mean}_{n}\Big[\operatorname*{mean}_{m}e_c(n,m)-e_c(n,m^{*}_n)
 \end{equation}
 and $R_1+R_2+R_3$ is the total regret.
 
-\paragraph*{The colony} ShiftColony has one ant colony per failure type, and we change three equations of the ant system. Let $\tau_c(i,j)$ be the pheromone of colony $c$ for using change $j$ after change $i$, and $\eta(j)$ a fixed preference for mild changes.
+\paragraph*{Colony.} ShiftColony assigns one ant colony to each failure type and modifies the ant system in three respects. Let $\tau_c(i,j)$ be the pheromone of colony $c$ for applying change $j$ after change $i$, and $\eta(j)$ a fixed preference for mild changes.
 \begin{enumerate}
 \item \emph{Repulsion.} An ant avoids steps that other colonies already use:
 \begin{equation}
@@ -512,10 +467,10 @@ P_c(j\,|\,i)\propto\frac{\tau_c(i,j)\,\eta(j)}{1+\sum_{c'\neq c}\tau_{c'}(i,j)}.
 \tau_c\leftarrow\mathrm{clip}_{[0.01,\,1]}\big((1-\rho)\,\tau_c+\rho\,\Delta_c\big),
 \label{eq:deposit}
 \end{equation}
-where $\Delta_c$ shares one unit of pheromone between the colony's three best chains of the iteration and its best chain so far, in proportion to $\max(R_c-\mathrm{SE},0)$. SE is the standard error of $R_c$ over scans, so uncertain gains count less.
-\item \emph{Partial reset.} After the first round the specialists are trained on the chains found so far. If a share $\delta$ of these chains is no longer hard, the pheromone is moved back by that share: $\tau_c\leftarrow(1-\delta)\tau_c+\delta$.
+where $\Delta_c$ distributes one unit of pheromone among the three best chains of the iteration and the best chain so far, in proportion to $\max(R_c-\mathrm{SE},0)$. SE is the standard error of $R_c$ over scans, so that uncertain gains receive less weight.
+\item \emph{Partial reset.} After the first round the specialists are trained on the chains found so far. If a fraction $\delta$ of these chains is no longer difficult, the pheromone is reset by that fraction: $\tau_c\leftarrow(1-\delta)\tau_c+\delta$.
 \end{enumerate}
-Half of the ants build a chain from pheromone; the others change one step of their colony's best chain. Algorithm~\ref{alg:shift} shows the whole search.
+Half of the ants construct a chain from pheromone; the others change one step of the best chain of their colony (Algorithm~\ref{alg:shift}).
 
 \begin{algorithm}[t]
 \caption{ShiftColony}
@@ -541,219 +496,90 @@ Half of the ants build a chain from pheromone; the others change one step of the
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph*{Comparison} Six arms fine-tune U2 and U3 from the same start, on three folds and two seeds: no chains; fresh random chains; a tree-structured Bayesian search (TPE)~\cite{bergstra2011tpe}; a GA; one standard MAX--MIN colony; and ShiftColony. Every search tests 360 chains. TPE and the GA maximise the total regret minus its standard error; the standard colony maximises the plain damage (mean error), with no types, repulsion or reset. Logged rule: ShiftColony must beat random chains by at least 0.01 in P2, with an interval above zero, in at least four of six hospitals.
+\paragraph*{Comparison.} Six arms fine-tune U2 and U3 from the same starting point, on three folds and with two seeds: no chains; random chains; a tree-structured Bayesian search (TPE)~\cite{bergstra2011tpe}; a GA; one standard MAX--MIN colony; and ShiftColony. Every search tests 360 chains. TPE and the GA maximise the total regret minus its standard error; the standard colony maximises the mean error, without failure types, repulsion or reset. The pre-specified criterion required ShiftColony to exceed random chains by at least 0.01 in P2, with an interval above zero, at four or more of the six hospitals.
 
 \subsection{Combining the networks of System~2}\label{sec:fusion}
-Instead of a plain average, eight numbers can control the mixture: the weights of U1, U2 and U3, a slope and a shift, smoothing along the scan, a volume factor and a limit for end slices. GSK, DE and random search tune them on the other five hospitals with 900 evaluations each. Before this we measured the room: how much a perfect setting per scan would gain, and whether GSK or DE beats random search at all.
+Instead of a plain average, eight numbers can control the combination: the weights of U1, U2 and U3, a slope and an offset, smoothing along the scan, a volume factor and a limit for end slices. GSK, DE and random search tune them on the other five hospitals with 900 evaluations each. Beforehand we measured the headroom, that is, the gain of a perfect setting per scan, and whether GSK or DE outperforms random search at all.
 
-GSK moves a solution $x$ towards better ones and away from worse ones. With $x_b$ and $x_w$ a better and a worse solution and $x_r$ a further one,
+GSK moves a solution $x$ towards better solutions and away from worse ones. With $x_b$ and $x_w$ a better and a worse solution and $x_r$ a further one,
 \begin{equation}
 x'=x+0.5\big[(x_b-x_w)+\sigma\,(x_r-x)\big],
 \label{eq:gsk}
 \end{equation}
-where $\sigma=1$ if $x_r$ is better than $x$ and $-1$ otherwise. Early in the search $x_b$ and $x_w$ are neighbours of $x$ in rank; later they come from the best and the worst tenth. We change one rule, in GSK and in DE. The standard methods accept $x'$ if its mean score is higher. We accept it only if the gain over the scans is larger than its standard error,
+where $\sigma=1$ if $x_r$ is better than $x$ and $-1$ otherwise. Early in the search $x_b$ and $x_w$ are neighbours of $x$ in rank; later they are taken from the best and the worst tenth. We modify the acceptance rule of both GSK and DE. The standard methods accept $x'$ if its mean score is higher; we require the gain over the scans to exceed its standard error,
 \begin{equation}
 \operatorname*{mean}_{n}\Delta_n>\mathrm{SE}(\Delta_n),\qquad \Delta_n=f_n(x')-f_n(x),
 \label{eq:accept}
 \end{equation}
-with $f_n$ the Dice of scan $n$. This should keep the search from following gains that come from one or two scans.
+where $f_n$ is the Dice of scan $n$. The intention is to avoid gains that originate in one or two scans.
 
-In a related test, a small network with 162 weights scores 20 candidate masks per slice from 17 label-free signs, and an exact decoder picks the masks. GSK, DE and CMA-ES train it on the final Dice, against random search, squared error, smoothed gradients and boosted trees.
+In a related experiment, a small network with 162 weights scores 20 candidate masks per slice from 17 label-free features, and a dynamic program selects the masks. GSK, DE and CMA-ES train it on the final Dice, in comparison with random search, squared error, smoothed gradients and boosted trees.
 
 \subsection{Three problems outside the prostate}\label{sec:cells}
-For these problems we logged a \emph{prediction} before each run, and decided beforehand that no further problem would be added, whatever the results.
+For these problems a \emph{prediction} was recorded before each run, and it was decided in advance that no further problem would be added.
 \begin{itemize}
-\item \textbf{N1, choosing touching cells.} Up to 600 overlapping candidate cells per image; choose a set without overlap. The rival is an exact integer program. \emph{Prediction: the exact solver wins or ties.}
-\item \textbf{N2, building a filter program.} A program of up to 30 steps from 27 simple image filters, written as in Cartesian genetic programming~\cite{miller2000cgp}, is built from ten training images. Evolution keeps one parent and tries five changed copies; a GA is the second nature-inspired method. The rivals are random search (two versions) and annealing, with 10,000 evaluations each. \emph{Prediction: evolution beats random search.}
-\item \textbf{N3, shrinking a network.} Choose which channels of a small U-Net stay so that it costs 25\% of the original, then fine-tune. The rivals include one random choice, which is known to be strong~\cite{li2022random}, and a standard first-order rule~\cite{molchanov2017pruning}. \emph{Prediction: nature-inspired search does not win.}
+\item \textbf{N1, selecting touching cells.} A set without overlap is selected from up to 600 overlapping candidate cells per image. The rival is an exact integer program. \emph{Prediction: the exact solver wins or ties.}
+\item \textbf{N2, constructing a filter program.} A program of up to 30 steps from 27 simple image filters, represented as in Cartesian genetic programming~\cite{miller2000cgp}, is built from ten training images. Evolution keeps one parent and tests five modified copies (Algorithm~\ref{alg:evo} in Appendix~\ref{app:settings}); a GA is the second nature-inspired method. The rivals are random search (two versions) and annealing, with 10,000 evaluations each. \emph{Prediction: evolution outperforms random search.}
+\item \textbf{N3, compressing a network.} The channels of a small U-Net that remain are selected such that its cost falls to 25\%, followed by fine-tuning. The rivals include a single random choice, which is known to be strong~\cite{li2022random}, and a standard first-order rule~\cite{molchanov2017pruning}. \emph{Prediction: nature-inspired search does not win.}
 \end{itemize}
-In N2 and N3 the method that represents each side was chosen on 20 other images, never on the hidden image type. Algorithm~\ref{alg:evo} shows the evolution of N2. A child that is as good as its parent replaces it, so the program can drift over equal solutions.
+In N2 and N3 the method that represents each side was chosen on 20 other images, never on the hidden image type.
 
-\begin{algorithm}[t]
-\caption{Evolution of a filter program (N2)}
-\label{alg:evo}
-\footnotesize
-\begin{algorithmic}[1]
-\Require ten training images; score $f=0.8\,\mathrm{AP50}+0.2\,\mathrm{IoU}$ of the cell pixels
-\State parent $\gets$ random program of 30 steps
-\While{fewer than 10,000 programs tested}
-  \State make five children: change random numbers of the parent until a step that matters has changed
-  \State $b\gets$ best child
-  \If{$f(b)\ge f(\text{parent})$} parent $\gets b$ \EndIf
-\EndWhile
-\State \Return best program seen
-\end{algorithmic}
-\end{algorithm}
+\subsection{Modifications and their measured effect}\label{sec:changes}
+Table~\ref{tab:changes} lists our modifications to standard methods together with the effect of each. Most modifications of nature-inspired algorithms had no demonstrable benefit. Multiple colonies that repel each other and pheromone resets are known concepts in the ant colony literature; the specific elements here are the assignment of one colony to each failure type and the regret that drives them.
 
-\subsection{What we changed, and what it gave}\label{sec:changes}
-Table~\ref{tab:changes} collects every modification that we made to a standard method. We list them because a modification is only worth reporting together with its measured effect. Most of our changes to nature-inspired algorithms gave nothing that we could show. Ideas such as several colonies that avoid each other, or a pheromone reset, are also known in the ant-colony literature; what is specific here is their use for one failure type each and the regret that drives them.
-
-\begin{table*}[t]
+\begin{table}[t]
 \centering
-\caption{Our modifications and their measured effect. NIC = nature-inspired. Intervals are 95\%.}
+\caption{Modifications to standard methods and their measured effect. NIC = nature-inspired. Intervals are 95\%.}
 \label{tab:changes}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{p{3.0cm}p{4.2cm}p{5.6cm}p{4.0cm}}
+\begin{tabular}{p{0.162\textwidth}p{0.227\textwidth}p{0.303\textwidth}p{0.216\textwidth}}
 \toprule
 Where & Standard method & Our change & Measured effect (Dice) \\
 \midrule
 \multicolumn{4}{l}{\textbf{Changes to nature-inspired algorithms}} \\
 ACO, System~1 & heuristic fixed by the problem & predicted precision and slice overlap as heuristic, Eq.~\eqref{eq:aco} & $+0.043$ against a flat heuristic (development) \\
 ACO, System~1 & choice from a fixed list & boxes also moved by ACO$_\mathbb{R}$ & $-0.019$ (development) \\
-Prompt colony & score of one prompt set & every set is completed by the exact solver DV & equal to random prompts \\
-ShiftColony & one colony & one colony per failure type; repulsion, Eq.~\eqref{eq:repel} & \multirow{3}{4.0cm}{together $+0.0002$ $[-0.0008,+0.0012]$ against random chains; not tested one by one} \\
+Prompt colony & score of one prompt set & every set is completed by the structured solver DV & equal to random prompts \\
+ShiftColony & one colony & one colony per failure type; repulsion, Eq.~\eqref{eq:repel} & \multirow{3}{0.216\textwidth}{together $+0.0002$ $[-0.0008,+0.0012]$ against random chains; not tested one by one} \\
 ShiftColony & deposit by solution quality & deposit by regret minus its standard error, Eq.~\eqref{eq:deposit} & \\
 ShiftColony & no reset, or a full one & reset by the share of chains that became easy & \\
 GSK and DE & accept a higher mean & accept only a gain above its standard error, Eq.~\eqref{eq:accept} & tuned mixture $-0.0125$ against no tuning \\
 \midrule
 \multicolumn{4}{l}{\textbf{Changes to the score (System~1)}} \\
-Target of the search & hand-made sum of terms & estimate of the 3D Dice as a ratio, Eq.~\eqref{eq:dhat}, which allows an exact solver & see Table~\ref{tab:sys1} \\
-Precision model & raw signs & six ranks within the scan added & $+0.014$ $[+0.001,+0.036]$ (development) \\
+Target of the search & hand-crafted sum of terms & estimate of the 3D Dice as a ratio, Eq.~\eqref{eq:dhat}, which permits a structured solver & see Table~\ref{tab:sys1} \\
+Precision model & raw features & six ranks within the scan added & $+0.014$ $[+0.001,+0.036]$ (development) \\
 \midrule
 \multicolumn{4}{l}{\textbf{Changes to the two-stage network (System~2)}} \\
-Hint for stage two & exact mask in training & damaged mask in training & $+0.043$ $[+0.033,+0.056]$ \\
+Hint for stage two & exact mask in training & degraded mask in training & $+0.043$ $[+0.033,+0.056]$ \\
 Reading the slices & neighbours by number & neighbours by distance in mm, Eq.~\eqref{eq:step} & P1 $+0.039$ $[+0.023,+0.057]$ on two hospitals \\
 Loss & all pixels equal & pixels at the edge count three times & $+0.003$ $[+0.001,+0.005]$ \\
 Output & fixed threshold 0.5 & threshold that maximises the expected Dice & $+0.001$ $[-0.001,+0.003]$ \\
 Image changes & normal changes only & half of the samples get random MRI chains & $+0.0025$ $[+0.0005,+0.0048]$ \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
-%======================================================================
-\section{Experimental Setup}\label{sec:setup}
+\section{Experimental setup}\label{sec:setup}
 
 \subsection{Baselines}\label{sec:baselines}
 \begin{itemize}
-\item \textbf{nnU-Net}~\cite{isensee2021nnunet} (version 2.8.1, 2D) configures itself to the data and is the standard to beat. We use its strong augmentation trainer (DA5) for 100 epochs, trained on all training scans, and its final weights. In System~1 it is also the proposer.
-\item \textbf{MedSAM with the proposer's box}~\cite{ma2024medsam}: the simplest automatic use of the foundation model.
-\item \textbf{MedSAM2}~\cite{ma2025medsam2} started from the proposer's box on the middle slice of the gland, and a stronger version with three key slices and a majority vote.
-\item \textbf{No search}: on each slice the outline with the highest predicted precision.
-\item \textbf{For every search problem}: random search with the same budget, and an exact solver where one exists.
+\item \textbf{nnU-Net}~\cite{isensee2021nnunet} (version 2.8.1, 2D configuration) adapts itself to the data and serves as the main baseline. We use its trainer with strong augmentation (DA5) for 100 epochs on all training scans, and its final weights. In System~1 it is also the proposal network.
+\item \textbf{MedSAM with the proposed box}~\cite{ma2024medsam} is the simplest automatic use of the foundation model.
+\item \textbf{MedSAM2}~\cite{ma2025medsam2} is started from the proposed box on the middle slice of the gland; a stronger version uses three key slices and a majority vote.
+\item \textbf{No search} selects on each slice the outline with the highest predicted precision.
+\item \textbf{For every selection problem}, random search with the same budget is included, and a structured or exact solver where one is available.
 \end{itemize}
-For System~2, nnU-Net is trained on the same scans. It does not draw hospitals equally and does not keep only the largest piece, so the comparison is between whole systems, not between network designs.
+For System~2, nnU-Net is trained on the same scans. It does not balance the hospitals and does not retain only the largest component; the comparison is therefore between complete systems, not between network architectures.
 
-\subsection{Model selection}\label{sec:selection}
-No setting was chosen on the test scans of System~1 or on Prostate158. Table~\ref{tab:selection} lists the main choices, the data they used and their outcome. Several ideas were rejected, and we keep them in the table.
+\subsection{Model selection and hyperparameters}\label{sec:selection}
+No setting was chosen on the test scans of System~1 or on Prostate158. The main decisions, the data on which they were based and the rejected alternatives are listed in Table~\ref{tab:selection} (Appendix~\ref{app:settings}). Except for random search, which has no settings, each optimiser of System~1 was tuned over six settings on the same ten degraded RUNMC scans and with the same budget (Table~\ref{tab:hp1}). The settings of System~2 (Table~\ref{tab:hp2}) were fixed manually, apart from the decisions in Table~\ref{tab:selection}. Table~\ref{tab:hp3} gives the settings of the remaining searches.
 
-\begin{table*}[t]
-\centering
-\caption{How the two systems were selected. ``Dev'' = the 12 development scans of System~1; ``weakened RUNMC'' = see Eq.~\eqref{eq:weaken}. Differences are in Dice with 95\% intervals.}
-\label{tab:selection}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{p{4.0cm}p{3.1cm}p{6.6cm}p{2.9cm}}
-\toprule
-Choice & Chosen on & Evidence & Decision \\
-\midrule
-\multicolumn{4}{l}{\textbf{System~1}} \\
-Proposer: nnU-Net with normal or strong augmentation & dev & mean Dice 0.595 against 0.674 & strong augmentation \\
-Extra terms in the score (caution, shape, position) & weakened RUNMC & 27 combinations between 0.9118 and 0.9148 & none, the simplest \\
-Ranks within the scan & dev & $+0.014$ $[+0.001,+0.036]$, better on 9 of 12 scans & added \\
-Moving the boxes & dev & $-0.019$ & removed \\
-Settings of each optimiser & ten weakened RUNMC scans & six settings each, by score $F$ & Table~\ref{tab:hp1} \\
-Consensus of many good selections & dev & $-0.004$ $[-0.009,+0.002]$ & rejected \\
-\midrule
-\multicolumn{4}{l}{\textbf{System~2}} \\
-Slice step & 116 scans, three folds & P1 $+0.039$ $[+0.023,+0.057]$ on the thin-slice hospitals, P2 $-0.0007$ on the others & added \\
-Left--right instead of front--back mirror & 116 scans, three folds & P2 $-0.003$ $[-0.020,+0.007]$ & rejected \\
-Training changes & 116 scans, three folds & random chains $+0.0025$ $[+0.0005,+0.0048]$; ShiftColony no better & random chains \\
-Tuned mixture of the networks & one hospital hidden & P2 $-0.0125$ $[-0.0159,-0.0092]$ & plain average \\
-Trained score for masks & 116 scans & best trained score $-0.0017$ $[-0.0026,-0.0006]$ & not trained \\
-\bottomrule
-\end{tabular}
-\end{table*}
+\subsection{Implementation}\label{sec:impl}
+All methods were implemented in Python with PyTorch and run in Kaggle notebooks with two Tesla T4 GPUs; each network was trained on one GPU. The tree models are from scikit-learn, CMA-ES in System~1 from the \texttt{cma} package, TPE from Optuna, and the integer program of N1 was solved with SciPy. All other optimisers are our own implementations. Every run has a fixed random seed. For System~2 and the later studies, the code within each executed notebook was compared with the repository; only the switches for a short test mode and for the part to be run differed.
 
-\subsection{Hyperparameters}\label{sec:hyper}
-Table~\ref{tab:hp1} gives the settings of System~1 and its optimisers. Random search has no settings. Every other optimiser had the same number to choose from (six), on the same ten scans and with the same budget. Table~\ref{tab:hp2} gives the settings of System~2. They were set once by hand and not tuned, except for the choices in Table~\ref{tab:selection}. Table~\ref{tab:hp3} gives the settings of the other searches.
-
-\begin{table*}[t]
-\centering
-\caption{Settings of System~1. For each optimiser the six tried settings are listed; the chosen one is in bold.}
-\label{tab:hp1}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{p{3.4cm}p{13.6cm}}
-\toprule
-Part & Settings \\
-\midrule
-Candidates & proposer thresholds 0.5, 0.1, 0.3, 0.7; margins 0 and 6 pixels; one box enlarged by 20\%; two boxes that overlap by more than 0.9 count as one; MedSAM2 from key slices at 25, 50 and 75\% of the gland \\
-Precision model & five gradient-boosted tree models; 200 rounds, learning rate 0.05, at most 15 leaves, at least 20 samples per leaf, $L_2$ penalty 1 \\
-Score and DV & smoothness weight 0.1 (fixed, not tuned); overlap with an empty slice 0.5; at most 20 Dinkelbach rounds \\
-\midrule
-ACO ($\rho,\beta$) & (0.1, 2), (0.05, 2), \textbf{(0.2, 2)}, (0.1, 1), (0.1, 3), (0.2, 1); 20 ants \\
-ACS ($q_0,\rho$) & (0.9, 0.1), (0.5, 0.1), (0.95, 0.1), (0.9, 0.05), (0.9, 0.2), \textbf{(0.7, 0.2)}; 20 ants, local evaporation 0.1 \\
-GA (population, mutation) & (20, 0.1), (10, 0.1), (40, 0.1), \textbf{(20, 0.05)}, (20, 0.2), (10, 0.2); best of two as parent, uniform crossover, best one kept \\
-DE ($F,CR$) & (0.5, 0.9), (0.5, 0.3), (0.8, 0.9), (0.3, 0.9), (0.8, 0.3), \textbf{(0.5, 0.1)}; population 20 \\
-PSO ($w,c_1,c_2$) & \textbf{(0.7, 1.5, 1.5)}, (0.5, 1.5, 1.5), (0.9, 1.5, 1.5), (0.7, 1, 1), (0.7, 2, 2), (0.4, 1, 1); 20 particles \\
-CMA-ES ($\sigma_0$, population) & \textbf{(0.15, 12)}, (0.05, 12), (0.3, 12), (0.15, 6), (0.15, 24), (0.3, 24) \\
-Annealing ($T_0,T_1$) & (0.05, 0.001), (0.02, 0.001), (0.1, 0.001), (0.05, 0.0001), (0.2, 0.01), \textbf{(0.01, 0.0001)}; geometric cooling over 1,000 steps \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table}[t]
-\centering
-\caption{Settings of System~2.}
-\label{tab:hp2}
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{2.3cm}p{1.75cm}p{1.75cm}p{1.75cm}}
-\toprule
- & U1 & U2 & U3 \\
-\midrule
-Input & $256^2$, 5 slices & $256^2$, 5 slices, hint & $160^2$, 16 slices, hint \\
-Channels & 32, 64, 128, 256, 320, 320 & as U1 & 32, 64, 128, 256, 320 \\
-Weights & 10.8~M & 10.8~M & 16.4~M \\
-Batch & 16 & 16 & 2 \\
-Steps, three folds & 4,000 & 8,000 & 6,000 \\
-Steps, final & 4,000 & 10,000 & 8,000 \\
-\midrule
-Optimiser & \multicolumn{3}{p{5.6cm}}{AdamW, peak learning rate $10^{-3}$, one cycle with 10\% warm-up, weight decay $10^{-2}$, gradient norm at most 1, 16-bit precision} \\
-Geometry & \multicolumn{3}{p{5.6cm}}{zoom $e^{[-0.25,0.25]}$; turn up to 0.35~rad ($p=0.5$); shift up to 15\%; mirror ($p=0.5$)} \\
-Appearance & \multicolumn{3}{p{5.6cm}}{contrast exponent $e^{[-0.5,0.5]}$ ($p=0.5$); bias field up to 0.5 ($p=0.4$); blur ($p=0.25$); brightness ($p=0.5$); noise up to 0.2 ($p=0.3$)} \\
-Chains & \multicolumn{3}{p{5.6cm}}{1--5 of ten MRI changes at three strengths, on half of the samples} \\
-Output & \multicolumn{3}{p{5.6cm}}{mean of image and mirror image; U3 blocks overlap by half} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[t]
-\centering
-\caption{Settings of the other searches.}
-\label{tab:hp3}
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{2.0cm}p{6.0cm}}
-\toprule
-Search & Settings \\
-\midrule
-Prompts & 30 MedSAM2 runs per scan; 1--5 prompts from seven key slices $\times$ three boxes; three seeds \\
-ShiftColony & 24 ants, $\rho=0.5$, pheromone in $[0.01,1]$; preference 1, 0.85, 0.7 for mild, medium and strong changes; 240 + 120 chains; fine-tuning U2 1,500 and U3 1,200 steps at $3\cdot10^{-4}$ \\
-GA and TPE on chains & GA: 24 chains, best of three as parent, mutation 0.2; TPE: 24 random starts \\
-Mixture & GSK, DE ($F=0.5$, $CR=0.9$) and random search; 30 solutions, 900 evaluations \\
-Mask score & 162 weights; GSK, DE, CMA-ES and random search; three seeds \\
-N1 & 2,000 tries; ants and GA start from the greedy answer; exact program limited to 60~s \\
-N2 & 10,000 programs, three seeds; GA: 50 programs, best of three as parent, best two kept; annealing from 0.05 to 0.0005 \\
-N3 & 2,000 tests, 25\% of the cost, at least two channels per layer, three seeds; 600 steps of fine-tuning \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Implementation details}\label{sec:impl}
-Everything is written in Python with PyTorch and runs in Kaggle notebooks with two Tesla T4 GPUs; every network trains on one GPU. The tree models come from scikit-learn, CMA-ES in System~1 from the \texttt{cma} package, TPE from Optuna, and the integer program of N1 is solved by SciPy. All other optimisers are our own code. System~2 keeps all slices of all training scans in GPU memory, so cropping, geometry and image changes run on the GPU and the processor is no bottleneck. Training can stop and resume, because a session is limited to 12~hours.
-
-Each run has a fixed random seed. For System~2 and the later studies we compared the code inside every finished notebook with the code in the repository. Only the switches for a short test mode and for the part to run had been changed.
-
-\subsection{Resource usage}\label{sec:cost}
-Table~\ref{tab:cost} gives the measured times. Three points matter:
-\begin{itemize}
-\item System~2 trains in about 1.8 GPU-hours, nnU-Net in about 5 under our settings. nnU-Net was limited to 100 epochs, so this is not its full cost.
-\item In System~1 the choice itself is almost free. Nearly all the time goes into making the candidates.
-\item Searching for training changes doubles the cost: an arm with a search took about 30 minutes per fold, and the random arm 14 minutes, for the same Dice.
-\end{itemize}
-We did not measure the peak GPU memory, so we do not report it. All runs fitted into the 16~GB of one card.
+\subsection{Computational cost}\label{sec:cost}
+Table~\ref{tab:cost} reports measured times. System~2 trains in about 1.8 GPU-hours, and nnU-Net in about 5 under our settings; nnU-Net was limited to 100 epochs, so this is not its full cost. In System~1 almost all time is spent on the candidates and very little on the selection. Searching for training chains doubled the cost: an arm with a search took about 30~min per fold and the random arm 14~min, for the same Dice. Peak GPU memory was not measured; all runs fitted into the 16~GB of one card.
 
 \begin{table}[t]
 \centering
@@ -761,11 +587,11 @@ We did not measure the peak GPU memory, so we do not report it. All runs fitted 
 \label{tab:cost}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{5.5cm}r}
+\begin{tabular}{p{0.468\textwidth}r}
 \toprule
 \multicolumn{2}{l}{\textbf{System~1}} \\
-Training the proposer (30 scans, one GPU) & 5.7~h \\
-Candidates and signs, per scan$^{a}$ & 15~s \\
+Training the proposal network (30 scans, one GPU) & 5.7~h \\
+Candidates and features, per scan$^{a}$ & 15~s \\
 MedSAM calls per scan & 480 \\
 DV, per scan & 0.2~s \\
 One optimiser run: ACS, ACO$^{b}$ & 0.5~s \\
@@ -789,18 +615,41 @@ N1, whole study, processor only & 4~min \\
 N2, five searches, 18 runs, processor only & 6.0~h \\
 N3, 18 runs, two GPUs & 4.9~h \\
 \bottomrule
-\multicolumn{2}{p{8.2cm}}{$^{a}$Three MedSAM2 runs, MedSAM decoding and signs; the time for the proposer and for MedSAM's image features is not included. $^{b}$ACO often stopped early, see Section~\ref{sec:search1}.}
+\multicolumn{2}{p{0.70\textwidth}}{$^{a}$Three MedSAM2 runs, MedSAM decoding and features; the time for the proposal network and for MedSAM's image features is not included. $^{b}$ACO often stopped early, see Section~\ref{sec:search1}.}
 \end{tabular}
 \end{table}
 
-%======================================================================
 \section{Results}\label{sec:results}
 
-\subsection{Baseline comparison}\label{sec:seg}
+\subsection{Comparison with baselines}\label{sec:seg}
+\paragraph*{System~1.} On the 64 test scans DV reached a Dice of 0.835, against 0.769 for MedSAM2 started from the proposed box (Table~\ref{tab:sys1}, Fig.~\ref{fig:scatter}). The difference was $+0.066$ $[+0.046,+0.087]$, and DV was better on 57 of 64 scans. The pre-specified test referred to a version that also searches prompts; it was passed with the same values, because the two versions give almost identical results. Five scans fell below 0.5 with MedSAM2 and none with DV. DV also halved the false slices (6.0 against 13.0 per scan) and reduced the mean HD95 from 16.9 to 9.4~mm, at the price of 0.5 missed slices per scan (none for MedSAM2).
 
-\paragraph*{System~1} On the 64 test scans DV reaches a Dice of 0.835, against 0.769 for MedSAM2 started from the proposer's box (Table~\ref{tab:sys1}, Fig.~\ref{fig:scatter}). The difference is $+0.066$ $[+0.046,+0.087]$, and DV is better on 57 of 64 scans. The logged test was written for a version that also searches prompts; it passed with the same values, because its answers almost equal those of DV. Five scans fall below 0.5 with MedSAM2, none with DV. DV also halves the false slices (6.0 against 13.0 per scan) and the surface distance (9.4 against 16.9~mm). The price is 0.5 missed slices per scan; MedSAM2 misses none. The gain over MedSAM2 is present in all five hospitals (Table~\ref{tab:hosp1}): BIDMC $+0.041$, BMC $+0.059$, HK $+0.047$, I2CVB $+0.123$ and UCL $+0.014$. Resampling whole hospitals instead of scans gives $[+0.027,+0.099]$, which is a coarse check with only five hospitals. Fig.~\ref{fig:qual} shows examples.
+The gain was present at all five hospitals (Table~\ref{tab:hosp1}): $+0.041$ at BIDMC, $+0.059$ at BMC, $+0.047$ at HK, $+0.123$ at I2CVB and $+0.014$ at UCL. Resampling whole hospitals instead of scans gave $[+0.027,+0.099]$, a coarse check with only five hospitals. Figure~\ref{fig:qual} shows examples.
 
-BIDMC is the exception inside System~1. The proposer almost fails there (0.524), and three other methods have a higher mean than DV (0.808): ACO (0.821), ACS (0.834) and the prompt colony that uses only MedSAM2 outlines (0.862). With six scans this is no proof, but it fits our main point: DV follows its score exactly, also where the score is wrong.
+BIDMC is an exception within System~1. The proposal network almost failed there (0.524), and three other methods had a higher mean than DV (0.808): ACO (0.821), ACS (0.834) and the prompt colony restricted to MedSAM2 outlines (0.862). Six scans do not permit a firm conclusion, but the observation agrees with our main finding: DV follows its score closely, even where the score is wrong.
+
+\begin{table}[t]
+\centering
+\caption{System~1 on 64 test scans. $^\dagger$Uses labels: it quantifies the headroom and is not a method.}
+\label{tab:sys1}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Method & Dice & HD95 & Dice & False \\
+ & & mean & $<0.5$ & slices \\
+\midrule
+DV, true score$^\dagger$ & 0.933 & 2.4 & 0 & 0.0 \\
+\midrule
+\textbf{DV, label-free score (ours)} & \textbf{0.835} & \textbf{9.4} & \textbf{0} & 6.0 \\
+MedSAM2, three key slices & 0.778 & 16.6 & 3 & 12.7 \\
+MedSAM2, proposed box & 0.769 & 16.9 & 5 & 13.0 \\
+nnU-Net (DA5) & 0.749 & 12.4 & 5 & 3.5 \\
+MedSAM + nnU-Net box & 0.702 & 12.3 & 7 & 3.3 \\
+Highest $\phat$ per slice, no search & 0.644 & 12.2 & 7 & 9.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table}[t]
 \centering
@@ -822,7 +671,7 @@ ACO & 0.821 & 0.845 & 0.858 & 0.703 & 0.879 \\
 GA & 0.797 & 0.845 & 0.869 & 0.695 & 0.878 \\
 Prompt colony, MedSAM2 only & \textbf{0.862} & 0.833 & 0.844 & 0.723 & 0.877 \\
 MedSAM2, three key slices & 0.780 & 0.804 & 0.840 & 0.662 & 0.865 \\
-MedSAM2, proposer's box & 0.767 & 0.803 & 0.835 & 0.633 & 0.871 \\
+MedSAM2, proposed box & 0.767 & 0.803 & 0.835 & 0.633 & 0.871 \\
 nnU-Net (DA5) & 0.524 & 0.843 & 0.756 & 0.638 & 0.837 \\
 MedSAM + nnU-Net box & 0.486 & 0.798 & 0.688 & 0.592 & 0.785 \\
 Random search & 0.698 & 0.760 & 0.806 & 0.601 & 0.803 \\
@@ -830,64 +679,21 @@ Random search & 0.698 & 0.760 & 0.806 & 0.601 & 0.803 \\
 \end{tabular}
 \end{table}
 
-\begin{table}[t]
-\centering
-\caption{System~1 on 64 test scans. $^\dagger$Uses labels: it shows the room that is left and is not a method.}
-\label{tab:sys1}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcccc}
-\toprule
-Method & Dice & HD95 & Dice & False \\
- & & mean & $<0.5$ & slices \\
-\midrule
-DV, true score$^\dagger$ & 0.933 & 2.4 & 0 & 0.0 \\
-\midrule
-\textbf{DV, label-free score (ours)} & \textbf{0.835} & \textbf{9.4} & \textbf{0} & 6.0 \\
-MedSAM2, three key slices & 0.778 & 16.6 & 3 & 12.7 \\
-MedSAM2, proposer's box & 0.769 & 16.9 & 5 & 13.0 \\
-nnU-Net (DA5) & 0.749 & 12.4 & 5 & 3.5 \\
-MedSAM + nnU-Net box & 0.702 & 12.3 & 7 & 3.3 \\
-Highest $\phat$ per slice, no search & 0.644 & 12.2 & 7 & 9.2 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/scatter_dv_medsam2.pdf}
-\caption{System~1, 64 test scans. Every point is one scan; points above the line are better with DV.}
+\includegraphics[width=0.7\textwidth]{figures/scatter_dv_medsam2.pdf}
+\caption{System~1 on the 64 test scans. Every point is one scan; points above the dashed line are better with DV.}
 \label{fig:scatter}
 \end{figure}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.9\textwidth]{figures/qualitative_middle.png}
+\includegraphics[width=\textwidth]{figures/qualitative_middle.png}
 \caption{System~1, five test scans, middle slice: label (green) against each method (red), with the 3D Dice above. The scans were picked after the test to show both success and failure: I2CVB Case17 (our largest gain), BMC Case07 and HK Case40 (typical), BIDMC Case04 (MedSAM2 is better) and BIDMC Case03 (our lowest Dice).}
 \label{fig:qual}
-\end{figure*}
+\end{figure}
 
-\paragraph*{System~2} In the three-fold design System~2 is above nnU-Net in all six hospitals (Tables~\ref{tab:sys2} and~\ref{tab:hosp2}, Fig.~\ref{fig:systems}). The mean difference per scan in P2 is $+0.040$ $[+0.025,+0.057]$, and System~2 is better on 79 of 116 scans. About 60\% of the gap between the hospital means comes from one hospital, I2CVB. Without I2CVB the means are 0.884 and 0.865. System~2 also misses fewer slices (0.9 against 1.7) and has a smaller surface distance (5.4 against 8.2~mm), but it draws slightly more false slices (2.5 against 2.2). No rule was logged for this comparison, and each system was trained with one seed.
-
-\begin{table*}[t]
-\centering
-\caption{System~2 and nnU-Net per hidden hospital. The final system (mean of three seeds) trains on five hospitals, the other two on four.}
-\label{tab:hosp2}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lccccccccccccccc}
-\toprule
- & \multicolumn{7}{c}{P1 (slices with prostate)} & & \multicolumn{7}{c}{P2 (all slices)} \\
-\cmidrule(lr){2-8}\cmidrule(lr){10-16}
-Method & RUNMC & BMC & I2CVB & UCL & BIDMC & HK & Mean & & RUNMC & BMC & I2CVB & UCL & BIDMC & HK & Mean \\
-\midrule
-nnU-Net, three folds & 0.903 & 0.901 & 0.708 & 0.879 & 0.828 & 0.904 & 0.854 & & 0.894 & 0.860 & 0.666 & 0.867 & 0.825 & 0.878 & 0.832 \\
-\sysB, three folds & \textbf{0.923} & \textbf{0.919} & \textbf{0.858} & \textbf{0.899} & \textbf{0.862} & \textbf{0.906} & \textbf{0.895} & & \textbf{0.917} & \textbf{0.869} & \textbf{0.814} & \textbf{0.896} & \textbf{0.859} & \textbf{0.880} & \textbf{0.873} \\
-\midrule
-\sysB, final system & 0.920 & 0.921 & 0.896 & 0.903 & 0.885 & 0.914 & 0.906 & & 0.913 & 0.867 & 0.832 & 0.899 & 0.881 & 0.891 & 0.880 \\
-\bottomrule
-\end{tabular}
-\end{table*}
+\paragraph*{System~2.} In the three-fold design System~2 exceeded nnU-Net at all six hospitals (Tables~\ref{tab:sys2} and~\ref{tab:hosp2}, Fig.~\ref{fig:systems}). The mean paired difference in P2 was $+0.040$ $[+0.025,+0.057]$, and System~2 was better on 79 of 116 scans. About 60\% of the difference between the hospital means arose at one hospital, I2CVB; without it the means were 0.884 and 0.865. System~2 missed fewer slices (0.9 against 1.7) and had a smaller HD95 (5.4 against 8.2~mm), but drew slightly more false slices (2.5 against 2.2). No criterion was pre-specified for this comparison, and each system was trained with one seed.
 
 \begin{table}[t]
 \centering
@@ -907,26 +713,48 @@ nnU-Net, three folds & 0.854 & 0.832 & 8.2 & 2.2 & 1.7 \\
 \end{tabular}
 \end{table}
 
+\begin{table}[t]
+\centering
+\caption{System~2 and nnU-Net per hidden hospital. The final system (mean of three seeds) trains on five hospitals, the other two on four.}
+\label{tab:hosp2}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccccccccc}
+\toprule
+ & \multicolumn{7}{c}{P1 (slices with prostate)} & & \multicolumn{7}{c}{P2 (all slices)} \\
+\cmidrule(lr){2-8}\cmidrule(lr){10-16}
+Method & RUNMC & BMC & I2CVB & UCL & BIDMC & HK & Mean & & RUNMC & BMC & I2CVB & UCL & BIDMC & HK & Mean \\
+\midrule
+nnU-Net, three folds & 0.903 & 0.901 & 0.708 & 0.879 & 0.828 & 0.904 & 0.854 & & 0.894 & 0.860 & 0.666 & 0.867 & 0.825 & 0.878 & 0.832 \\
+\sysB, three folds & \textbf{0.923} & \textbf{0.919} & \textbf{0.858} & \textbf{0.899} & \textbf{0.862} & \textbf{0.906} & \textbf{0.895} & & \textbf{0.917} & \textbf{0.869} & \textbf{0.814} & \textbf{0.896} & \textbf{0.859} & \textbf{0.880} & \textbf{0.873} \\
+\midrule
+\sysB, final system & 0.920 & 0.921 & 0.896 & 0.903 & 0.885 & 0.914 & 0.906 & & 0.913 & 0.867 & 0.832 & 0.899 & 0.881 & 0.891 & 0.880 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/systems.pdf}
+\includegraphics[width=0.7\textwidth]{figures/systems.pdf}
 \caption{System~2 against nnU-Net on hidden hospitals (three folds). The axis does not start at zero.}
 \label{fig:systems}
 \end{figure}
 
 \subsection{Generalisation}\label{sec:gen}
-We test generalisation at three levels: a hidden hospital of the same collection, an independent cohort, and, for the cell problems, a hidden image type (Section~\ref{sec:three}).
+Generalisation was examined at three levels: a hidden hospital of the same collection, an independent cohort and, for the cell problems, a hidden image type (Section~\ref{sec:three}).
 
-\paragraph*{One hospital hidden} With five training hospitals and random chains, the final system reaches P1 $0.9064\pm0.0011$ and P2 $0.8805\pm0.0005$ (mean and standard deviation of three training seeds). The logged limits were 0.90 and 0.88. Both are met, the second by only 0.0005.
+\paragraph*{Leave one hospital out.} With five training hospitals and random chains, the final system reached a P1 of $0.9064\pm0.0011$ and a P2 of $0.8805\pm0.0005$ (mean and standard deviation over three training seeds). The pre-specified limits of 0.90 and 0.88 were both met, the second by only 0.0005.
 
-\paragraph*{Against published results} Table~\ref{tab:published} sets these numbers beside published ones for the same six hospitals. Under the P1 rule the best published average is 0.900~\cite{cheng2025mambasea}, and ours is 0.906. Our average is higher because of two hospitals, I2CVB and BIDMC; the published method is better at the other four. Its images are also cropped to the prostate region beforehand, while our system has to find the prostate itself. With all slices counted, the only published result that we found is 0.824~\cite{zhang2023adverin}; ours is 0.880. These are comparisons of averages from different papers, with different networks, preprocessing and training lengths. We do not have the results per scan, and the six hospitals guided our design. So we make no claim of a significant difference and none of a best result.
+\paragraph*{Comparison with published results.} Table~\ref{tab:published} places these values beside published ones for the same six hospitals. Under P1 the best published average is 0.900~\cite{cheng2025mambasea}, and ours is 0.906. Our higher average stems from two hospitals, I2CVB and BIDMC; the published method is better at the other four. Its images are, moreover, cropped to the prostate region beforehand, whereas our system must locate the prostate itself. With all slices included, the only published result that we found is 0.824~\cite{zhang2023adverin}, and ours is 0.880. These are averages from different papers, with different networks, preprocessing and training lengths; results per scan are not available to us, and the six hospitals guided our design. We therefore claim neither a significant difference nor state-of-the-art performance.
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \caption{Published Dice (\%) for the same six hospitals, each hidden once, five used for training. Values are copied from the papers; the order of the hospitals follows their domain numbers.}
 \label{tab:published}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llccccccc}
 \toprule
 Method & Slices that count & RUNMC & BMC & I2CVB & UCL & BIDMC & HK & Mean \\
@@ -939,20 +767,20 @@ Mamba-Sea~\cite{cheng2025mambasea} & with prostate, cropped & \textbf{93.0} & \t
 AdverIN~\cite{zhang2023adverin} & all & 89.6 & 83.9 & 72.4 & 87.8 & 74.8 & 85.9 & 82.4 \\
 \sysB\ (ours), P2 & all & \textbf{91.3} & \textbf{86.7} & \textbf{83.2} & \textbf{89.9} & \textbf{88.1} & \textbf{89.1} & \textbf{88.0} \\
 \bottomrule
-\end{tabular}
-\end{table*}
+\end{tabular}}
+\end{table}
 
-\paragraph*{Where the error lies} Most of the loss from P1 to P2 comes from false slices past the ends of the gland: 9.3 to 9.6 per scan at I2CVB and 4.5 to 4.7 at BMC, depending on the seed. A perfect removal of all false slices would add 0.020 in P2 in the three-fold system (measured with labels on reduced maps).
+\paragraph*{Location of the error.} Most of the loss from P1 to P2 was caused by false slices beyond the ends of the gland: 9.3 to 9.6 per scan at I2CVB and 4.5 to 4.7 at BMC, depending on the seed. Perfect removal of all false slices would add 0.020 in P2 in the three-fold system (measured with labels on reduced maps).
 
-\paragraph*{Final test on Prostate158} Both systems were trained once more on all 116 scans. Everything was frozen in the log, and the 158 exams were then run once. The logged rule asked for an interval above zero in P2. \textbf{The rule was not passed} (Table~\ref{tab:p158}): the difference to nnU-Net is $+0.006$ $[-0.008,+0.017]$. System~2 is better on 100 of 158 exams, but the mean gain is small and uncertain. We therefore claim neither that it beats nnU-Net on this cohort nor that the two are equal. 
+\paragraph*{Independent cohort.} Both systems were trained again on all 116 scans. All settings were then frozen, and the 158 examinations of Prostate158 were processed once. The pre-specified criterion required an interval above zero in P2. \textbf{The criterion was not met} (Table~\ref{tab:p158}): the difference from nnU-Net was $+0.006$ $[-0.008,+0.017]$. System~2 was better on 100 of 158 examinations, but the mean gain was small and uncertain. We therefore claim neither superiority on this cohort nor equivalence.
 
-An exploratory look at the single exams explains the wide interval. The median difference is $+0.008$; 19 exams gain more than 0.05 and six lose more than 0.05. The three worst exams carry 63\% of all losses. In the worst one the first stage outlined another region, so the crop was wrong and the second stage could not repair it (0.087 against 0.711 for nnU-Net). This is a real weakness of a two-stage design.
+An exploratory analysis of the individual examinations explains the wide interval. The median difference was $+0.008$; 19 examinations gained more than 0.05 and six lost more than 0.05. The three worst examinations accounted for 63\% of all losses. In the worst case the first stage outlined another region, so that the crop was wrong and the second stage could not recover (0.087 against 0.711 for nnU-Net). This is a genuine weakness of a two-stage design.
 
-The look also showed that this exam is in the public data twice, under the numbers 104 and 105. A check of the saved probability maps found two more pairs with the same images: 057 and 129, and 070 and 071. The official result above counts all 158 exams. With every exam counted once (155 exams), the difference is $+0.010$ $[-0.001,+0.019]$. We logged before this check that it could not change the verdict. The interval still contains zero, so the conclusion is the same.
+The analysis also revealed that this examination is stored twice in the public data, as numbers 104 and 105. A comparison of the saved probability maps identified two further pairs with the same images, 057 and 129, and 070 and 071. The official result above includes all 158 examinations. With each examination counted once (155 examinations), the difference was $+0.010$ $[-0.001,+0.019]$. It had been recorded before this check that it could not alter the verdict; the interval still contains zero, and the conclusion is unchanged.
 
 \begin{table}[t]
 \centering
-\caption{Final test on Prostate158 (158 exams, run once). All our rows use the same output rule.}
+\caption{Final test on Prostate158 (158 examinations, run once). All our rows use the same output rule.}
 \label{tab:p158}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -970,7 +798,7 @@ nnU-Net & 0.888 & 0.879 & 5.0 & 1.4 & 1.2 \\
 \end{table}
 
 \subsection{Ablation study}\label{sec:parts}
-\paragraph*{System~2, one part removed} We removed one part at a time in the three-fold design (Table~\ref{tab:parts}). By the logged rule, a part is useful only if its interval is above zero. The four rows that need no new training (second stage, both averages, threshold) had partly been seen before the rule was written.
+\paragraph*{System~2, removal of one component.} Single components were removed in the three-fold design (Table~\ref{tab:parts}). A component was pre-specified as useful only if its interval lay above zero. The four rows that require no new training (second stage, both averages, threshold) had been partly seen before the criterion was written.
 
 \begin{table}[t]
 \centering
@@ -978,11 +806,11 @@ nnU-Net & 0.888 & 0.879 & 5.0 & 1.4 & 1.2 \\
 \label{tab:parts}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{3.55cm}ccc}
+\begin{tabular}{p{0.302\textwidth}ccc}
 \toprule
 Part & Difference [95\% interval] & Hosp. & Useful \\
 \midrule
-Damaged instead of exact hints in training & $+0.043$ $[+0.033,+0.056]$ & 6 & yes \\
+Degraded instead of exact hints in training & $+0.043$ $[+0.033,+0.056]$ & 6 & yes \\
 Second stage (against U1 alone) & $+0.042$ $[+0.033,+0.054]$ & 6 & yes \\
 Average, against U3 alone & $+0.014$ $[+0.010,+0.017]$ & 6 & yes \\
 Enlarged crop & $+0.013$ $[+0.008,+0.017]$ & 6 & yes \\
@@ -994,9 +822,9 @@ Dice-optimal threshold (against 0.5) & $+0.001$ $[-0.001,+0.003]$ & 3 & not show
 \end{tabular}
 \end{table}
 
-The second stage gives the most, and it gains a similar amount on Prostate158 (0.841 to 0.885). The hint needs care. A network trained with \emph{exact} hints trusts them too much and loses 0.043 when U1 is wrong. Damaging the hints in training removes this harm. But a network without any hint is almost as good as the full system, so we do not claim that the hint helps. The Dice-optimal threshold gives no gain that we can show either. In the final system, U2 alone equals the average in P2 (0.880 each, three seeds).
+The second stage contributed most, and its gain was similar on Prostate158 (0.841 to 0.885). The hint requires care. A network trained with \emph{exact} hints relies on them too strongly and lost 0.043 when U1 was wrong; degrading the hints during training removed this harm. A network without any hint was, however, almost as good as the full system, and we do not claim that the hint helps. The Dice-optimal threshold likewise gave no demonstrable gain. In the final system, U2 alone equalled the average in P2 (0.880 each, three seeds).
 
-\paragraph*{System~2, step by step} Table~\ref{tab:steps} shows how the system grew. The slice step gave the largest gain; the later steps are smaller.
+\paragraph*{System~2, stepwise development.} Table~\ref{tab:steps} documents the development of the system. The slice step gave the largest gain. It was tested under its own pre-specified criterion: at the two thin-slice hospitals it raised P1 by $+0.039$ $[+0.023,+0.057]$, and at the other four it changed P2 by $-0.0007$. Most of the gain arose at I2CVB (P1 0.800 to 0.858). The idea followed from the weak results at these hospitals, and this is therefore a development result.
 
 \begin{table}[t]
 \centering
@@ -1004,7 +832,7 @@ The second stage gives the most, and it gains a similar amount on Prostate158 (0
 \label{tab:steps}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{p{4.9cm}ccc}
+\begin{tabular}{p{0.417\textwidth}ccc}
 \toprule
 System & Seeds & P1 & P2 \\
 \midrule
@@ -1016,105 +844,21 @@ Five training hospitals, chains from the start & 3 & 0.906 & 0.880 \\
 \end{tabular}
 \end{table}
 
-The slice step was tested under its own logged rule. On the two thin-slice hospitals it raised P1 by $+0.039$ $[+0.023,+0.057]$, and it changed the other four by $-0.0007$ in P2. Most of the gain is at I2CVB (P1 0.800 to 0.858). The idea came from seeing the weak results at these hospitals, so this is a development result.
+One weakness remains. The scans are stored rotated, so that our mirror augmentation exchanges front and back instead of left and right. We discovered this later and tested the correct mirror; by its pre-specified criterion it was not adopted ($-0.003$ in P2, $[-0.020,+0.007]$).
 
-One weakness stays in the system. The scans are stored sideways, so our mirror change swaps front and back instead of left and right. We found this later and tested the correct mirror; by its logged rule it was not adopted ($-0.003$ in P2, interval $[-0.020,+0.007]$).
+\paragraph*{System~1, components of the ant colony.} By the pre-specified criterion, only the heuristic, that is, the predicted precision, mattered: without it the Dice fell by 0.043 (Table~\ref{tab:acoparts}, Appendix~\ref{app:results}). Removing the pheromone cost 0.003, which cannot be distinguished from zero. Moving the boxes was harmful, because it raised the score $F$ but lowered the Dice. The test scans showed the same pattern: the colony with moved boxes reached 0.797 and the colony without 0.812.
 
-\paragraph*{System~1, parts of the ant colony} Table~\ref{tab:acoparts} removes one part of the ant colony at a time. Only the heuristic, the predicted precision, matters by the logged rule. Without pheromone the colony loses 0.003, which we cannot tell from zero. Moving the boxes even hurts: it raises the score $F$ but lowers the Dice. We saw the same on the test scans, where the colony with moved boxes reached 0.797 and the one without 0.812.
-
-\begin{table}[t]
-\centering
-\caption{Ablation of the ant colony in System~1 (12 development scans, 1,000 evaluations, five seeds). Friedman $p=1.2\cdot10^{-6}$, critical difference 1.76. This version still moved the boxes.}
-\label{tab:acoparts}
-\footnotesize
-\begin{tabular}{lccc}
-\toprule
-Version & Dice & Change & Mean rank \\
-\midrule
-Full colony & 0.772 & -- & 2.75 \\
-No pheromone & 0.769 & $-0.003$ & 3.17 \\
-No pheromone limits (Ant System) & 0.769 & $-0.004$ & 3.25 \\
-No heuristic & 0.730 & $-0.043$ & 4.75 \\
-Boxes not moved & \textbf{0.792} & $+0.019$ & \textbf{1.08} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\paragraph*{System~1, errors in the score} To see how each method reacts to a wrong score, we took the true precision and added fixed random errors of size $\sigma$ (Table~\ref{tab:noise}). DV is the best at every level. All methods fall together: an error of 0.3 costs DV 0.150. The real errors of our precision model on the development scans have a standard deviation of 0.326.
-
-\begin{table}[t]
-\centering
-\caption{Dice when the score uses the true precision plus a random error of size $\sigma$ (12 development scans, 1,000 evaluations, three seeds). Uses labels.}
-\label{tab:noise}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcccccc}
-\toprule
-$\sigma$ & DV & Annealing & ACS & ACO & GA & Random \\
-\midrule
-0 & \textbf{0.930} & 0.918 & 0.908 & 0.900 & 0.878 & 0.740 \\
-0.05 & \textbf{0.916} & 0.908 & 0.854 & 0.858 & 0.873 & 0.741 \\
-0.1 & \textbf{0.904} & 0.893 & 0.839 & 0.833 & 0.858 & 0.729 \\
-0.2 & \textbf{0.857} & 0.839 & 0.790 & 0.799 & 0.799 & 0.700 \\
-0.3 & \textbf{0.780} & 0.769 & 0.756 & 0.731 & 0.729 & 0.662 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\paragraph*{System~1, errors in the score.} To examine how the methods respond to an inaccurate score, fixed random errors of standard deviation $\sigma$ were added to the true precision (Table~\ref{tab:noise}, Appendix~\ref{app:results}). DV was best at every level. All methods deteriorated together; an error of 0.3 cost DV 0.150. The actual errors of our precision model on the development scans had a standard deviation of 0.326.
 
 \subsection{Seed sensitivity}\label{sec:seeds}
-\paragraph*{System~2} Three complete trainings with different seeds differ by at most 0.002 in P1 and 0.001 in P2 (Table~\ref{tab:seeds2}). The training is stable. This says nothing about other hospitals: the spread between hospitals is far larger than the spread between seeds.
+Three complete trainings of System~2 with different seeds differed by at most 0.002 in P1 and 0.001 in P2 (Table~\ref{tab:seeds2}, Appendix~\ref{app:results}). Training is thus stable, although this does not imply stability across hospitals, whose spread is far larger.
 
-\begin{table}[t]
-\centering
-\caption{Final system, three training seeds (hospital means).}
-\label{tab:seeds2}
-\footnotesize
-\begin{tabular}{lccccc}
-\toprule
-Seed & P1 & P2 & HD95 & False & Missed \\
-\midrule
-0 & 0.9076 & 0.8811 & 5.31 & 3.01 & 0.58 \\
-1 & 0.9058 & 0.8804 & 5.26 & 2.92 & 0.63 \\
-2 & 0.9056 & 0.8800 & 5.32 & 2.96 & 0.73 \\
-\midrule
-Mean & 0.9064 & 0.8805 & 5.30 & 2.97 & 0.65 \\
-Standard deviation & 0.0011 & 0.0005 & 0.03 & 0.05 & 0.07 \\
-\bottomrule
-\end{tabular}
-\end{table}
+DV has no random component. For the eight optimisers of System~1, the mean over 64 scans varied little over five seeds (standard deviation at most 0.007), and the first four ranks were the same for every seed: annealing, ACS, ACO, GA (Table~\ref{tab:seeds1}). On a \emph{single} scan the seed mattered more, with a typical standard deviation of 0.010 to 0.022. Because a method would be run once per scan in practice, this spread is a further argument for the deterministic solver. nnU-Net, the three-fold system and its ablations were trained once, and the comparison of training chains used two seeds.
 
-\paragraph*{System~1} DV has no random part, so its result is the same in every run. Table~\ref{tab:seeds1} shows the eight optimisers over five seeds. The average over 64 scans changes little (standard deviation at most 0.007), and the first four places are the same for every seed: annealing, ACS, ACO, GA. On a \emph{single} scan the seed matters more, with a typical standard deviation of 0.010 to 0.022. A clinic would run the method once per scan, so this spread is a further reason to prefer the exact solver.
+\subsection{Nature-inspired search within the two systems}\label{sec:inside}
+\paragraph*{Selecting outlines: the structured solver is best.} All optimisers were below DV (Table~\ref{tab:nic}), and all differences were significant after Holm correction. The best nature-inspired method was ACS, at $-0.019$ $[-0.030,-0.009]$; annealing was closer, at $-0.010$ $[-0.015,-0.005]$. By mean rank alone, annealing (2.70) lay within the critical difference (1.50) of DV (2.14). Random search was far behind, so the search is not trivial: ACO exceeded it by $+0.089$ $[+0.074,+0.105]$. A structured solver, however, was both more accurate and faster.
 
-\begin{table}[t]
-\centering
-\caption{Seed sensitivity of the optimisers in System~1 (64 test scans, five seeds). ``Scan SD'': standard deviation over the seeds on one scan, averaged over scans.}
-\label{tab:seeds1}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcccc}
-\toprule
-Method & Mean & Lowest--highest seed & Seed SD & Scan SD \\
-\midrule
-DV (exact) & 0.835 & -- & 0 & 0 \\
-Annealing & 0.825 & 0.822--0.827 & 0.002 & 0.010 \\
-ACS & 0.816 & 0.815--0.817 & 0.001 & 0.011 \\
-ACO & 0.812 & 0.809--0.814 & 0.002 & 0.014 \\
-GA & 0.809 & 0.806--0.811 & 0.002 & 0.013 \\
-PSO & 0.800 & 0.791--0.808 & 0.006 & 0.022 \\
-DE & 0.798 & 0.794--0.801 & 0.002 & 0.015 \\
-CMA-ES & 0.790 & 0.789--0.791 & 0.001 & 0.017 \\
-Random search & 0.724 & 0.718--0.728 & 0.004 & 0.020 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\paragraph*{What has one seed only} nnU-Net, the three-fold system and its ablations were trained once. The comparison of training changes used two seeds.
-
-\subsection{Nature-inspired search inside the two systems}\label{sec:inside}
-
-\paragraph*{Choosing outlines: the exact solver wins} Table~\ref{tab:nic} compares the optimisers on the System~1 test. Every one is below DV, and all differences are significant after Holm's correction. The best nature-inspired method is ACS, at $-0.019$ $[-0.030,-0.009]$; annealing is closer, at $-0.010$ $[-0.015,-0.005]$. By mean rank alone, annealing (2.70) is within the critical difference (1.50) of DV (2.14). Random search is far behind, so the search is not trivial: ACO beats it by $+0.089$ $[+0.074,+0.105]$. But here an exact solver exists, and it is better and faster.
-
-\paragraph*{Ants against the other optimisers} Against its seven competitors, ACO beats random search, CMA-ES ($+0.022$), DE ($+0.015$) and PSO ($+0.012$). It does not differ from the GA ($+0.004$ $[-0.003,+0.010]$). It is below annealing ($-0.013$ $[-0.020,-0.006]$). The difference to ACS is not established ($-0.004$ $[-0.008,+0.001]$, Holm-corrected $p=0.067$ over the 11 tests of the logged rule). Two things probably explain the weak results of PSO, DE and CMA-ES: they must round real numbers to a candidate, and neighbouring candidates in the list need not be similar.
+ACO also exceeded CMA-ES ($+0.022$), DE ($+0.015$) and PSO ($+0.012$). It did not differ demonstrably from the GA ($+0.004$ $[-0.003,+0.010]$) or from ACS ($-0.004$ $[-0.008,+0.001]$, Holm-corrected $p=0.067$ over the 11 pre-specified tests), and it was below annealing ($-0.013$ $[-0.020,-0.006]$). Two factors may explain the weaker results of PSO, DE and CMA-ES: real numbers must be rounded to a candidate, and neighbouring candidates in the list need not be similar.
 
 \begin{table}[t]
 \centering
@@ -1126,7 +870,7 @@ Random search & 0.724 & 0.718--0.728 & 0.004 & 0.020 \\
 \toprule
 Method & Group & 200 & 600 & 1,000 & Rank & Gap \\
 \midrule
-DV & exact & \multicolumn{3}{c}{0.835} & 2.14 & 0 \\
+DV & structured & \multicolumn{3}{c}{0.835} & 2.14 & 0 \\
 Annealing & rival & 0.770 & 0.811 & 0.825 & 2.70 & $-0.013$ \\
 ACS & NIC & 0.813 & 0.815 & 0.816 & 3.89 & $-0.025$ \\
 ACO (MAX--MIN) & NIC & 0.800 & 0.810 & 0.812 & 4.59 & $-0.034$ \\
@@ -1141,76 +885,33 @@ Random search & rival & 0.709 & 0.717 & 0.724 & 8.81 & $-0.139$ \\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/anytime.pdf}
-\caption{Dice against the number of evaluations (System~1 test). ``Fitness'' in the axis label is the score $F$. The ant colonies lead early; annealing passes them later.}
+\includegraphics[width=0.7\textwidth]{figures/anytime.pdf}
+\caption{Dice against the number of evaluations (System~1 test). An evaluation computes the score $F$ once. The ant colonies lead early; annealing passes them later.}
 \label{fig:anytime}
 \end{figure}
 
-The budget changes the order (Fig.~\ref{fig:anytime}). At 200 evaluations the two ant colonies are the best of the eight. Annealing passes both before 1,000, partly because its cooling schedule is set for the full budget. An early lead matters only when one evaluation is expensive; here a whole run takes at most about two seconds.
+The budget altered the order (Fig.~\ref{fig:anytime}). At 200 evaluations the two ant colonies were the best of the eight. Annealing overtook both before 1,000, partly because its cooling schedule is set for the full budget. An early lead matters only if an evaluation is expensive; here a complete run takes at most about two seconds.
 
-\paragraph*{The score, not the search, is the limit} If the true precision and volume replace the predictions, the same solver reaches 0.933 instead of 0.835. This gap of 0.098 $[0.082,0.115]$ is far larger than the gap between the better optimisers. It uses labels, so it shows the room and is not a method. In development all eight optimisers gained from the true score (Fig.~\ref{fig:true}).
+\paragraph*{The score, not the search, is the main limitation.} When the true precision and volume replaced the predictions, the same solver reached 0.933 instead of 0.835. This gap of 0.098 $[0.082,0.115]$ is far larger than the differences between the better optimisers. It requires labels and therefore quantifies headroom; it is not a method. In development all eight optimisers gained from the true score (Fig.~\ref{fig:true}).
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/learned_vs_true.pdf}
-\caption{Every optimiser gains when the learned score (``learned fitness'') is replaced by the true one (12 development scans, 600 evaluations).}
+\includegraphics[width=0.7\textwidth]{figures/learned_vs_true.pdf}
+\caption{Every optimiser gains when the label-free score is replaced by the true one (12 development scans, 600 evaluations).}
 \label{fig:true}
 \end{figure}
 
-With a worse score, a better search can even do harm. In an earlier version of System~1 with a hand-made score, the order of the seven strongest methods by score on Prostate158 was the reverse of their order by Dice (with one tie).
+With an inferior score, a stronger search can even be harmful. In an earlier version of System~1 with a hand-crafted score, the order of the seven strongest methods by score on Prostate158 was the reverse of their order by Dice (with one tie).
 
-\paragraph*{Choosing prompts: no room} Searching MedSAM2 prompts gives 0.835 with an ant colony, 0.835 with a GA, 0.835 with annealing and 0.834 with random search. DV without any prompt search gives 0.835. The best prompt set that any method tried, picked with the label, is only 0.009 better.
+\paragraph*{Selecting prompts: no headroom.} Searching MedSAM2 prompts gave 0.835 with an ant colony, a GA and annealing, and 0.834 with random search; DV without any prompt search gave 0.835. The best prompt set tried by any method, identified with the label, was only 0.009 better.
 
-\paragraph*{Choosing training changes: random is enough} ShiftColony did not pass its rule (Table~\ref{tab:arms}). Its difference to fresh random chains is $+0.0002$ $[-0.0008,+0.0012]$ in P2, and it is better in three of six hospitals. The interval also excludes the gain of 0.01 that we had asked for. Random chains do help against no chains: $+0.0025$ $[+0.0005,+0.0048]$. Most of this gain is at the two weakest hospitals, I2CVB and BIDMC. By the logged rule, the final system therefore uses random chains. The search itself ran as planned: in the second round most chains of the archive were no longer hard (reset share between 0.67 and 1.00 in the runs that we could read). So the colony did find chains that the specialists could learn, but U2 and U3 gained nothing extra from them.
+\paragraph*{Selecting training chains: random selection suffices.} ShiftColony did not meet its criterion (Table~\ref{tab:arms}, Appendix~\ref{app:results}). Its difference from random chains was $+0.0002$ $[-0.0008,+0.0012]$ in P2, and it was better at three of six hospitals. The interval also excludes the required gain of 0.01. Random chains did help in comparison with no chains ($+0.0025$ $[+0.0005,+0.0048]$), mostly at the two weakest hospitals, I2CVB and BIDMC, and the final system therefore uses them. The search itself operated as intended: in the second round most archived chains were no longer difficult (reset fraction between 0.67 and 1.00 in the runs that could be read). The colony thus found chains that the specialists could learn, but U2 and U3 derived no additional benefit from them.
 
-\begin{table*}[t]
-\centering
-\caption{Choosing training changes for System~2 (three folds, two seeds). The mean is the hospital mean. Last column: ShiftColony minus the arm, per scan, 95\% interval.}
-\label{tab:arms}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcccccccccc}
-\toprule
- & P1 & P2 & \multicolumn{6}{c}{P2 per hidden hospital} & Missed & ShiftColony minus arm, P2 \\
-\cmidrule(lr){4-9}
-Arm & mean & mean & RUNMC & BMC & I2CVB & UCL & BIDMC & HK & slices & \\
-\midrule
-No chains & 0.894 & 0.873 & 0.919 & 0.869 & 0.811 & 0.896 & 0.862 & 0.880 & 0.99 & $+0.0027$ $[+0.0003,+0.0054]$ \\
-Random chains & 0.900 & 0.877 & 0.916 & 0.867 & 0.820 & 0.900 & 0.873 & 0.884 & 0.84 & $+0.0002$ $[-0.0008,+0.0012]$ \\
-Bayesian (TPE) & 0.900 & 0.877 & 0.917 & 0.867 & 0.822 & 0.899 & 0.871 & 0.883 & 0.89 & $+0.0002$ $[-0.0008,+0.0011]$ \\
-GA & 0.899 & 0.875 & 0.916 & 0.865 & 0.821 & 0.899 & 0.869 & 0.882 & 0.93 & $+0.0014$ $[+0.0004,+0.0025]$ \\
-One MAX--MIN colony & 0.901 & 0.876 & 0.916 & 0.865 & 0.821 & 0.900 & 0.872 & 0.882 & 0.81 & $+0.0010$ $[+0.0001,+0.0020]$ \\
-ShiftColony & 0.900 & 0.877 & 0.916 & 0.867 & 0.821 & 0.898 & 0.876 & 0.883 & 0.84 & -- \\
-\bottomrule
-\end{tabular}
-\end{table*}
+\paragraph*{Combining networks: a better tuning score, a worse result.} A perfect setting per scan would add 0.028 in P2, so headroom exists. GSK and DE, however, exceeded random search by only 0.0025 on the tuning score, half of the pre-specified limit, which indicates an easy search. In the full test the order at the hidden hospital was the reverse of the order in tuning. GSK and DE reached the highest tuning scores (0.895 each, random search 0.894) but the lowest P2 (0.868 and 0.870, random search 0.878). The untuned average was best (0.881; this comparison uses the first seed), and the tuned combination lost $0.0125$ $[0.0092,0.0159]$. One cause is known: the networks that produced the tuning maps had already seen the hidden hospital in training, so that the tuning score was optimistic.
 
-\paragraph*{Combining networks: a better tuning score, a worse result} A perfect setting per scan would add 0.028 in P2, so there is room. But GSK or DE beat random search by only 0.0025 on the tuning score, half of the logged limit, so the search is not hard. In the full test the order on the hidden hospital was the reverse of what tuning promised. GSK and DE reached the highest tuning scores (0.895 each, random search 0.894), but the lowest P2 (0.868 and 0.870, random search 0.878). The untuned average was best (0.881; this comparison uses the first seed). The tuned mixture lost $0.0125$ $[0.0092,0.0159]$. One reason is known: the networks that made the tuning maps had already seen the hidden hospital in training, so the tuning score was too optimistic.
+Training a score with 162 weights was also unsuccessful (Table~\ref{tab:score}, Appendix~\ref{app:results}). The selected nature-inspired method was 0.0003 below the selected rival, random search ($[-0.0016,+0.0010]$), and no trained score exceeded the untrained one.
 
-Training a score with 162 weights also failed. The selected nature-inspired method was 0.0003 below the selected rival, random search ($[-0.0016,+0.0010]$), and no trained score beat the untrained one. Table~\ref{tab:score} lists all methods. Training on the final Dice was better than training on a squared error or on smoothed gradients, but random search used the same target and did as well.
-
-\begin{table}[t]
-\centering
-\caption{Problem 8: training a score for masks (every hospital hidden once, three seeds, reduced maps). Hospital means.}
-\label{tab:score}
-\footnotesize
-\begin{tabular}{llcc}
-\toprule
-Method & Group & P1 & P2 \\
-\midrule
-Not trained (average of U2, U3) & -- & \textbf{0.8894} & \textbf{0.8690} \\
-Random search & rival & 0.8884 & 0.8670 \\
-DE & NIC & 0.8889 & 0.8668 \\
-GSK & NIC & 0.8883 & 0.8660 \\
-CMA-ES & NIC & 0.8860 & 0.8646 \\
-Squared error & rival & 0.8816 & 0.8602 \\
-Smoothed gradients & rival & 0.8788 & 0.8576 \\
-Boosted trees & rival & 0.8783 & 0.8558 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Three problems with a logged prediction}\label{sec:three}
+\subsection{Three problems with a recorded prediction}\label{sec:three}
 All three predictions held (Table~\ref{tab:cells}).
 
 \begin{table}[t]
@@ -1241,45 +942,32 @@ GA & 0.4638 & & \\
 \end{tabular}
 \end{table}
 
-\paragraph*{N1} The exact program proved the best answer on every image, in 0.015~s. Ants and GA found the same answers more slowly. The problem is easy: a greedy choice already reaches 99.85\% of the best value. So this case shows that nature-inspired search is not needed here, not that it fails on hard selection problems.
+\paragraph*{N1.} The integer program proved the optimal answer for every image, in 0.015~s. The ants and the GA found the same answers more slowly. The problem is easy, as a greedy choice already attains 99.85\% of the best value. The case therefore shows that nature-inspired search is unnecessary here, not that it fails on difficult selection problems.
 
-\paragraph*{N2} Evolution is the one clear win in this paper. It beats annealing, the rival chosen by the rule, by $+0.086$ $[+0.031,+0.136]$, and random search by $+0.040$ $[+0.010,+0.071]$ (97.5\% intervals). The win is narrow in three ways. About three quarters of the gap to annealing comes from one image type. All methods fail on two of the six types. And the GA did not beat random search, so this is a result for one evolutionary method, not for the whole family. A higher training score also hardly predicted a higher score on the hidden type (rank correlation 0.18). Table~\ref{tab:n2} gives the results per type.
+\paragraph*{N2.} Evolution provides the one clear success of nature-inspired search in this study. It exceeded annealing, the rival chosen by the criterion, by $+0.086$ $[+0.031,+0.136]$, and random search by $+0.040$ $[+0.010,+0.071]$ (97.5\% intervals). The success is limited in three respects. About three quarters of the gap to annealing came from one image type (Table~\ref{tab:n2}, Appendix~\ref{app:results}). All methods failed on two of the six types. The GA did not outperform random search, so the result concerns one evolutionary method and not the whole family. A higher training score, moreover, hardly predicted a higher score on the hidden type (rank correlation 0.18).
 
-\begin{table*}[t]
+\paragraph*{N3.} After fine-tuning, the ants equalled a single random choice. Their difference from annealing, the chosen rival, was $+0.005$ $[-0.013,+0.024]$.
+
+\subsection{Synthesis of all 13 problems}\label{sec:all}
+Table~\ref{tab:cases} combines all problems. Nature-inspired search clearly outperformed the strongest rival in one of 13 cases (row~12) and slightly in one (row~1). It was far better than random search in row~3, but a structured solver was better still. Three questions order the cases:
+\begin{enumerate}
+\item \textbf{Is there headroom?} In rows 4 and 5 almost none was left.
+\item \textbf{Is the search difficult?} A sophisticated search has little to add if a structured or exact solver is available (rows 3 and 11), if all settings can be enumerated (row 6), or if random selection performs equally well (rows 4, 8, 9 and 13).
+\item \textbf{Is the score faithful?} In rows 2, 8 and 10 a higher score did not correspond to a better mask.
+\end{enumerate}
+In row~12 the first two answers are affirmative: headroom existed, and no exact solver is known to us. The third is negative. The questions thus describe the pattern but do not decide every case. They were formulated after most of the cases, so the table does not constitute a test of them. Only rows 11--13 had recorded predictions. All three held, but two of them stated ``no win'', which is also the most frequent outcome. We regard the check as \emph{supported, not proven}.
+
+\begin{table}[t]
 \centering
-\caption{N2 per hidden image type (AP50, three seeds).}
-\label{tab:n2}
-\footnotesize
-\begin{tabular}{lccccccc}
-\toprule
-Method & bright 1024 & colour $256\times320$ & dark 256 & dark 360 & dark $512\times640$ & dark $520\times696$ & Mean \\
-\midrule
-\textbf{Evolution} & 0.000 & 0.018 & 0.691 & \textbf{0.780} & 0.306 & \textbf{0.799} & \textbf{0.432} \\
-Small U-Net, same ten images & \textbf{0.024} & \textbf{0.025} & 0.658 & 0.656 & \textbf{0.315} & 0.755 & 0.405 \\
-Random & 0.000 & 0.000 & 0.672 & 0.738 & 0.195 & 0.749 & 0.392 \\
-GA & 0.000 & 0.001 & 0.668 & 0.743 & 0.129 & 0.747 & 0.381 \\
-Random, same sizes & 0.000 & 0.008 & 0.689 & 0.583 & 0.237 & 0.726 & 0.374 \\
-Annealing & 0.000 & 0.001 & \textbf{0.715} & 0.383 & 0.185 & 0.793 & 0.346 \\
-Otsu threshold & 0.000 & 0.000 & 0.581 & 0.591 & 0.304 & 0.546 & 0.337 \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\paragraph*{N3} After fine-tuning, the ants equal one single random choice. Their difference to annealing, the chosen rival, is $+0.005$ $[-0.013,+0.024]$.
-
-\subsection{All 13 search problems}\label{sec:all}
-
-\begin{table*}[t]
-\centering
-\caption{Every problem on which we tried nature-inspired search (NIC). ``Rival'' is the strongest method without NIC that we ran, except that in N2 and N3 the logged rule chose annealing. The last column says whether a decision rule was logged before the run. Dice values from different rows are not comparable. Many rows share the same scans.}
+\caption{The 13 problems to which nature-inspired search (NIC) was applied. ``Rival'' is the strongest method without NIC in our experiments, except that in N2 and N3 the pre-specified criterion chose annealing. The last column says whether a decision criterion was written before the run. Dice values from different rows are not comparable. Many rows share the same scans.}
 \label{tab:cases}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{rp{4.5cm}p{2.5cm}p{2.7cm}p{3.1cm}p{1.9cm}l}
+\begin{tabular}{rp{0.227\textwidth}p{0.126\textwidth}p{0.136\textwidth}p{0.156\textwidth}p{0.096\textwidth}l}
 \toprule
  & What is searched & Data & Best NIC & Rival & Verdict & Rule \\
 \midrule
-1 & One box per slice, hand-made score & 74 scans & ants 0.751 & dynamic programming 0.744 & small win & no$^{a}$ \\
+1 & One box per slice, hand-crafted score & 74 scans & ants 0.751 & dynamic programming 0.744 & small win & no$^{a}$ \\
 2 & The same with better candidates & Prostate158 & ants 0.759 & dynamic programming 0.784 & loses & yes$^{b}$ \\
 3 & One outline per slice, learned score & 64 scans & ACS 0.816 & DV 0.835 & loses & yes \\
 4 & Prompts for MedSAM2 & 64 scans & ants 0.835 & random 0.835 & tie & yes \\
@@ -1293,77 +981,360 @@ Otsu threshold & 0.000 & 0.000 & 0.581 & 0.591 & 0.304 & 0.546 & 0.337 \\
 12 & Filter program (N2) & 6 image types & evolution 0.432 & annealing 0.346; random 0.392 & \textbf{win}, narrow & yes \\
 13 & Shrinking a network (N3) & 6 image types & ants 0.467 & annealing 0.462; one random choice 0.467 & tie & yes \\
 \bottomrule
-\multicolumn{7}{p{17cm}}{$^{a}$Settings were frozen before the run, but no decision rule was logged. $^{b}$The logged rule compared the system with MedSAM and the proposer's box, not with dynamic programming. $^{c}$The question was whether competing colonies beat independent ones; both reached 0.916, because the organs hardly touch. $^{d}$The untrained score was better than both (0.869).}
+\multicolumn{7}{p{0.95\textwidth}}{$^{a}$Settings were frozen before the run, but no criterion was written. $^{b}$The pre-specified criterion compared the system with MedSAM and the proposed box, not with dynamic programming. $^{c}$The question was whether competing colonies beat independent ones; both reached 0.916, because the organs hardly touch. $^{d}$The untrained score was better than both (0.869).}
 \end{tabular}
-\end{table*}
+\end{table}
 
-Table~\ref{tab:cases} puts everything together. Nature-inspired search beats the strongest rival clearly in one case of 13 (row~12) and slightly in one (row~1). It is far better than random search in row~3, but there an exact solver is better still. Three questions sort the cases:
-\begin{enumerate}
-\item \textbf{Is there room?} In rows 4 and 5 almost none was left.
-\item \textbf{Is the search hard?} If an exact solver exists (rows 3 and 11), if all settings can simply be tried (row 6), or if random choice is as good (rows 4, 8, 9 and 13), a clever search has nothing to add.
-\item \textbf{Is the score honest?} In rows 2, 8 and 10 a higher score did not mean a better mask.
-\end{enumerate}
-In row~12 the first two answers are yes: there was room, and no exact solver is known to us. The third is no. So the questions describe the pattern but do not decide every case.
-
-These questions were written down after most of the cases, so the table is not a test of them. Only rows 11--13 had logged predictions. All three held, but two of them said ``no win'', which is also the most common outcome. We call the check \emph{supported, not proven}.
-
-%======================================================================
 \section{Discussion}\label{sec:discussion}
-\subsection{Search, score or training?}
-\paragraph*{A stronger search} brought little. Where an exact solver for the whole score existed, it was at least as good and faster. Where none existed, random choice was usually as good. The one clear exception is the filter program of N2. Searching still matters: random search was 0.111 below the exact solver in System~1. But once a good simple or exact method is in place, a nature-inspired one seldom adds to it.
 
-\paragraph*{A more honest score} has the most room in System~1. The true score would add 0.098 to the same solver, about ten times the difference between this solver and annealing, the next best. We do not know how to get this score without labels. An attempt to train the score of System~2 on the final Dice, with evolution and with other methods, did not improve it. The result is a measured target for future work, not a solution.
+\subsection{Search, score or training}
+\paragraph*{Stronger search} contributed little. Where a structured or exact solver was available for the complete score, it was at least as good and faster; where none was available, random selection usually performed equally well. The filter programs of N2 are the one clear exception. Search as such remains important, as random search was 0.111 below DV in System~1. Once a good simple or structured method is in place, however, a nature-inspired method seldom improves on it.
 
-\paragraph*{Better training and design} brought the gains that we could show at hidden hospitals. The largest parts are simple: a second look at an enlarged crop ($+0.042$), and training this second stage with damaged hints instead of exact ones ($+0.043$). Reading thin slices with a step helped the two hospitals that have them. None of these needed an optimiser.
+\paragraph*{A more faithful score} offers the largest headroom in System~1. The true score would add 0.098 to the same solver, about ten times the difference between this solver and annealing, the next best method. How to obtain such a score without labels remains open. Training the score of System~2 on the final Dice, with evolutionary and other methods, did not improve it. The result defines a measured target for future work, not a solution.
 
-The two systems were trained on different hospitals, so we cannot say that one way is better than another by a certain amount. The statement holds inside each system.
+\paragraph*{Better training and design} produced the gains that we could demonstrate at hidden hospitals. The main components are simple: a second pass on an enlarged crop ($+0.042$) and the training of this stage with degraded instead of exact hints ($+0.043$). Sampling thin slices with a step helped the two hospitals concerned. None of these components required an optimiser.
 
-\subsection{Three questions before choosing an optimiser}\label{sec:check}
-For a new segmentation problem we suggest three cheap measurements:
+The two systems were trained on different hospitals, and the size of these effects cannot be compared between them. The statements hold within each system.
+
+\subsection{Three checks before an optimiser is chosen}\label{sec:check}
+For a new segmentation problem we suggest three inexpensive measurements:
 \begin{enumerate}
-\item \textbf{Room.} Use the labels of a development set to make the perfect choice. If this hardly improves the result, no optimiser can help.
-\item \textbf{Hardness.} Look for an exact method first. If there is none, run random search with the same budget. If a clever method is not clearly better on the search score itself, stop there.
-\item \textbf{Honesty.} Check whether a better search score means a better result on data that the search has not seen. If not, improve the score first. A stronger optimiser will only find its errors faster.
+\item \textbf{Headroom.} Use the labels of a development set to make the perfect choice. If this hardly improves the result, no optimiser can help.
+\item \textbf{Difficulty.} Look first for a structured or exact method. If none exists, run random search with the same budget. If a sophisticated method is not clearly better on the search score itself, a full experiment is unlikely to be worthwhile.
+\item \textbf{Fidelity.} Test whether a better search score corresponds to a better result on data that the search has not seen. If it does not, improve the score first; a stronger optimiser will mainly find its errors faster.
 \end{enumerate}
-In the fusion problem this check took a fraction of the full experiment and already showed that the search was not hard. We ran the full experiment all the same, and it confirmed the warning: the tuned mixture was worse than the plain average.
+In the combination of networks this check required a fraction of the full experiment and already indicated that the search was easy. The full experiment confirmed the warning. The check also has limits: evolution succeeded in N2 although the third question was answered negatively. A negative answer is therefore a warning, not a proof.
 
-The check has limits. It was written down after most of our cases. Evolution won N2 although the third question was answered with no. So a ``no'' is a warning and not a proof.
+\subsection{Implications for nature-inspired methods}
+Our results do not imply that nature-inspired methods are weak. ACO was far better than random search in System~1 ($+0.089$), and the ant colonies were the best of the eight optimisers at 200 evaluations. The results indicate instead that segmentation problems often have a structure, such as a chain of slices or a simple sum, that a dedicated method can exploit. The clear success occurred where we know of no such structure: a program of discrete steps with numerical parameters. This agrees with the published strength of evolution in building filter programs~\cite{cortacero2023kartezio}, and further applications may be most promising there.
 
-\subsection{What this means for nature-inspired methods}
-Our results do not say that nature-inspired methods are weak. ACO was far better than random search in System~1 ($+0.089$), and the ant colonies were the best of the eight optimisers when only 200 evaluations were allowed. They say that segmentation problems often have a structure, such as a chain of slices or a simple sum, that an exact method can use. The clear win came where we know of no such structure: a program of discrete steps with numbers inside. This agrees with published work, where evolution is strong at building filter programs~\cite{cortacero2023kartezio}. It is where we would look for the next useful application.
+ShiftColony illustrates the value of a simple comparator. It equalled a Bayesian search and was slightly above a GA and a standard ant colony. Without the random arm, this could have been reported as a success. In line with the criticism of metaphor-based design~\cite{camacho2026beyond}, we present ShiftColony as a variant of the MAX--MIN ant system for one task, defined by its equations, and not as a new metaheuristic. GSK, whose name is also a metaphor, did not outperform the older DE in either of the two problems that used both. Automatic configuration, recommended by the same authors, might yield a better variant; it was not attempted here.
 
-ShiftColony shows the value of a simple rival. We changed three equations of the ant system for this problem, and the result equalled a Bayesian search and was slightly above a GA and a standard ant colony. Without the random arm this could have been reported as a success. With it, we see that random chains do the same work.
+\subsection{Lack of confirmation on the independent cohort}
+The reason for the smaller gain on Prostate158 is not established. Three differences from the three-fold test may contribute. First, all six hospitals were used for training, which may benefit nnU-Net more than our system. Second, about 60\% of the earlier gain came from I2CVB, whose slices are much thinner; the examinations of Prostate158 that we inspected have slices of about 3~mm, so that the slice step has little effect. Third, a few failures of the first stage were costly. A plausibility check of the first stage, such as its agreement with a second network, might detect such cases, but would have to be tested on another independent cohort.
 
-This fits the criticism of metaphor-based design~\cite{camacho2026beyond}. We therefore present ShiftColony as a variant of the MAX--MIN ant system for one task, described by its equations, and not as a new metaheuristic. GSK, whose name is also a metaphor, was not better than the older DE in either of our two problems that used both. ShiftColony was designed by hand. Automatic configuration, which the same authors recommend, might find a better variant; we have not tried it.
-
-\subsection{Why was the gain not confirmed on Prostate158?}
-We do not know. Three things differ from the three-fold test. First, all six hospitals were used for training, which may help nnU-Net more than our system. Second, about 60\% of the earlier gain came from I2CVB, whose slices are much thinner; the exams of Prostate158 that we looked at have slices of about 3~mm, so the slice step has little to do there. Third, a few failures of the first stage cost a lot. A simple check of the first stage, such as its agreement with a second network, could catch such cases. We have not tested this, and a test would need another independent cohort.
-
-%======================================================================
-\section{Limitations}\label{sec:limitations}
+\subsection{Limitations}\label{sec:limitations}
 \begin{enumerate}
-\item \textbf{No win on the independent cohort.} System~2 did not pass its final test against nnU-Net on Prostate158. Its clear gain with hidden hospitals comes for about 60\% from one hospital.
-\item \textbf{Repeated use of the same hospitals.} All six hospitals guided the design of System~2. The 64 test scans and Prostate158 had each been used once by an earlier pipeline of ours.
-\item \textbf{Pretraining overlap.} MedSAM was pretrained on the six prostate sources, which may flatter System~1.
-\item \textbf{Few seeds.} nnU-Net, the three-fold system and the ablations have one seed each. The final system has three, but they show only that its training is stable, not that its gain over nnU-Net is.
-\item \textbf{Our own log.} The rules were dated in our project log, not in a public registry.
-\item \textbf{The three questions are not proven.} See Section~\ref{sec:all}. The 13 cases are not independent, because many share the same scans.
-\item \textbf{Unequal use of the budget.} In System~1 our MAX--MIN colony often stopped before its 1,000 evaluations (Section~\ref{sec:search1}). Its place among the optimisers is therefore less certain than that of the others.
-\item \textbf{Settings of the search methods.} Settings were chosen by hand or from small lists. Another setting could change the order of close methods. For PSO, DE and CMA-ES the rounding of real numbers to candidates is a further handicap.
-\item \textbf{ShiftColony as a whole.} We compared it with other searches but did not test its three changed equations one by one, because the logged plan asked for this only after a win.
-\item \textbf{One organ.} The system results are for the prostate in T2-weighted MRI.
+\item \textbf{Independent confirmation.} System~2 did not meet its criterion on Prostate158, and about 60\% of its gain at hidden hospitals came from one hospital.
+\item \textbf{Strength of the baseline.} nnU-Net was used in its 2D configuration, with 100 epochs and one seed, whereas System~2 averages a 2.5D and a 3D network. A longer training, a 3D configuration or an ensemble of nnU-Net could reduce the difference.
+\item \textbf{Number of seeds.} The three-fold system and its ablations also have one seed each. The three seeds of the final system demonstrate the stability of its training, not of its gain over nnU-Net.
+\item \textbf{Uncertainty across hospitals.} Most intervals resample scans and treat them as independent. With five or six hospitals, the uncertainty for a further hospital is larger than these intervals suggest.
+\item \textbf{Repeated use of data.} All six hospitals guided the design of System~2, and the 64 test scans and Prostate158 had each been used once by an earlier pipeline.
+\item \textbf{Pretraining overlap.} MedSAM was pretrained on the six prostate sources, which may favour System~1 and its MedSAM-based baselines.
+\item \textbf{Criteria.} The criteria were dated in our project log, not in a public registry.
+\item \textbf{The proposed checks.} They are supported, not proven (Section~\ref{sec:all}), and the 13 cases are not independent, because many share the same scans.
+\item \textbf{Search settings.} The MAX--MIN colony often stopped before its full budget (Section~\ref{sec:search1}). Settings were chosen manually or from short lists, and other settings could change the order of similar methods. The modified equations of ShiftColony were not tested individually, because the plan provided for this only after a success.
+\item \textbf{Scope.} The results of the two systems concern one organ in T2-weighted MRI.
 \end{enumerate}
 
-%======================================================================
 \section{Conclusion}\label{sec:conclusion}
-We asked what fixes segmentation at a hospital that gave no training data. In our two systems, a stronger nature-inspired search was rarely the answer: it clearly beat its strongest rival in one of 13 problems. In the first system an exact solver was better, and the label-free score set the limit. In the second system, simple choices in training and design brought the gains that we could measure. This system was above nnU-Net at all six hidden hospitals, but an independent cohort did not confirm the advantage.
+We examined whether stronger search, a more faithful score, or better training and design improves segmentation at hospitals that contributed no training data. In our two systems, stronger nature-inspired search was rarely the answer: it clearly outperformed its strongest rival in one of 13 problems. In the first system a structured solver was better, and the label-free score was the main limitation. In the second, simple choices in training and design produced the measurable gains. This system exceeded nnU-Net at all six hidden hospitals, but an independent cohort did not confirm the advantage.
 
-Before choosing an optimiser, we suggest measuring three things: the room for improvement, the hardness of the search and the honesty of the score. Our cases support this check but do not prove it. The next step is to test it on other organs and tasks, with the prediction written before the run.
+Before an optimiser is chosen, we recommend measuring the headroom, the difficulty of the search and the fidelity of the score. Our cases support these checks but do not prove them. The next step is to test them on other organs and tasks, with predictions recorded before the runs.
+
+\backmatter
 
 \section*{Declarations}
-\textbf{Funding:} this work received no funding. \textbf{Ethics:} only public, de-identified data were used. \textbf{Data and code:} all data sets are public. The code, the run notebooks and the log are at \url{https://github.com/Ahmed-Mohsen-2005/PheroSAM-NIC-project}: branch \texttt{V2} holds System~2 and the later studies, and branch \texttt{fixes} holds System~1. \textbf{Author contributions:} O.~H. Ahmed, A.~M. Abdelsattar and A.~M. Mahmood contributed equally and share first authorship. \todo{What each of the four authors did; competing interests.}
+\begin{itemize}
+\item \textbf{Funding:} No funding was received for this work.
+\item \textbf{Competing interests:} \todo{statement to be confirmed by all four authors.}
+\item \textbf{Ethics approval and consent to participate:} Not applicable. Only public, de-identified data were used.
+\item \textbf{Consent for publication:} Not applicable.
+\item \textbf{Data availability:} All data sets are public and are cited in Section~\ref{sec:data}.
+\item \textbf{Code availability:} The code, the executed notebooks and the project log are available at \url{https://github.com/Ahmed-Mohsen-2005/PheroSAM-NIC-project}. Branch \texttt{V2} contains System~2 and the later studies, and branch \texttt{fixes} contains System~1.
+\item \textbf{Author contributions:} O.H.A., A.M.A. and A.M.M. contributed equally and share first authorship. \todo{role of each of the four authors.}
+\item \textbf{Use of AI tools:} \todo{to be confirmed and completed by the authors: a large language model assisted with the code, the analysis and the drafting of this manuscript; the authors checked the content and take full responsibility for it.}
+\end{itemize}
 
-\bibliographystyle{IEEEtran}
+\begin{appendices}
+
+\section{Settings and procedures}\label{app:settings}
+
+\begin{table}[t]
+\centering
+\caption{Main decisions in the development of the two systems. ``Dev'' = the 12 development scans of System~1; ``degraded RUNMC'' = see Eq.~\eqref{eq:weaken}. Differences are in Dice with 95\% intervals.}
+\label{tab:selection}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{0.219\textwidth}p{0.170\textwidth}p{0.361\textwidth}p{0.159\textwidth}}
+\toprule
+Choice & Chosen on & Evidence & Decision \\
+\midrule
+\multicolumn{4}{l}{\textbf{System~1}} \\
+Proposer: nnU-Net with normal or strong augmentation & dev & mean Dice 0.595 against 0.674 & strong augmentation \\
+Extra terms in the score (caution, shape, position) & degraded RUNMC & 27 combinations between 0.9118 and 0.9148 & none, the simplest \\
+Ranks within the scan & dev & $+0.014$ $[+0.001,+0.036]$, better on 9 of 12 scans & added \\
+Moving the boxes & dev & $-0.019$ & removed \\
+Settings of each optimiser & ten degraded RUNMC scans & six settings each, by score $F$ & Table~\ref{tab:hp1} \\
+Consensus of many good selections & dev & $-0.004$ $[-0.009,+0.002]$ & rejected \\
+\midrule
+\multicolumn{4}{l}{\textbf{System~2}} \\
+Slice step & 116 scans, three folds & P1 $+0.039$ $[+0.023,+0.057]$ on the thin-slice hospitals, P2 $-0.0007$ on the others & added \\
+Left--right instead of front--back mirror & 116 scans, three folds & P2 $-0.003$ $[-0.020,+0.007]$ & rejected \\
+Training changes & 116 scans, three folds & random chains $+0.0025$ $[+0.0005,+0.0048]$; ShiftColony no better & random chains \\
+Tuned mixture of the networks & one hospital hidden & P2 $-0.0125$ $[-0.0159,-0.0092]$ & plain average \\
+Trained score for masks & 116 scans & best trained score $-0.0017$ $[-0.0026,-0.0006]$ & not trained \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Settings of System~1. For each optimiser the six tried settings are listed; the chosen one is in bold.}
+\label{tab:hp1}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{0.191\textwidth}p{0.763\textwidth}}
+\toprule
+Part & Settings \\
+\midrule
+Candidates & proposal network thresholds 0.5, 0.1, 0.3, 0.7; margins 0 and 6 pixels; one box enlarged by 20\%; two boxes that overlap by more than 0.9 count as one; MedSAM2 from key slices at 25, 50 and 75\% of the gland \\
+Precision model & five gradient-boosted tree models; 200 rounds, learning rate 0.05, at most 15 leaves, at least 20 samples per leaf, $L_2$ penalty 1 \\
+Score and DV & smoothness weight 0.1 (fixed, not tuned); overlap with an empty slice 0.5; at most 20 Dinkelbach rounds \\
+\midrule
+ACO ($\rho,\beta$) & (0.1, 2), (0.05, 2), \textbf{(0.2, 2)}, (0.1, 1), (0.1, 3), (0.2, 1); 20 ants \\
+ACS ($q_0,\rho$) & (0.9, 0.1), (0.5, 0.1), (0.95, 0.1), (0.9, 0.05), (0.9, 0.2), \textbf{(0.7, 0.2)}; 20 ants, local evaporation 0.1 \\
+GA (population, mutation) & (20, 0.1), (10, 0.1), (40, 0.1), \textbf{(20, 0.05)}, (20, 0.2), (10, 0.2); best of two as parent, uniform crossover, best one kept \\
+DE ($F,CR$) & (0.5, 0.9), (0.5, 0.3), (0.8, 0.9), (0.3, 0.9), (0.8, 0.3), \textbf{(0.5, 0.1)}; population 20 \\
+PSO ($w,c_1,c_2$) & \textbf{(0.7, 1.5, 1.5)}, (0.5, 1.5, 1.5), (0.9, 1.5, 1.5), (0.7, 1, 1), (0.7, 2, 2), (0.4, 1, 1); 20 particles \\
+CMA-ES ($\sigma_0$, population) & \textbf{(0.15, 12)}, (0.05, 12), (0.3, 12), (0.15, 6), (0.15, 24), (0.3, 24) \\
+Annealing ($T_0,T_1$) & (0.05, 0.001), (0.02, 0.001), (0.1, 0.001), (0.05, 0.0001), (0.2, 0.01), \textbf{(0.01, 0.0001)}; geometric cooling over 1,000 steps \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Settings of System~2.}
+\label{tab:hp2}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.196\textwidth}p{0.149\textwidth}p{0.149\textwidth}p{0.149\textwidth}}
+\toprule
+ & U1 & U2 & U3 \\
+\midrule
+Input & $256^2$, 5 slices & $256^2$, 5 slices, hint & $160^2$, 16 slices, hint \\
+Channels & 32, 64, 128, 256, 320, 320 & as U1 & 32, 64, 128, 256, 320 \\
+Weights & 10.8~M & 10.8~M & 16.4~M \\
+Batch & 16 & 16 & 2 \\
+Steps, three folds & 4,000 & 8,000 & 6,000 \\
+Steps, final & 4,000 & 10,000 & 8,000 \\
+\midrule
+Optimiser & \multicolumn{3}{p{0.476\textwidth}}{AdamW, peak learning rate $10^{-3}$, one cycle with 10\% warm-up, weight decay $10^{-2}$, gradient norm at most 1, 16-bit precision} \\
+Geometry & \multicolumn{3}{p{0.476\textwidth}}{zoom $e^{[-0.25,0.25]}$; turn up to 0.35~rad ($p=0.5$); shift up to 15\%; mirror ($p=0.5$)} \\
+Appearance & \multicolumn{3}{p{0.476\textwidth}}{contrast exponent $e^{[-0.5,0.5]}$ ($p=0.5$); bias field up to 0.5 ($p=0.4$); blur ($p=0.25$); brightness ($p=0.5$); noise up to 0.2 ($p=0.3$)} \\
+Chains & \multicolumn{3}{p{0.476\textwidth}}{1--5 of ten MRI changes at three strengths, on half of the samples} \\
+Output & \multicolumn{3}{p{0.476\textwidth}}{mean of image and mirror image; U3 blocks overlap by half} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Settings of the other searches.}
+\label{tab:hp3}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.170\textwidth}p{0.510\textwidth}}
+\toprule
+Search & Settings \\
+\midrule
+Prompts & 30 MedSAM2 runs per scan; 1--5 prompts from seven key slices $\times$ three boxes; three seeds \\
+ShiftColony & 24 ants, $\rho=0.5$, pheromone in $[0.01,1]$; preference 1, 0.85, 0.7 for mild, medium and strong changes; 240 + 120 chains; fine-tuning U2 1,500 and U3 1,200 steps at $3\cdot10^{-4}$ \\
+GA and TPE on chains & GA: 24 chains, best of three as parent, mutation 0.2; TPE: 24 random starts \\
+Mixture & GSK, DE ($F=0.5$, $CR=0.9$) and random search; 30 solutions, 900 evaluations \\
+Mask score & 162 weights; GSK, DE, CMA-ES and random search; three seeds \\
+N1 & 2,000 tries; ants and GA start from the greedy answer; exact program limited to 60~s \\
+N2 & 10,000 programs, three seeds; GA: 50 programs, best of three as parent, best two kept; annealing from 0.05 to 0.0005 \\
+N3 & 2,000 tests, 25\% of the cost, at least two channels per layer, three seeds; 600 steps of fine-tuning \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{algorithm}[t]
+\caption{Training U2 or U3 with some hospitals hidden}
+\label{alg:train}
+\footnotesize
+\begin{algorithmic}[1]
+\Require hospitals $H$ that may train; fixed number of steps $N$
+\For{$n=1,\dots,N$}
+  \For{each sample of the batch}
+    \State draw a hospital from $H$, one of its scans, and a slice
+    \State take the neighbouring slices with the step of Eq.~\eqref{eq:step}
+    \State crop around the label's box, with random zoom, turn and shift
+    \State apply normal image changes \textbf{or} a random MRI chain (1:1)
+    \State make the hint from the label and damage it
+  \EndFor
+  \State one AdamW step on $\mathcal{L}$; update $\bar\theta$ \Comment{Eqs.~\eqref{eq:loss}, \eqref{eq:ema}}
+\EndFor
+\State \Return $\bar\theta_N$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[t]
+\caption{Evolution of a filter program (N2)}
+\label{alg:evo}
+\footnotesize
+\begin{algorithmic}[1]
+\Require ten training images; score $f=0.8\,\mathrm{AP50}+0.2\,\mathrm{IoU}$ of the cell pixels
+\State parent $\gets$ random program of 30 steps
+\While{fewer than 10,000 programs tested}
+  \State make five children: change random numbers of the parent until a step that matters has changed
+  \State $b\gets$ best child
+  \If{$f(b)\ge f(\text{parent})$} parent $\gets b$ \EndIf
+\EndWhile
+\State \Return best program seen
+\end{algorithmic}
+\end{algorithm}
+
+\section{Additional results}\label{app:results}
+
+\begin{table}[t]
+\centering
+\caption{Ablation of the ant colony in System~1 (12 development scans, 1,000 evaluations, five seeds). Friedman $p=1.2\cdot10^{-6}$, critical difference 1.76. This version still moved the boxes.}
+\label{tab:acoparts}
+\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Version & Dice & Change & Mean rank \\
+\midrule
+Full colony & 0.772 & -- & 2.75 \\
+No pheromone & 0.769 & $-0.003$ & 3.17 \\
+No pheromone limits (Ant System) & 0.769 & $-0.004$ & 3.25 \\
+No heuristic & 0.730 & $-0.043$ & 4.75 \\
+Boxes not moved & \textbf{0.792} & $+0.019$ & \textbf{1.08} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Dice when the score uses the true precision plus a random error of size $\sigma$ (12 development scans, 1,000 evaluations, three seeds). Uses labels.}
+\label{tab:noise}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+$\sigma$ & DV & Annealing & ACS & ACO & GA & Random \\
+\midrule
+0 & \textbf{0.930} & 0.918 & 0.908 & 0.900 & 0.878 & 0.740 \\
+0.05 & \textbf{0.916} & 0.908 & 0.854 & 0.858 & 0.873 & 0.741 \\
+0.1 & \textbf{0.904} & 0.893 & 0.839 & 0.833 & 0.858 & 0.729 \\
+0.2 & \textbf{0.857} & 0.839 & 0.790 & 0.799 & 0.799 & 0.700 \\
+0.3 & \textbf{0.780} & 0.769 & 0.756 & 0.731 & 0.729 & 0.662 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Final system, three training seeds (hospital means).}
+\label{tab:seeds2}
+\footnotesize
+\begin{tabular}{lccccc}
+\toprule
+Seed & P1 & P2 & HD95 & False & Missed \\
+\midrule
+0 & 0.9076 & 0.8811 & 5.31 & 3.01 & 0.58 \\
+1 & 0.9058 & 0.8804 & 5.26 & 2.92 & 0.63 \\
+2 & 0.9056 & 0.8800 & 5.32 & 2.96 & 0.73 \\
+\midrule
+Mean & 0.9064 & 0.8805 & 5.30 & 2.97 & 0.65 \\
+Standard deviation & 0.0011 & 0.0005 & 0.03 & 0.05 & 0.07 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Seed sensitivity of the optimisers in System~1 (64 test scans, five seeds). ``Scan SD'': standard deviation over the seeds on one scan, averaged over scans.}
+\label{tab:seeds1}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Method & Mean & Lowest--highest seed & Seed SD & Scan SD \\
+\midrule
+DV & 0.835 & -- & 0 & 0 \\
+Annealing & 0.825 & 0.822--0.827 & 0.002 & 0.010 \\
+ACS & 0.816 & 0.815--0.817 & 0.001 & 0.011 \\
+ACO & 0.812 & 0.809--0.814 & 0.002 & 0.014 \\
+GA & 0.809 & 0.806--0.811 & 0.002 & 0.013 \\
+PSO & 0.800 & 0.791--0.808 & 0.006 & 0.022 \\
+DE & 0.798 & 0.794--0.801 & 0.002 & 0.015 \\
+CMA-ES & 0.790 & 0.789--0.791 & 0.001 & 0.017 \\
+Random search & 0.724 & 0.718--0.728 & 0.004 & 0.020 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Choosing training changes for System~2 (three folds, two seeds). The mean is the hospital mean. Last column: ShiftColony minus the arm, per scan, 95\% interval.}
+\label{tab:arms}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+ & P1 & P2 & \multicolumn{6}{c}{P2 per hidden hospital} & Missed & ShiftColony minus arm, P2 \\
+\cmidrule(lr){4-9}
+Arm & mean & mean & RUNMC & BMC & I2CVB & UCL & BIDMC & HK & slices & \\
+\midrule
+No chains & 0.894 & 0.873 & 0.919 & 0.869 & 0.811 & 0.896 & 0.862 & 0.880 & 0.99 & $+0.0027$ $[+0.0003,+0.0054]$ \\
+Random chains & 0.900 & 0.877 & 0.916 & 0.867 & 0.820 & 0.900 & 0.873 & 0.884 & 0.84 & $+0.0002$ $[-0.0008,+0.0012]$ \\
+Bayesian (TPE) & 0.900 & 0.877 & 0.917 & 0.867 & 0.822 & 0.899 & 0.871 & 0.883 & 0.89 & $+0.0002$ $[-0.0008,+0.0011]$ \\
+GA & 0.899 & 0.875 & 0.916 & 0.865 & 0.821 & 0.899 & 0.869 & 0.882 & 0.93 & $+0.0014$ $[+0.0004,+0.0025]$ \\
+One MAX--MIN colony & 0.901 & 0.876 & 0.916 & 0.865 & 0.821 & 0.900 & 0.872 & 0.882 & 0.81 & $+0.0010$ $[+0.0001,+0.0020]$ \\
+ShiftColony & 0.900 & 0.877 & 0.916 & 0.867 & 0.821 & 0.898 & 0.876 & 0.883 & 0.84 & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Problem 8: training a score for masks (every hospital hidden once, three seeds, reduced maps). Hospital means.}
+\label{tab:score}
+\footnotesize
+\begin{tabular}{llcc}
+\toprule
+Method & Group & P1 & P2 \\
+\midrule
+Not trained (average of U2, U3) & -- & \textbf{0.8894} & \textbf{0.8690} \\
+Random search & rival & 0.8884 & 0.8670 \\
+DE & NIC & 0.8889 & 0.8668 \\
+GSK & NIC & 0.8883 & 0.8660 \\
+CMA-ES & NIC & 0.8860 & 0.8646 \\
+Squared error & rival & 0.8816 & 0.8602 \\
+Smoothed gradients & rival & 0.8788 & 0.8576 \\
+Boosted trees & rival & 0.8783 & 0.8558 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{N2 per hidden image type (AP50, three seeds).}
+\label{tab:n2}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Method & bright 1024 & colour $256\times320$ & dark 256 & dark 360 & dark $512\times640$ & dark $520\times696$ & Mean \\
+\midrule
+\textbf{Evolution} & 0.000 & 0.018 & 0.691 & \textbf{0.780} & 0.306 & \textbf{0.799} & \textbf{0.432} \\
+Small U-Net, same ten images & \textbf{0.024} & \textbf{0.025} & 0.658 & 0.656 & \textbf{0.315} & 0.755 & 0.405 \\
+Random & 0.000 & 0.000 & 0.672 & 0.738 & 0.195 & 0.749 & 0.392 \\
+GA & 0.000 & 0.001 & 0.668 & 0.743 & 0.129 & 0.747 & 0.381 \\
+Random, same sizes & 0.000 & 0.008 & 0.689 & 0.583 & 0.237 & 0.726 & 0.374 \\
+Annealing & 0.000 & 0.001 & \textbf{0.715} & 0.383 & 0.185 & 0.793 & 0.346 \\
+Otsu threshold & 0.000 & 0.000 & 0.581 & 0.591 & 0.304 & 0.546 & 0.337 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\end{appendices}
+
 \bibliography{refs}
 
 \end{document}

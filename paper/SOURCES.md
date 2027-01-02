@@ -2,28 +2,35 @@
 
 *2 January 2027. First full draft. Plan: `docs/PAPER_ONE_OUTLINE.md`. F-numbers up to F25 are in `fixes/FIXES_LOG.md` (branch `fixes`; F24-F25 on `ua-moaco`), F26 and later in `journal/LOG.md` (branch `V2`).*
 
+## Springer version (2 January 2027)
+
+- `main.tex` now uses the Springer Nature class `sn-jnl`. The IEEE version is in git (commit `478811b`, same path). Parts below are named by their LaTeX label.
+- A script compared the decimal numbers of both versions: none added, none dropped. This does not prove that every sentence around a number is right.
+- `make_figures.py` now draws all four charts. The System 1 charts are read from the fx10a files on branch `fixes`; only labels and style changed.
+- Still not compiled. `sn-jnl.cls` and `sn-mathphys-num.bst` come with the Springer Nature template on Overleaf.
+
 ## Where each part comes from
 
 | Part of the paper | Source |
 |---|---|
-| Sec. III data, folds, P1/P2 | `journal/LOG.md` F27-F32; `journal/code/jdata.py`; cells: F42, `journal/code/cells.py` |
-| Sec. III what had been seen before | F23 and limitations of the old draft (`fixes`), F48 (`V2`), E1 in `docs/V11_LOG.md` (`phase-2`) |
-| Sec. IV System 1 | old draft, method section (`fixes`: `new_paper/paper/main.tex`) and its `SOURCES.md` |
-| Sec. V System 2 | `journal/code/wnet.py`, `jdata.py`, `shifts.py`; F27, F29 (slice step) |
-| Sec. VI search methods | F18-F21 (System 1), F30 + `ants.py` (ShiftColony), F31 (fusion), F37 and F40 (room, mask score), F42 + `pick.py`, `evolve.py`, `cellnet.py` (N1-N3) |
-| Table II and Fig. 2, 3 (System 1) | `fixes`: `new_paper/outputs/fx10_report_output/results/fx10_report/` (`fx10a_methods.csv`, `fx10_rules.csv`); picture: fx10c |
-| Table III and Fig. 4 (System 2) | `journal/output/j7-runned.ipynb` (`table_systems`) |
+| `sec:data`: data, folds, P1/P2 | `journal/LOG.md` F27-F32; `journal/code/jdata.py`; cells: F42, `journal/code/cells.py` |
+| `sec:seen`: prior exposure | F23 and limitations of the old draft (`fixes`), F48 (`V2`), E1 in `docs/V11_LOG.md` (`phase-2`) |
+| `sec:sys1`: System 1 | old draft, method section (`fixes`: `new_paper/paper/main.tex`) and its `SOURCES.md` |
+| `sec:sys2`: System 2 | `journal/code/wnet.py`, `jdata.py`, `shifts.py`; F27, F29 (slice step) |
+| `sec:search`: search methods | F18-F21 (System 1), F30 + `ants.py` (ShiftColony), F31 (fusion), F37 and F40 (room, mask score), F42 + `pick.py`, `evolve.py`, `cellnet.py` (N1-N3) |
+| `tab:sys1`, `tab:hosp1`, `fig:scatter`, `fig:qual` (System 1) | `fixes`: `new_paper/outputs/fx10_report_output/results/fx10_report/` (`fx10a_methods.csv`, `fx10_rules.csv`); picture: fx10c |
+| `tab:sys2`, `tab:hosp2`, `fig:systems` (System 2) | `journal/output/j7-runned.ipynb` (`table_systems`) |
 | Three seeds of the final system | `journal/output/j7-runned.ipynb` (`table_seeds`); rule F51, result F53 |
 | Every exam counted once | `journal/output/j6e-runned.ipynb`; rule F54, result F55 |
 | Exam-by-exam look, repeated exams | `journal/output/j6d-runned.ipynb`; F53 |
-| Table IV (Prostate158) | `journal/output/j7-runned.ipynb` (`table_prostate158`); rule and verdict: F32, F50 |
-| Table V (parts) | `journal/LOG.md` F43 (rule), F47 (A1 results) |
-| Table VI and Fig. 5 (optimisers) | `fx10_report/` (`fx10a_anytime.csv`, `fx10_t6_nic_vs_dv.csv`, `summary.md`) |
-| Fig. 6 (true score) | `FIXES_LOG.md` F16 |
-| Table VII (training changes) | `journal/LOG.md` F46 (J4d) |
+| `tab:p158` (Prostate158) | `journal/output/j7-runned.ipynb` (`table_prostate158`); rule and verdict: F32, F50 |
+| `tab:parts` | `journal/LOG.md` F43 (rule), F47 (A1 results) |
+| `tab:nic`, `fig:anytime` (optimisers) | `fx10_report/` (`fx10a_anytime.csv`, `fx10_t6_nic_vs_dv.csv`, `summary.md`) |
+| `fig:true` (true score) | `FIXES_LOG.md` F16 |
+| `tab:arms` (training changes) | `journal/LOG.md` F46 (J4d) |
 | Fusion tuning, mask score | `journal/LOG.md` F48 (J5c) and the M1 and M2 result entries |
-| Table VIII (N1-N3) | `journal/LOG.md` F44 (N1), F45 (N2), F46 (N3) |
-| Table of all 13 problems | `docs/EXPERIMENT_MAP.md`, section 3; "Rule" column checked against the logs |
+| `tab:cells`, `tab:n2` (N1-N3) | `journal/LOG.md` F44 (N1), F45 (N2), F46 (N3) |
+| `tab:cases` (13 problems) | `docs/EXPERIMENT_MAP.md`, section 3; "Rule" column checked against the logs |
 
 ## Checks done
 
