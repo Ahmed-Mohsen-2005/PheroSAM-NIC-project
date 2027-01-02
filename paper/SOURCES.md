@@ -1,6 +1,6 @@
 # Sources of the numbers in `main.tex`
 
-*2 January 2027. Draft of the ready sections. Plan: `docs/PAPER_ONE_OUTLINE.md`. F-numbers up to F25 are in `fixes/FIXES_LOG.md` (branch `fixes`; F24-F25 on `ua-moaco`), F26 and later in `journal/LOG.md` (branch `V2`).*
+*2 January 2027. First full draft. Plan: `docs/PAPER_ONE_OUTLINE.md`. F-numbers up to F25 are in `fixes/FIXES_LOG.md` (branch `fixes`; F24-F25 on `ua-moaco`), F26 and later in `journal/LOG.md` (branch `V2`).*
 
 ## Where each part comes from
 
@@ -36,16 +36,27 @@
 - **Simulated annealing** is a rival in the whole paper. The rule of fx10 (F18) had grouped it with the nature-inspired methods. Section VI says so.
 - **ShiftColony's lowest pheromone** is 0.01. F30 first said 0.05 and then records the change to 0.01.
 
+## Related work: how every new source was read
+
+| Key | Read | Note |
+|---|---|---|
+| `cheng2025mambasea` | PDF text (arXiv v1): data, protocol, results | 0.9002 on average, five sources train; "we skip 2D slices that do not contain any prostate regions during testing"; images "cropped to the 3D prostate region" |
+| `valsecchi2014evolutionary` | PDF text: abstract, results, discussion | GA above grid and random search on all four data sets |
+| `cortacero2023kartezio` | PDF text of the arXiv version, searched by keyword | no "random search" in the text; the journal version was not read |
+| `elshorbagy2026review` | journal page, about 40 % word for word, the rest as a summary | 169 studies; its section 2.2 once says 85 |
+| `molina2025paradox` | arXiv page, partly as a summary | the journal version (Swarm Evol. Comput. 98) was not read |
+| `vermetten2024large`, `schneider2022hpo`, `gu2021dcanet`, `zhang2023adverin`, `senbi2024evanyseg` | abstract only | read in full before submission |
+| `camacho2026beyond` | **only its Crossref record** | our sentence follows its title and an earlier search summary; **read it before submission** |
+
 ## References to check before submission
 
-- Title and authors read on arXiv: Mamba-Sea, Little W-Net, Bridged U-Net, RankSEG, random channel pruning, Molchanov (pruning), nnU-Net Revisited. Volume and pages are missing where they were not seen.
-- **Not checked, written from memory:** `caicedo2019dsb`, `mohamed2020gsk`, `bergstra2011tpe`, `miller2000cgp`, and nine entries of the old draft (`dorigo1997acs`, `hansen2001cmaes`, `storn1997de`, `demsar2006`, `friedman1937`, `sorensen2015metaphor`, `bergstra2012random`, `wang2023sammed3d`, `robinson2019qc`).
-- Mamba-Sea's 0.900 and its P1 rule must be read once more in the PDF before we cite them.
+- Checked against Crossref or arXiv: `caicedo2019dsb`, `mohamed2020gsk`, `miller2000cgp`, `dorigo1997acs`, `sorensen2015metaphor`, `galdran2022littlewnet`, `storn1997de`, `hansen2001cmaes`, `wang2023sammed3d`, `camacho2026beyond`.
+- **Not checked:** `bergstra2011tpe`, `demsar2006`, `friedman1937`, `bergstra2012random`, `robinson2019qc`, and the entries taken over from the first draft.
+- Volume and pages are missing where they were not seen.
 
 ## Still to fill (`\todo` in the text)
 
 | Where | Needs |
 |---|---|
 | Prostate158 with every exam counted once | J6e (rule F54) |
-| Abstract, introduction, related work, discussion, conclusion | reading the closest papers in full; the results above |
 | Declarations | public repository link, competing interests, author contributions |

@@ -10,7 +10,7 @@
 >
 > **All remaining notebooks are built** (J1c, J4a-e, J5a-e, J6a-c, J7). The order, inputs and times are in section 11 of the plan, and the rules are F29-F32 in the log. They were tested on 18 tiny fake scans only. **Not tested:** real data, GPU speed and memory, real nnU-Net commands in the new helper, and the Prostate158 download. **Next: run J1c in smoke mode, then in full.** Rebuild with `python -X utf8 journal/code/build_notebooks.py`.
 
-**All experiments of all branches on one page:** `docs/EXPERIMENT_MAP.md` (31 December), with what they support and what they do not. **The plan for the one paper:** `docs/PAPER_ONE_OUTLINE.md`. **The draft (2 January 2027, ready sections only):** `paper/main.tex`, with `paper/SOURCES.md`.
+**All experiments of all branches on one page:** `docs/EXPERIMENT_MAP.md` (31 December), with what they support and what they do not. **The plan for the one paper:** `docs/PAPER_ONE_OUTLINE.md`. **The first full draft (2 January 2027):** `paper/main.tex`, with `paper/SOURCES.md`.
 
 **Where we are**
 - The course project is finished. Its paper draft is complete but has never been compiled.

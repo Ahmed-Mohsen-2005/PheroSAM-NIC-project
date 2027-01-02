@@ -1,5 +1,5 @@
-% ONE PAPER, draft of the ready sections (2 January 2027). Plan: docs/PAPER_ONE_OUTLINE.md. Source of every number: paper/SOURCES.md.
-% Written: data, both systems, search methods, results, limitations. Still stubs: abstract, introduction, related work, discussion, conclusion.
+% ONE PAPER, first full draft (2 January 2027). Plan: docs/PAPER_ONE_OUTLINE.md. Source of every number: paper/SOURCES.md.
+% All sections are written. Open (see \todo): the J6e check, the repository link, the declarations.
 % Compile: pdflatex main; bibtex main; pdflatex main; pdflatex main (or upload this folder to Overleaf).
 \documentclass[journal]{IEEEtran}
 \usepackage{cite}
@@ -28,14 +28,54 @@
 \maketitle
 
 \begin{abstract}
-\todo{Write last, after the three-seed result. It must give the Prostate158 result beside the three-fold result.}
+Medical image segmentation often fails at a hospital that gave no training data. We ask what fixes this: a stronger search, a more honest score, or better training and design. Nature-inspired optimisers are popular, but often lack a test against exact solvers or random search.
+We study whole-prostate segmentation in MRI with two systems. The first chooses among the outlines of a frozen foundation model, using a label-free estimate of the 3D Dice. The second is a two-stage network trained on several hospitals. We tried nature-inspired search on 13 problems: ten while building the systems, and three on cell images with predictions written before the runs.
+In the first system an exact solver reached a Dice of 0.835 on 64 test scans, against 0.769 for MedSAM2. It beat all six nature-inspired optimisers we tested. With the true score the same solver reached 0.933, so the score is the limit, not the search.
+The second system reached 0.906 on slices with prostate and 0.880 on all slices, with each hospital hidden in turn (three seeds). In a matched comparison on hidden hospitals it beat nnU-Net by 0.040 $[0.025, 0.057]$. On an independent cohort of 158 exams the gain was only 0.006 $[-0.008, 0.017]$ and did not pass our rule.
+Over the 13 problems, nature-inspired search clearly beat its strongest rival once, when it built a program of image filters. Before choosing an optimiser, we suggest asking three questions: is there room, is the search hard, and is the score honest?
 \end{abstract}
 
+\begin{IEEEkeywords}
+Medical image segmentation, domain generalisation, prostate MRI, nature-inspired optimisation, ant colony optimisation, exact optimisation, label-free quality estimation, benchmarking.
+\end{IEEEkeywords}
+
 \section{Introduction}\label{sec:intro}
-\todo{Write after the discussion. The question: when segmentation fails at a new hospital, what fixes it: a stronger search, a more honest score, or better training and design?}
+\IEEEPARstart{A}{} segmentation model that works well at one hospital often fails at the next. Scanners, coils and protocols differ, and the model has never seen the new images. In our data, a prostate model trained at four hospitals with the standard nnU-Net method~\cite{isensee2021nnunet} reaches a mean Dice of 0.894 at one hidden hospital and only 0.666 at another.
+
+There are three ways to attack this problem:
+\begin{itemize}
+\item \textbf{Search harder.} Produce many possible outlines or settings, and let an optimiser pick the best.
+\item \textbf{Score better.} Improve the measure that tells a good outline from a bad one when no label exists.
+\item \textbf{Train and design better.} Change the network and its training so that the new hospital is less of a surprise.
+\end{itemize}
+
+Nature-inspired optimisers, such as ant colonies, genetic algorithms and particle swarms, belong to the first way. They are widely used in medical image analysis. Yet a recent review of 169 studies found that the evidence does not establish that they are consistently better than conventional methods~\cite{elshorbagy2026review}. A common gap is the comparison: an optimiser says little about its own value if it is not tested against an exact solver, or against random search with the same budget.
+
+This work began as an ant colony that chose prompts for a frozen foundation model. The colony worked, but an exact solver worked better. We then asked a wider question: \emph{when segmentation fails at a new hospital, what fixes it: a stronger search, a more honest score, or better training and design?} To answer it we built two systems for prostate MRI, tried nature-inspired search in every place where something must be chosen, and added three problems on cell images. Most decision rules were written, with a date, before the run, and we report the rules that failed as well as those that passed.
+
+Our contributions are:
+\begin{enumerate}
+\item \textbf{A study of when nature-inspired search helps in segmentation.} It covers 13 search problems, with exact solvers or random search as rivals wherever they apply. Nature-inspired search clearly beat its strongest rival in one of them. Three questions, about room, hardness and honesty of the score, describe the pattern (Section~\ref{sec:all}).
+\item \textbf{A label-free estimate of the 3D Dice that can be maximised by an exact method.} On 64 test scans it gives a Dice of 0.835, against 0.769 for MedSAM2. It also lets us separate the error of the search from the error of the score (Section~\ref{sec:sys1}).
+\item \textbf{A two-stage network for unseen hospitals, with a measured value for each part.} It is above nnU-Net in all six hidden hospitals, by 0.040 on average. On an independent cohort the gain was not confirmed (Section~\ref{sec:seg}).
+\end{enumerate}
 
 \section{Related Work}\label{sec:related}
-\todo{Write after reading the closest papers in full: domain generalisation; promptable models; nature-inspired search in segmentation; fair benchmarking.}
+\subsection{Segmentation at unseen hospitals}
+Domain generalisation trains on several sources and tests on a source that gave no data. For prostate MRI, a public collection of 116 scans from six sources has become the usual benchmark~\cite{liu2020saml}. Published methods simulate the shift during training with meta-learning and shape losses~\cite{liu2020saml}, combine learned domain features with attention~\cite{gu2021dcanet}, or attack the image intensities~\cite{zhang2023adverin}. Mamba-Sea changes the appearance of images and of feature sequences, and reports the best average we know of, a Dice of 0.900~\cite{cheng2025mambasea}. Its protocol skips slices without prostate at test time and crops the images to the prostate region. This makes the task easier than segmenting a whole new scan, so we report both forms of the Dice. Careful benchmarks also show that many reported gains over the U-Net family vanish against a well-configured nnU-Net~\cite{isensee2024revisited}, which is why nnU-Net is our baseline.
+
+Passing the output of one U-Net to a second one is not new. It has been used for prostate MRI~\cite{chen2018bridged} and for retinal vessels~\cite{galdran2022littlewnet}. We do not claim this idea. We measure what it gives at hidden hospitals, and how the second network must be trained so that it survives the errors of the first.
+
+\subsection{Promptable models and quality without labels}
+SAM~\cite{kirillov2023sam}, SAM~2~\cite{ravi2024sam2} and their medical versions MedSAM~\cite{ma2024medsam} and MedSAM2~\cite{ma2025medsam2} outline an object from a box or a point. Studies on medical images found that their accuracy depends strongly on the prompt~\cite{mazurowski2023sam,huang2024sam}. In an automatic system the prompt must come from another model~\cite{shaharabany2023autosam}, which can fail at a new hospital too.
+
+The quality of a mask can be predicted without a label, by reverse classification~\cite{valindria2017rca}, by a learned regressor~\cite{robinson2019qc}, or for SAM-type models directly~\cite{senbi2024evanyseg}. These works use the prediction mainly to judge masks. We use it as the target of an optimiser. This is more demanding, because an optimiser looks for the places where the prediction is wrong. The effect is known as Goodhart's law~\cite{manheim2018goodhart}. It has been measured for learned reward models~\cite{gao2023overopt}, and it is a known risk in surrogate-assisted evolution~\cite{jin2011surrogate}.
+
+\subsection{Nature-inspired search in segmentation}
+Ant colonies build solutions step by step from pheromone and a heuristic~\cite{dorigo1996as,dorigo2004aco} and have long been used for segmentation~\cite{tao2007aco}. There are convincing successes of evolution. A genetic algorithm that learned the weights of a deformable-model method beat random and grid search on four medical data sets~\cite{valsecchi2014evolutionary}. Kartezio evolves programs of image filters for cell images and comes close to deep networks with very few training images~\cite{cortacero2023kartezio}. In the version we read, its comparison is with deep networks, and we found none with random search. Our problem N2 adds this comparison in a small form.
+
+\subsection{Fair comparison of optimisers}
+Many ``new'' metaheuristics have been criticised as old methods under a new metaphor~\cite{sorensen2015metaphor,camacho2026beyond}. A benchmark of 294 implementations showed how strongly the budget and the performance measure affect the ranking~\cite{vermetten2024large}. A recent guide recommends ablations, standard benchmarks and statistical tests, and asks authors to say why their algorithm is useful~\cite{molina2025paradox}. Landscape analysis describes tuning problems by measured features and relates them to the behaviour of optimisers~\cite{schneider2022hpo}. These works mostly ask \emph{which} optimiser to use, or how to compare them. We ask a question that comes earlier: does this problem need a clever optimiser at all? In our limited search we found no published check of this kind for segmentation.
 
 %======================================================================
 \section{Data and Rules}\label{sec:data}
@@ -140,7 +180,7 @@ Both algorithms are classical. The new part is the form of the score, which make
 %======================================================================
 \section{System 2: A Two-Stage Network for Unseen Hospitals}\label{sec:sys2}
 
-System~2 (\sysB, Fig.~\ref{fig:sys2}) asks how far training and design can go. It uses no foundation model and no search at test time. Linked U-Nets have been used before~\cite{chen2018bridged,galdran2020littlewnet}; we do not claim the two-stage idea, but we measure what each part gives (Section~\ref{sec:parts}).
+System~2 (\sysB, Fig.~\ref{fig:sys2}) asks how far training and design can go. It uses no foundation model and no search at test time. Linked U-Nets have been used before~\cite{chen2018bridged,galdran2022littlewnet}; we do not claim the two-stage idea, but we measure what each part gives (Section~\ref{sec:parts}).
 
 \begin{figure*}[t]
 \centering
@@ -284,7 +324,7 @@ Highest $\phat$ per slice, no search & 0.644 & 12.2 & 7 & 9.2 \\
 
 \paragraph*{System~2 with hidden hospitals} In the three-fold design System~2 is above nnU-Net in all six hospitals (Table~\ref{tab:sys2}, Fig.~\ref{fig:systems}). The mean difference per scan in P2 is $+0.040$ $[+0.025,+0.057]$, and System~2 is better on 79 of 116 scans. About 60\% of the gap between the hospital means comes from one hospital, I2CVB. No rule was logged for this comparison, and each system was trained with one seed.
 
-With one hospital hidden and random chains in training, the final system reaches P1 $0.9064\pm0.0011$ and P2 $0.8805\pm0.0005$ (mean and standard deviation of three training seeds). The logged limits were 0.90 and 0.88. Both are met, the second by only 0.0005. A published method that also trains on five of these hospitals reports an average of 0.900 under the P1 rule~\cite{cheng2025mambasea}. We do not have its results per scan, so we make no claim of a significant difference. Most of the loss from P1 to P2 comes from false slices past the ends of the gland: 9.3 to 9.6 per scan at I2CVB and 4.5 to 4.7 at BMC, depending on the seed.
+With one hospital hidden and random chains in training, the final system reaches P1 $0.9064\pm0.0011$ and P2 $0.8805\pm0.0005$ (mean and standard deviation of three training seeds). The logged limits were 0.90 and 0.88. Both are met, the second by only 0.0005. A published method that also trains on five of these hospitals reports an average of 0.900 under the P1 rule~\cite{cheng2025mambasea}. Its images are cropped to the prostate region beforehand, while our system has to find the prostate itself. We do not have its results per scan, so we make no claim of a significant difference. Most of the loss from P1 to P2 comes from false slices past the ends of the gland: 9.3 to 9.6 per scan at I2CVB and 4.5 to 4.7 at BMC, depending on the seed.
 
 \begin{table}[t]
 \centering
@@ -509,7 +549,7 @@ GA & 0.4638 & & \\
 Table~\ref{tab:cases} puts everything together. Nature-inspired search beats the strongest rival clearly in one case of 13 (row~12) and slightly in one (row~1). It is far better than random search in row~3, but there an exact solver is better still. Three questions sort the cases:
 \begin{enumerate}
 \item \textbf{Is there room?} In rows 4 and 5 almost none was left.
-\item \textbf{Is the search hard?} If an exact solver exists (rows 2, 3 and 11), or if random choice is as good (rows 4, 8, 9 and 13), a clever search has nothing to add.
+\item \textbf{Is the search hard?} If an exact solver exists (rows 3 and 11), if all settings can simply be tried (row 6), or if random choice is as good (rows 4, 8, 9 and 13), a clever search has nothing to add.
 \item \textbf{Is the score honest?} In rows 2, 8 and 10 a higher score did not mean a better mask.
 \end{enumerate}
 In row~12 the first two answers are yes: there was room, and no exact solver is known to us. The third is no. So the questions describe the pattern but do not decide every case.
@@ -518,7 +558,33 @@ These questions were written down after most of the cases, so the table is not a
 
 %======================================================================
 \section{Discussion}\label{sec:discussion}
-\todo{Write after the last runs: the three-question check as a practical guide, and search against score against training.}
+\subsection{Search, score or training?}
+\paragraph*{A stronger search} brought little. Where an exact solver for the whole score existed, it was at least as good and faster. Where none existed, random choice was usually as good. The one clear exception is the filter program of N2. Searching still matters: random search was 0.111 below the exact solver in System~1. But once a good simple or exact method is in place, a nature-inspired one seldom adds to it.
+
+\paragraph*{A more honest score} has the most room in System~1. The true score would add 0.098 to the same solver, about ten times the difference between this solver and annealing, the next best. We do not know how to get this score without labels. An attempt to train the score of System~2 on the final Dice, with evolution and with other methods, did not improve it. The result is a measured target for future work, not a solution.
+
+\paragraph*{Better training and design} brought the gains that we could show at hidden hospitals. The largest parts are simple: a second look at an enlarged crop ($+0.042$), and training this second stage with damaged hints instead of exact ones ($+0.043$). Reading thin slices with a step helped the two hospitals that have them. None of these needed an optimiser.
+
+The two systems were trained on different hospitals, so we cannot say that one way is better than another by a certain amount. The statement holds inside each system.
+
+\subsection{Three questions before choosing an optimiser}\label{sec:check}
+For a new segmentation problem we suggest three cheap measurements:
+\begin{enumerate}
+\item \textbf{Room.} Use the labels of a development set to make the perfect choice. If this hardly improves the result, no optimiser can help.
+\item \textbf{Hardness.} Look for an exact method first. If there is none, run random search with the same budget. If a clever method is not clearly better on the search score itself, stop there.
+\item \textbf{Honesty.} Check whether a better search score means a better result on data that the search has not seen. If not, improve the score first. A stronger optimiser will only find its errors faster.
+\end{enumerate}
+In the fusion problem this check took a fraction of the full experiment and already showed that the search was not hard. We ran the full experiment all the same, and it confirmed the warning: the tuned mixture was worse than the plain average.
+
+The check has limits. It was written down after most of our cases. Evolution won N2 although the third question was answered with no. So a ``no'' is a warning and not a proof.
+
+\subsection{What this means for nature-inspired methods}
+Our results do not say that nature-inspired methods are weak. ACO was far better than random search in System~1 ($+0.089$), and the ant colonies were the best of the eight optimisers when only 200 evaluations were allowed. They say that segmentation problems often have a structure, such as a chain of slices or a simple sum, that an exact method can use. The clear win came where we know of no such structure: a program of discrete steps with numbers inside. This agrees with published work, where evolution is strong at building filter programs~\cite{cortacero2023kartezio}. It is where we would look for the next useful application.
+
+ShiftColony shows the value of a simple rival. We changed three equations of the ant system for this problem, and the result equalled a Bayesian search and was slightly above a GA and a standard ant colony. Without the random arm this could have been reported as a success. With it, we see that random chains do the same work.
+
+\subsection{Why was the gain not confirmed on Prostate158?}
+We do not know. Three things differ from the three-fold test. First, all six hospitals were used for training, which may help nnU-Net more than our system. Second, about 60\% of the earlier gain came from I2CVB, whose slices are much thinner; the exams of Prostate158 that we looked at have slices of about 3~mm, so the slice step has little to do there. Third, a few failures of the first stage cost a lot. A simple check of the first stage, such as its agreement with a second network, could catch such cases. We have not tested this, and a test would need another independent cohort.
 
 %======================================================================
 \section{Limitations}\label{sec:limitations}
@@ -536,7 +602,9 @@ These questions were written down after most of the cases, so the table is not a
 
 %======================================================================
 \section{Conclusion}\label{sec:conclusion}
-\todo{Write last.}
+We asked what fixes segmentation at a hospital that gave no training data. In our two systems, a stronger nature-inspired search was rarely the answer: it clearly beat its strongest rival in one of 13 problems. In the first system an exact solver was better, and the label-free score set the limit. In the second system, simple choices in training and design brought the gains that we could measure. This system was above nnU-Net at all six hidden hospitals, but an independent cohort did not confirm the advantage.
+
+Before choosing an optimiser, we suggest measuring three things: the room for improvement, the hardness of the search and the honesty of the score. Our cases support this check but do not prove it. The next step is to test it on other organs and tasks, with the prediction written before the run.
 
 \section*{Declarations}
 \textbf{Funding:} this work received no funding. \textbf{Ethics:} only public, de-identified data were used. \textbf{Data and code:} \todo{public repository link.} \todo{Competing interests; author contributions.}
