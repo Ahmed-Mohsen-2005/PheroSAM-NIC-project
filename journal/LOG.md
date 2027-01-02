@@ -623,3 +623,35 @@ Why: the headline numbers (P1 0.908, P2 0.881) come from one training run, and P
 - Every exam with a loss above 0.05 gets **one** label, the first that fits: `U1 failed` (U1 Dice below 0.5), `missed slices` (at least 2 more than nnU-Net), `false slices` (at least 2 more than nnU-Net), otherwise `outline`.
 - The mean without the worst exams is **not** printed as a result, because dropping hard scans is not allowed.
 - **Limit:** the nnU-Net masks were not saved, so the pictures show only our outline and the label.
+
+## Entry F53 · 2 January 2027 · results of J5f, J5g, J6d and J7 (rules F51 and F52)
+
+**Runs.** All four ran to the end without errors, with our code unchanged (J5f and J5g: only `SMOKE = False`). No secrets: four look-alikes in J6d are random letters inside picture data.
+
+**Three seeds of the final system** (`journal/output/j5f-runned.ipynb`, `j5g-runned.ipynb`, `j7-runned.ipynb`; 116 scans, hospital means):
+
+| Seed | P1 | P2 | HD95 | False slices | Missed slices |
+|---|---|---|---|---|---|
+| 0 | 0.9076 | 0.8811 | 5.31 | 3.01 | 0.58 |
+| 1 | 0.9058 | 0.8804 | 5.26 | 2.92 | 0.63 |
+| 2 | 0.9056 | 0.8800 | 5.32 | 2.96 | 0.73 |
+| **Mean ± SD** | **0.9064 ± 0.0011** | **0.8805 ± 0.0005** | 5.30 | 2.97 | 0.65 |
+
+- **Rule F51: both limits are reached by the mean** (P1 >= 0.90, P2 >= 0.88). P2 passes by only 0.0005, so the paper says so.
+- The spread between seeds is small. It shows that the training is stable, not that the gain over nnU-Net is stable (nnU-Net has one seed).
+
+**J6d, the single exams of Prostate158** (`journal/output/j6d-runned.ipynb`; exploratory, F50 stays NOT PASSED):
+- The median difference to nnU-Net is +0.008. 19 exams gain more than 0.05 and 6 lose more than 0.05.
+- **The loss sits in very few exams:** the 3 worst carry 63 % of all losses. On exams 104 and 105 we reach 0.087 and nnU-Net 0.711: U1 outlined another region (U1 Dice 0.009), so the crop was wrong and the second stage could not repair it.
+- The other four clear losses: 3 `outline`, 1 `false slices`.
+- A weak first stage is not always fatal: on exam 132 U1 had 0.486 and the final Dice is 0.933.
+- No strong link with gland volume (0.09), slice thickness (0.06) or U1's Dice (-0.01). Where nnU-Net is weak we gain more (-0.41), which is partly automatic, because nnU-Net's Dice is part of the difference.
+
+**Found by J6d: Prostate158 holds the same exam twice.** Exams 104 and 105 have identical scores, volumes and pictures. The saved results of the old pipeline E1 (branch `failed-experiments`) agree: 104 = 105 **and 070 = 071** in all 17 methods. Our loader reads each numbered folder separately, so the copies come from the public files. So the largest loss was counted twice.
+
+## Entry F54 · 2 January 2027 · rule for J6e: count every Prostate158 exam once (written before running, after F53)
+
+**Post hoc.** The idea came from seeing that one copy is our worst exam, so it can only help us. Therefore:
+- **The result of F50 stays NOT PASSED, whatever J6e shows**, also if the new interval is above 0. The paper keeps the official 158-exam result first and adds the new one as a sensitivity check, whatever it is.
+- Copies are found only by identical saved probability maps, never by a score or a Dice. One exam of every group stays. **No other exam is removed.**
+- J6e reads the saved files of J6c. No network runs, nothing is trained or changed.

@@ -25,7 +25,7 @@ Dice in different stages is **not** comparable: the training hospitals, the scan
 | 2. v1.1 and E1 | nnU-Net boxes, more candidates | beats MedSAM + nnU-Net box by 0.158 and 0.212; on Prostate158 DP 0.784, ours 0.759 | searching a wrong score harder gives worse masks |
 | 3. fx1-fx12 | the score becomes an estimate of the 3D Dice, solved exactly (DV) | 64 scans: **DV 0.835**, MedSAM2 0.769 | the exact solver beats all nature-inspired methods |
 | 4. UA-MOACO | colony sets the score's parameters | +0.003 over DV, rule not met | better answers are in the archive (0.879 with labels), but no label-free score finds them |
-| 5. V2 | own network (W-Net), five training hospitals | **P1 0.908, P2 0.881** | the best segmentation; ants are not part of it |
+| 5. V2 | own network (W-Net), five training hospitals | **P1 0.906, P2 0.880** (mean of 3 seeds, F53) | the best segmentation; ants are not part of it |
 
 ## 3. Every place where nature-inspired search (NIC) was tried
 
@@ -60,7 +60,7 @@ Dice in different stages is **not** comparable: the training hospitals, the scan
 3. **A label-free estimate of the 3D Dice, solved exactly, beats MedSAM2:** +0.066 [+0.046, +0.087], 57 of 64 scans, rules written first (fx10).
 4. **Ant colonies are good at low budgets:** best nature-inspired methods at 200 evaluations, passed by annealing at 1000 (fx10a).
 5. **Training on damaged masks is what makes the hint safe:** +0.043 in P2 against training on exact masks (A1). A network without any hint is almost as good as the full system, so the hint itself is not shown to help.
-6. **The W-Net reaches P1 0.908** when one hospital is hidden (published 0.900), and is above nnU-Net in all six hospitals on three folds (0.895 against 0.854 in P1). **On Prostate158 this gain is not shown:** P2 0.885 against 0.879, +0.006 [-0.008, +0.017].
+6. **The W-Net reaches P1 0.906 ± 0.001 (3 seeds)** when one hospital is hidden (published 0.900), and is above nnU-Net in all six hospitals on three folds (0.895 against 0.854 in P1). **On Prostate158 this gain is not shown:** P2 0.885 against 0.879, +0.006 [-0.008, +0.017].
 
 ## 5. What we cannot claim
 

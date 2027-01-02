@@ -1,4 +1,4 @@
-"""Builds every notebook after J1 (j1c, j1d, m1, m2, j4a-e, j5a-g, j6a-d, j7, n1-n3, a1). Run from the repo root: python journal/code/build_notebooks.py
+"""Builds every notebook after J1 (j1c, j1d, m1, m2, j4a-e, j5a-g, j6a-e, j7, n1-n3, a1). Run from the repo root: python journal/code/build_notebooks.py
 J0 and J1 already ran, so they are not rebuilt here (build_j_notebooks.py made them)."""
 import json
 from pathlib import Path
@@ -394,6 +394,19 @@ for i, c in enumerate(pick):                              # 6 worst + 2 typical 
 fig.suptitle("green = label, orange = ours | first 6 rows: worst exams, last 2: typical", y=1.0, fontsize=10); fig.tight_layout(); fig.savefig(OUT / "fig_exams.png", dpi=150, bbox_inches="tight"); plt.show()""")])
 
 # ------------------------------------------------------------------ J7
+save("j6e_once.ipynb", [head("J6e: count every Prostate158 exam once", "The public data hold some exams twice (log entry F53). This finds the copies by their identical probability maps and repeats the comparison with every exam counted once. **Post hoc (log entry F54): the J6c rule stays NOT PASSED, whatever comes out.** No network runs.", "**J6c** (the full run).", "a few minutes.", "None"), CPU, src("jobs.py"), src("jdata.py"), setup("j6e_out", False),
+  ("code", MAIN + """
+import hashlib
+J6 = find("j6_scores.csv", "J6c (full run)"); S = pd.read_csv(J6 / "j6_scores.csv"); NNU = "nnU-Net 2D DA5"
+code = {}                                                 # fingerprint of the saved maps -> exams that have exactly these maps
+for c in sorted(S.case.unique()): code.setdefault(hashlib.md5(np.load(J6 / "prob" / f"P158_{c}.npz")["q"].tobytes()).hexdigest(), []).append(c)
+copies = [g for g in code.values() if len(g) > 1]; keep = [g[0] for g in code.values()]; print("exams stored more than once:", copies)
+def show(R, name):
+    D = R[R.method == MAIN].set_index("case").P2 - R[R.method == NNU].set_index("case").P2; lo, hi = boot(D)
+    print(f"\\n{name}: {len(D)} exams | ours - nnU-Net (P2): {D.mean():+.4f} [{lo:+.4f}, {hi:+.4f}], better on {(D > 0).sum()}"); M = R.groupby("method")[["P1", "P2", "hd95", "false_slices", "missed_slices"]].mean().round(4); print(M.to_string()); return M
+show(S, "Official, all exams"); show(S[S.case.isin(keep)], "Every exam once").to_csv(OUT / "j6e_once.csv")
+print("\\nThe rule of J6c stays NOT PASSED (F50, F54). The second block is a check, not a new test.")""")])
+
 save("j7_report.ipynb", [head("J7: tables and figures for the paper", "Collects every score file it finds and writes the tables (CSV and LaTeX) and two figures. It can run at any time and shows what is ready.", "**J1 run 3**, **J1 run 4**, **J1d**, **J4d**, **J4e**, **J5c**, **J5d**, **J5e**, **J5f**, **J5g**, **J6c**: whatever is finished.", "a few minutes.", "None"), CPU, src("jobs.py"), src("jdata.py"), setup("j7_out", False),
   ("code", MAIN + """
 import matplotlib.pyplot as plt

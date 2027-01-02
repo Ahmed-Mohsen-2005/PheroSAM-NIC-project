@@ -25,7 +25,7 @@ Rule for the whole text: an experiment that does not help answer this goes to th
 ## 3. Contributions (three only)
 
 1. **A label-free estimate of the 3D Dice with an exact solver (DV).** +0.066 [+0.046, +0.087] over MedSAM2 on 64 scans, better on 57.
-2. **A two-stage system for unseen hospitals (W-Net), with a measured value for each part.** P1 0.908 and P2 0.881 with one hospital hidden; above nnU-Net in all six hospitals on three folds (P2 +0.040 [+0.025, +0.057]). **On Prostate158 the gain over nnU-Net is not shown** (+0.006 [-0.008, +0.017], rule F32 not passed), and the paper must say this beside the first result, also in the abstract.
+2. **A two-stage system for unseen hospitals (W-Net), with a measured value for each part.** P1 0.906 and P2 0.880 (mean of three seeds) with one hospital hidden; above nnU-Net in all six hospitals on three folds (P2 +0.040 [+0.025, +0.057]). **On Prostate158 the gain over nnU-Net is not shown** (+0.006 [-0.008, +0.017], rule F32 not passed), and the paper must say this beside the first result, also in the abstract.
 3. **A fair study of nature-inspired search on 13 problems, and a three-question check before using it:** is there room, is the search hard, is the score honest?
 
 ## 4. Sections
@@ -66,7 +66,7 @@ Count simulated annealing as a **rival** (not nature-inspired) everywhere. N2 an
 
 ## 7. Runs still needed
 
-J6 and J7 are done (F50). Left:
+J5f, J5g, J6d and J7 are done (F53). Left: only `j6e_once` (input J6c, no GPU, a few minutes): it counts every Prostate158 exam once (F54). The table below is history.
 
 | Order | Run | Inputs | Time (estimate) |
 |---|---|---|---|
@@ -77,6 +77,8 @@ J6 and J7 are done (F50). Left:
 More seeds change only how J5 is reported (the mean of three seeds, whatever it is). They do not change the result of J6c.
 
 ## 8. Order of writing
+
+**Status, 2 January 2027:** sections 3, 4, 5, 6, 7 and 9 are written in `paper/main.tex` (sources: `paper/SOURCES.md`). The three-seed result and the exam-by-exam look are in. Missing: the J6e check, abstract, introduction, related work, discussion, conclusion. Not compiled yet.
 
 1. Sections 3, 4 and 6: no new result needed.
 2. Section 5 and results 7.2-7.4: all results exist.
