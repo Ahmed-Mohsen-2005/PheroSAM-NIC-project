@@ -76,7 +76,7 @@ All 60 entries of `refs.bib` were looked up. Authors, title, journal, volume, pa
 
 | Where | Needs |
 |---|---|
-| Declarations | competing interests; what each of the five authors did (the repository link and the shared first authorship are in) |
+| Declarations | filled from the authors' answers, 2 January 2027; no statement on AI tools is included |
 
 ## Added on 2 January 2027 (long version)
 

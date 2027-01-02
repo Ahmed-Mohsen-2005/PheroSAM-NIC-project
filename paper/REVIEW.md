@@ -44,7 +44,7 @@ The paper asks whether stronger search, a better score, or better training and d
 | m3 | "Logged rules" can be mistaken for a public registration | fixed: "pre-specified", defined as written in our project log |
 | m4 | Too many tables in the main text (27) | 16 in the main text, 11 in the appendices |
 | m5 | Figure labels ("fitness", "exact") differed from the text | fixed: charts redrawn from the same data |
-| m6 | No statement on AI tools | draft added; the authors must confirm it |
+| m6 | No statement on AI tools | open; the authors chose not to include one, check the journal policy |
 | m7 | The name W-Net is used by other papers | open; one macro (`\sysB`) changes the system name in the text |
 | m8 | The qualitative figure shows only System 1 | open |
 | m9 | No clinical reading of the results | open; needs a clinical opinion |
